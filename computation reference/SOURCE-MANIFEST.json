@@ -1,0 +1,102 @@
+{
+  "repository": "https://github.com/ultralytics/ultralytics",
+  "commit": "ce1399439b93c490b648b55dedd0a6334f0199da",
+  "files": [
+    {
+      "path": "ultralytics/cfg/models/v8/yolov8.yaml",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/cfg/models/v8/yolov8.yaml",
+      "sha256": "405a3c302eb6096103a99af4d82c1d2d8b2bbff469a228c55aac944b2c19672a",
+      "bytes": 1977
+    },
+    {
+      "path": "ultralytics/nn/tasks.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/nn/tasks.py",
+      "sha256": "c2465c97a13a1e3bb0ebd5ec7c531aa912122d59281e61677af376411c7d448a",
+      "bytes": 101340
+    },
+    {
+      "path": "ultralytics/nn/modules/conv.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/nn/modules/conv.py",
+      "sha256": "927d511e0b494307e5e8104893f28addf27425999eab0ec83452bbf1f3b4df17",
+      "bytes": 21569
+    },
+    {
+      "path": "ultralytics/nn/modules/block.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/nn/modules/block.py",
+      "sha256": "3be57fed557f10f76701f66cf91788bc6ec9ce1683f1a34b407aba65847c744f",
+      "bytes": 77635
+    },
+    {
+      "path": "ultralytics/nn/modules/head.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/nn/modules/head.py",
+      "sha256": "807525cef6eda79ad39b7997d2baa4961370410bf57d955a14e4a02aa545337b",
+      "bytes": 88686
+    },
+    {
+      "path": "ultralytics/utils/tal.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/utils/tal.py",
+      "sha256": "c69ec67990777a4d13df219ef9b254085b2df283fbe5fd283245b76d6b461b3c",
+      "bytes": 27549
+    },
+    {
+      "path": "ultralytics/engine/predictor.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/engine/predictor.py",
+      "sha256": "94464add6678fbfdd41fc9c90959f3e738fc5f6e5385c1c56523907e642d86cd",
+      "bytes": 29260
+    },
+    {
+      "path": "ultralytics/data/augment.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/data/augment.py",
+      "sha256": "4bd6573fbef1a7ff746b88b5f8d6847e2a06666d68a53cab36c6ae62cdd4b2f3",
+      "bytes": 148447
+    },
+    {
+      "path": "ultralytics/models/yolo/detect/predict.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/models/yolo/detect/predict.py",
+      "sha256": "1711eaacf6f577d5277e0933a5437881e2c3ba833d13358d3dc4244424b5edc2",
+      "bytes": 6051
+    },
+    {
+      "path": "ultralytics/utils/nms.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/utils/nms.py",
+      "sha256": "386cd0e3e38fddef5d434fbcfd58264bedfa37295534e9a2b7174a3436d4db62",
+      "bytes": 13454
+    },
+    {
+      "path": "ultralytics/utils/ops.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/utils/ops.py",
+      "sha256": "d12664dbe5c00fabbebdea2397ee829c2b22acace0f086ee80ec2517ec9cd93a",
+      "bytes": 36618
+    },
+    {
+      "path": "ultralytics/utils/loss.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/utils/loss.py",
+      "sha256": "8eb4e089b7c36cef13bb872f9aa37e346da5c022bcfd979e11e7a57a0666b106",
+      "bytes": 73120
+    },
+    {
+      "path": "ultralytics/utils/metrics.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/utils/metrics.py",
+      "sha256": "f9b4061aa893ee502c986585ff0a6a4e6175b04f7b0d0c6cb5f2859d6477e25b",
+      "bytes": 92581
+    },
+    {
+      "path": "ultralytics/utils/torch_utils.py",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/utils/torch_utils.py",
+      "sha256": "277e9c42254999d8bc6101f99d526b002970e5d9a37fb30b0439a7392c340763",
+      "bytes": 56777
+    },
+    {
+      "path": "ultralytics/cfg/default.yaml",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/ultralytics/cfg/default.yaml",
+      "sha256": "1299e8ad7adaa983f45e2f12835bf4f2f4cc149c5178adf524a8478a19a53477",
+      "bytes": 10354
+    },
+    {
+      "path": "LICENSE",
+      "upstream_url": "https://raw.githubusercontent.com/ultralytics/ultralytics/ce1399439b93c490b648b55dedd0a6334f0199da/LICENSE",
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "bytes": 34523
+    }
+  ]
+}
