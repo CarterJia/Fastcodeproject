@@ -57,14 +57,8 @@ For CPU-only PyTorch, CUDA should print `None`.
 From the project root:
 
 ```bash
-export YOLO_CONFIG_DIR="$PWD/baseline/.config"
-mkdir -p "$YOLO_CONFIG_DIR"
-
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python baseline/benchmark.py
 ```
-
-The configuration directory is kept inside the project to avoid writing
-to the remote account's home-directory quota.
 
 The benchmark uses YOLOv8n with FP32 inputs of shape `1 × 3 × 640 × 640`
 and one CPU thread. It performs 20 warm-up iterations and 100 timed
@@ -87,7 +81,6 @@ Activate the existing environment and run from the project root:
 
 ```bash
 source .venv/bin/activate
-export YOLO_CONFIG_DIR="$PWD/baseline/.config"
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python baseline/benchmark.py
 ```
 
