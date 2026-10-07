@@ -69,6 +69,7 @@ Generated files appear in `baseline/artifacts/`:
 - `input.npy`: input tensor for numerical comparisons.
 - `output.npy`: reference predictions before nonmaximum suppression.
 - `benchmark.json`: timings, package versions, and checkpoint checksum.
+- `real_image`: contains prediction.jpg with bounding boxes and classifications drawn.
 
 Timing covers the model forward pass, including detection-head decoding.
 It excludes image preprocessing, nonmaximum suppression, model loading,
