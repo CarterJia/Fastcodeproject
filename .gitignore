@@ -1,0 +1,7 @@
+/.venv/
+/baseline/.config/
+/baseline/artifacts/
+/baseline/runs/
+
+__pycache__/
+*.pyc
