@@ -5,3 +5,7 @@
 
 __pycache__/
 *.pyc
+
+# C build products and exported reference data
+/build/
+/artifacts/

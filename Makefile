@@ -1,0 +1,48 @@
+CC = cc
+CPPFLAGS += -Icsrc/include
+CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
+LDLIBS += -lm
+
+BUILD := build
+CORE_SOURCES := $(filter-out csrc/main.c,$(wildcard csrc/*.c)) $(wildcard csrc/kernels/*.c)
+CORE_OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(CORE_SOURCES))
+TEST_NAMES := person1 person2 person3 blocks model
+TEST_BINS := $(addprefix $(BUILD)/tests/test_,$(TEST_NAMES))
+BENCH_BINS := $(BUILD)/benchmarks/bench_kernels $(BUILD)/benchmarks/bench_model
+
+.SECONDARY:
+
+.PHONY: all test benchmarks
+all: $(BUILD)/yolov8n
+
+$(BUILD)/yolov8n: $(BUILD)/csrc/main.o $(CORE_OBJECTS)
+	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+$(BUILD)/tests/test_%: $(BUILD)/tests/test_%.o $(CORE_OBJECTS)
+	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+$(BUILD)/benchmarks/bench_%: $(BUILD)/benchmarks/bench_%.o $(CORE_OBJECTS)
+	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+$(BUILD)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
+test: $(TEST_BINS)
+	@passed=0; skipped=0; failed=0; \
+	for test_bin in $(TEST_BINS); do \
+	  "$$test_bin"; result=$$?; \
+	  case $$result in \
+	    0) passed=$$((passed + 1)) ;; \
+	    77) skipped=$$((skipped + 1)) ;; \
+	    *) failed=$$((failed + 1)) ;; \
+	  esac; \
+	done; \
+	echo "Tests: $$passed passed, $$skipped skipped, $$failed failed"; \
+	test $$failed -eq 0
+
+# Build benchmark entry points; do not report placeholder runs as measurements.
+benchmarks: $(BENCH_BINS)
+
+-include $(CORE_OBJECTS:.o=.d) $(BUILD)/csrc/main.d
+-include $(TEST_BINS:=.d) $(BENCH_BINS:=.d)

@@ -470,3 +470,11 @@ Source locations identify computation definitions or call sites in this reposito
 | **Class sigmoid** | [head.py](computation%20reference/ultralytics/nn/modules/head.py): `x["scores"].sigmoid()` in `Detect._inference` | **22** | Independent probabilities for 80×8400 logits. Can share exponential/vectorization primitives with SiLU, but does not multiply the result by the input |
 
 These nine entries describe functionality, not nine mandatory separate kernels. Conv, SiLU, and residual addition can be fused; so can DFL and decoding. Concat and Upsample mainly move data and need not receive the same optimization priority as convolution.
+
+## C implementation skeleton
+
+The team C11 implementation lives in [`csrc/`](csrc/README.md). Run `make`
+to build the skeleton, `make test` to run the test entry points, and
+`make benchmarks` to build the benchmark entry points. Kernels, inference,
+and numerical tests are not implemented yet; test placeholders report skips.
+See the C README for ownership, proposed data contracts, and integration steps.
