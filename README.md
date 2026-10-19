@@ -21,15 +21,15 @@ Fastcodeproject/
 │   ├── tensor.c                    # Planned tensor allocation and release
 │   ├── io.c                        # Planned weight and input loading
 │   ├── kernels/
-│   │   ├── conv.c                  # Person 1: convolution plus bias
-│   │   ├── maxpool.c               # Person 2: 5x5 max pooling
-│   │   ├── dfl.c                   # Person 2: softmax and weighted sum
-│   │   ├── upsample.c              # Person 2: nearest-neighbor upsampling
-│   │   ├── concat.c                # Person 2: concatenation and copying
-│   │   ├── silu.c                  # Person 3: SiLU activation
-│   │   ├── sigmoid.c               # Person 3: class sigmoid
-│   │   ├── residual.c              # Person 3: residual addition
-│   │   └── decode.c                # Person 3: box decoding and stride scaling
+│   │   ├── conv.c                  # Chris: convolution plus bias
+│   │   ├── maxpool.c               # Ray: 5x5 max pooling
+│   │   ├── dfl.c                   # Ray: softmax and weighted sum
+│   │   ├── upsample.c              # Ray: nearest-neighbor upsampling
+│   │   ├── concat.c                # Ray: concatenation and copying
+│   │   ├── silu.c                  # Carter: SiLU activation
+│   │   ├── sigmoid.c               # Carter: class sigmoid
+│   │   ├── residual.c              # Carter: residual addition
+│   │   └── decode.c                # Carter: box decoding and stride scaling
 │   └── README.md                   # C development and integration guide
 ├── tests/                          # Correctness-test entry points (currently skipped)
 ├── benchmarks/                     # Kernel and full-model benchmark placeholders
@@ -56,7 +56,7 @@ testing, and benchmarking are shared integration tasks that need assigned owners
 
 **Current status:** the C files and export tools are scaffolding. Kernel
 implementations, full-model inference, and numerical correctness tests are not
-implemented yet. Person 3 interfaces are declared in `kernels.h`; other
+implemented yet. Carter's interfaces are declared in `kernels.h`; other
 shape-dependent interfaces remain to be agreed upon. The proposed initial
 contracts use FP32, contiguous NCHW activations, and separate kernel calls
 without activation/residual fusion.
