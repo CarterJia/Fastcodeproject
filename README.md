@@ -1,8 +1,78 @@
 # Fastcodeproject
-The repo is on CMU 18645 project
+CMU 18-645 project: implementing and optimizing YOLOv8n inference kernels in C.
 
-yolov8
+## Repository Structure
 
+```text
+Fastcodeproject/
+├── baseline/                       # Original Python/Ultralytics baseline
+├── baseline_layer_by_layer/         # Explicit 23-block Python reference model
+├── computation reference/          # Architecture, formulas, source snapshot, workloads
+├── csrc/                           # Team C11 implementation skeleton
+│   ├── include/
+│   │   ├── tensor.h                # Shared tensor type and layout contract
+│   │   ├── kernels.h               # Kernel declarations and proposed contracts
+│   │   ├── blocks.h                # Placeholder for composite-block interfaces
+│   │   ├── model.h                 # Placeholder for full-model interfaces
+│   │   └── io.h                    # Placeholder for data-loading interfaces
+│   ├── main.c                      # Program entry point
+│   ├── model.c                     # Planned layer scheduling and skip connections
+│   ├── blocks.c                    # Planned Bottleneck, C2f, SPPF, and Detect assembly
+│   ├── tensor.c                    # Planned tensor allocation and release
+│   ├── io.c                        # Planned weight and input loading
+│   ├── kernels/
+│   │   ├── conv.c                  # Person 1: convolution plus bias
+│   │   ├── maxpool.c               # Person 2: 5x5 max pooling
+│   │   ├── dfl.c                   # Person 2: softmax and weighted sum
+│   │   ├── upsample.c              # Person 2: nearest-neighbor upsampling
+│   │   ├── concat.c                # Person 2: concatenation and copying
+│   │   ├── silu.c                  # Person 3: SiLU activation
+│   │   ├── sigmoid.c               # Person 3: class sigmoid
+│   │   ├── residual.c              # Person 3: residual addition
+│   │   └── decode.c                # Person 3: box decoding and stride scaling
+│   └── README.md                   # C development and integration guide
+├── tests/                          # Correctness-test entry points (currently skipped)
+├── benchmarks/                     # Kernel and full-model benchmark placeholders
+├── tools/
+│   ├── export_weights.py           # Placeholder for exporting BN-folded weights
+│   └── export_test_vectors.py      # Placeholder for exporting inputs/reference outputs
+├── test_data/                      # Input images for the Python baselines
+├── yolov8n.pt                      # Pretrained checkpoint used by Python
+├── requirements.txt                # Pinned Python dependencies
+├── Makefile                        # Build C programs, tests, and benchmarks
+├── artifacts/                      # Generated exports/results; ignored by Git
+└── build/                          # Generated compilation outputs; ignored by Git
+```
+
+The planned C call hierarchy is `main.c → model.c → blocks.c → kernels/*.c`;
+simple layers can also call kernels directly from `model.c`. Headers declare
+shared interfaces, while `.c` files implement them and are compiled and linked
+by the Makefile. All kernels use C, and code comments use English.
+
+The Python baselines provide reference behavior. The planned export tools will
+produce weights and test vectors for the C implementation; C does not directly
+load the `.pt` checkpoint. Model assembly, memory management, export/loading,
+testing, and benchmarking are shared integration tasks that need assigned owners.
+
+**Current status:** the C files and export tools are scaffolding. Kernel
+implementations, full-model inference, and numerical correctness tests are not
+implemented yet. Person 3 interfaces are declared in `kernels.h`; other
+shape-dependent interfaces remain to be agreed upon. The proposed initial
+contracts use FP32, contiguous NCHW activations, and separate kernel calls
+without activation/residual fusion.
+
+From the repository root:
+
+```bash
+make                    # Build the C skeleton
+./build/yolov8n --help   # Display the skeleton status
+make test               # Currently reports five skipped test suites
+make benchmarks         # Build benchmark placeholders; no timing results yet
+```
+
+See [csrc/README.md](csrc/README.md) for interface conventions and the development
+sequence. Generated `build/` and `artifacts/` directories are not tracked and
+may be absent in a fresh clone.
 
 ## Python baseline setup
 
