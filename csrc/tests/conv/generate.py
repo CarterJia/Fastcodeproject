@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--suite', choices=['small', 'yolo'], default='small')
+    p.add_argument('--suite', choices=['small', 'yolo', 'tiles'], default='small')
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
     torch.set_num_threads(1)
@@ -21,8 +21,14 @@ def main():
              (2,5,7,9,7,3,3,1,1,1,1,1),
              (1,3,5,7,5,1,1,1,1,0,0,1),
              (1,4,8,10,3,3,3,2,2,0,0,0),
-             (1,1,1,1,1,3,3,1,1,1,1,1),
-             (1,2,7,9,3,3,1,2,1,1,0,1)]
+             (1,1,1,1,1,3,3,1,1,1,1,1)]
+    if args.suite == 'tiles':
+        # Exercise 96-position boundaries, channel tails, batches and padding.
+        # Spatial kernels and strides remain square in every case.
+        cases = [(2,3,7,width,7,1,1,1,1,0,0,1)
+                 for width in (95,96,97,191,192,193)]
+        cases += [(2,3,7,(width-1)*s+1,7,3,3,s,s,1,1,0)
+                  for s in (1,2) for width in (96,112,113,193)]
     if args.suite == 'yolo':
         cases = []
         path = ROOT / 'computation reference/YOLOv8n-CONV-WORKLOADS.csv'

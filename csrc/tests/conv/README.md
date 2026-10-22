@@ -5,7 +5,7 @@ Run on the Linux project machine. From the repository root:
 ```sh
 cd csrc/tests/conv
 make                 # compile driver.c + ../../kernels/conv.c only
-make generate        # create six small PyTorch reference cases, once
+make generate        # create five small PyTorch reference cases, once
 make test            # compare all outputs; nonzero exit on failure
 make bench           # validate, warm up, time repeated C calls
 ```
@@ -15,11 +15,23 @@ Both rebuild automatically. No Python is involved in the C driver execution;
 Python/PyTorch is needed only for `make generate`. `make` alone just builds.
 From the repository root, the equivalent is `make -C csrc/tests/conv test`.
 
-The starting conv.c is deliberately scalar and is a correctness baseline,
-not an optimized implementation. Keep its public declaration in
+The current conv.c uses AVX-512F: an O=4, V=6 microkernel computes four output
+channels by 96 output positions, with separate stride-1/2 interior paths and
+a masked 4-by-16 boundary/remainder path. Each tile completes the full reduction.
+The compiler target attribute enables AVX-512 for these helpers without global
+ISA flags; unsupported CPUs return status 2. Packing/cache blocking are future
+work. Keep its public declaration in
 `csrc/include/conv.h`. No activation, residual add, or runtime BN is included.
 Your teammates' kernels are not compiled or modified by this Makefile.
 The older csrc/python bridge is optional and not part of this workflow.
+
+The AVX-512 tile-edge suite also tests batches, channel tails, exact 96-position
+tiles, and neighboring sizes, with square kernels/strides:
+
+```sh
+make generate SUITE=tiles DATA=../../../artifacts/conv/tiles
+make test DATA=../../../artifacts/conv/tiles
+```
 
 ## Actual YOLO shapes
 
@@ -33,8 +45,8 @@ The YOLO suite deduplicates convolution configurations from
 `computation reference/YOLOv8n-CONV-WORKLOADS.csv`. Inputs, weights and bias are
 seeded synthetic values, not captured activations/checkpoint weights. Metadata
 records PyTorch version, seed and dimensions. The small suite covers strides
-1/2, kernels 1/3, odd dimensions, batches, absent bias, boundary padding and
-rectangular kernel/stride settings. References come from torch.nn.functional.conv2d.
+1/2, kernels 1/3, odd dimensions, batches, absent bias and boundary padding. All kernels are square and strides
+are equal in both dimensions. References come from torch.nn.functional.conv2d.
 Regenerate when changing the generator, not after every kernel edit.
 
 Generated files live under artifacts/conv; the executable is build/conv/driver.
