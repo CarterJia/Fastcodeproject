@@ -1,12 +1,13 @@
 # C implementation skeleton
 
 All kernels are written in C (C11). Python remains the reference and export
-layer. This directory currently provides structure and proposed contracts,
-not working kernels or model inference.
+layer. Chris's convolution kernel is implemented; the remaining kernels,
+layers, and full-model inference still provide structure and proposed contracts.
 
 ## Build
 
-Run from the repository root:
+Run from the repository root on the Linux AVX-512 project machine. The existing
+Conv implementation uses x86 intrinsics and does not build natively on ARM Macs:
 
 ```sh
 make
@@ -17,23 +18,49 @@ make benchmarks
 
 `make test` currently reports five skipped suites, not numerical correctness.
 The inference executable without `--help` and both benchmark placeholders exit
-with an error until implemented. Kernel declarations have no implementations;
-calling them will produce a link error until their owners implement them.
+with an error until implemented. Except for Conv, kernel declarations have no
+implementations; calling them will produce a link error until implemented.
+The root Makefile discovers sources in `layers/` as well as `kernels/`.
+Conv correctness and performance tests have separate, unchanged Makefiles in
+[`tests/conv/`](tests/conv/README.md) and
+[`tests/conv_microkernel/`](tests/conv_microkernel/README.md).
 Compiler flags can be overridden, for example `make CC=gcc CFLAGS="-O0 -g -std=c11 -Wall -Wextra -Wpedantic"`.
 Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 
-## Responsibilities
+## Responsibilities and layout
 
-- Person 1: `kernels/conv.c`.
-- Person 2: `kernels/maxpool.c`, `dfl.c`, `upsample.c`, and `concat.c`.
-- Person 3: `kernels/silu.c`, `sigmoid.c`, `residual.c`, and `decode.c`.
-- Shared work: model/block scheduling, memory management, export/load format,
-  correctness tests, and benchmarks. Assign owners before integration.
+| Owner | Layer types | Implementation locations |
+| --- | --- | --- |
+| Chris | Conv | Existing `kernels/conv.c` and `include/conv.h`; new `layers/conv_block.c` composition placeholder |
+| Carter | C2f, Upsample | `layers/c2f.c`, `layers/upsample.c`; `kernels/residual.c` supports C2f |
+| Ray | SPPF, Concat | `layers/sppf.c`, `layers/concat.c`; `kernels/maxpool.c` supports SPPF |
+| TBD | Detect | `layers/detect.c`; `kernels/dfl.c`, `sigmoid.c`, and `decode.c` |
 
-`main.c` will load data and invoke `model.c`. The model will call `blocks.c`
-and primitive kernels. Mirror the graph in
-`../baseline_layer_by_layer/model.py`, including retained skip connections.
-Do not include `.c` files; include headers and link compiled objects.
+`layers/` contains one implementation per layer type, reused throughout the
+model. `kernels/` contains reusable primitive computations. Each layer has a
+matching header in `include/`; `conv_block.h` is distinct from Chris's existing
+`conv.h`. New headers and C files are placeholders, not implemented APIs.
+Upsample and Concat moved from `kernels/` to `layers/`; do not duplicate them.
+
+C2f includes its Bottleneck composition and reuses Ray's Concat layer. C2f and
+SPPF reuse Conv blocks, which call the existing `conv2d_f32` API and apply SiLU
+separately. The Conv kernel has no activation or runtime batch normalization;
+use BN-folded weights. `kernels/silu.c` is the shared activation placeholder.
+Keep Chris's Conv implementation, ABI, and both standalone test directories
+unchanged when developing other layers. Test folders `tests/c2f/` and
+`tests/sppf/` are reserved for future layer tests; neither is runnable yet.
+
+Shared integration work includes model scheduling, memory management,
+export/load format, end-to-end correctness tests, and benchmarks. Assign
+owners before integration. The root `tests/test_person*.c` files are legacy
+skipped placeholders; their numbers no longer describe the team split.
+
+`main.c` will load data and invoke `model.c`, which calls layers and primitive
+kernels. `include/blocks.h` collects the individual layer headers; `blocks.c`
+is a compatibility placeholder, not a shared implementation file for all
+layers. Mirror the graph in `../baseline_layer_by_layer/model.py`, including
+retained skip connections. Do not include implementation `.c` files in
+production code; include headers and link compiled objects.
 
 ## Proposed data contracts
 

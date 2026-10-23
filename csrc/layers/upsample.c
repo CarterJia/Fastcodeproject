@@ -1,5 +1,5 @@
-#include "kernels.h"
+#include "upsample.h"
 
-/* Person 2: ordered concatenation and copying.
+/* Carter: nearest-neighbor spatial upsampling by two.
  * TODO: Implement and validate the scalar version before optimization.
  */

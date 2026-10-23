@@ -4,7 +4,7 @@ CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
 LDLIBS += -lm
 
 BUILD := build
-CORE_SOURCES := $(filter-out csrc/main.c,$(wildcard csrc/*.c)) $(wildcard csrc/kernels/*.c)
+CORE_SOURCES := $(filter-out csrc/main.c,$(wildcard csrc/*.c)) $(wildcard csrc/layers/*.c) $(wildcard csrc/kernels/*.c)
 CORE_OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(CORE_SOURCES))
 TEST_NAMES := person1 person2 person3 blocks model
 TEST_BINS := $(addprefix $(BUILD)/tests/test_,$(TEST_NAMES))

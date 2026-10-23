@@ -1,3 +1,3 @@
 #include "blocks.h"
 
-/* TODO: Implement the interfaces agreed upon in blocks.h. */
+/* Compatibility placeholder. Implement individual blocks in the layers directory. */
