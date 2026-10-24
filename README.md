@@ -12,24 +12,39 @@ Fastcodeproject/
 │   ├── include/
 │   │   ├── tensor.h                # Shared tensor type and layout contract
 │   │   ├── kernels.h               # Kernel declarations and proposed contracts
-│   │   ├── blocks.h                # Placeholder for composite-block interfaces
+│   │   ├── blocks.h                # Convenience include for layer headers
+│   │   ├── conv.h                  # Chris: existing convolution ABI (unchanged)
+│   │   ├── conv_block.h            # Conv block interface placeholder
+│   │   ├── c2f.h, upsample.h       # Carter: layer interface placeholders
+│   │   ├── sppf.h, concat.h        # Ray: layer interface placeholders
+│   │   ├── detect.h                # Detect interface placeholder; owner TBD
 │   │   ├── model.h                 # Placeholder for full-model interfaces
 │   │   └── io.h                    # Placeholder for data-loading interfaces
 │   ├── main.c                      # Program entry point
 │   ├── model.c                     # Planned layer scheduling and skip connections
-│   ├── blocks.c                    # Planned Bottleneck, C2f, SPPF, and Detect assembly
+│   ├── blocks.c                    # Compatibility placeholder; assembly is in layers/
+│   ├── layers/                     # One implementation per layer type
+│   │   ├── conv_block.c            # Chris: Conv composition; reuses kernels/conv.c
+│   │   ├── c2f.c                   # Carter: C2f and internal Bottlenecks
+│   │   ├── upsample.c              # Carter: nearest-neighbor upsampling
+│   │   ├── sppf.c                  # Ray: SPPF composition
+│   │   ├── concat.c                # Ray: channel concatenation
+│   │   └── detect.c                # Detect composition; owner TBD
 │   ├── tensor.c                    # Planned tensor allocation and release
 │   ├── io.c                        # Planned weight and input loading
 │   ├── kernels/
 │   │   ├── conv.c                  # Chris: convolution plus bias
 │   │   ├── maxpool.c               # Ray: 5x5 max pooling
-│   │   ├── dfl.c                   # Ray: softmax and weighted sum
-│   │   ├── upsample.c              # Ray: nearest-neighbor upsampling
-│   │   ├── concat.c                # Ray: concatenation and copying
-│   │   ├── silu.c                  # Carter: SiLU activation
-│   │   ├── sigmoid.c               # Carter: class sigmoid
+│   │   ├── dfl.c                   # Detect: softmax and weighted sum; owner TBD
+│   │   ├── silu.c                  # Shared Conv-block activation
+│   │   ├── sigmoid.c               # Detect: class sigmoid; owner TBD
 │   │   ├── residual.c              # Carter: residual addition
-│   │   └── decode.c                # Carter: box decoding and stride scaling
+│   │   └── decode.c                # Detect: box decoding; owner TBD
+│   ├── tests/
+│   │   ├── conv/                  # Existing standalone Conv tests; unchanged
+│   │   ├── conv_microkernel/      # Existing AVX-512 microkernel tests; unchanged
+│   │   ├── c2f/                   # Carter: reserved for layer tests
+│   │   └── sppf/                  # Ray: reserved for layer tests
 │   └── README.md                   # C development and integration guide
 ├── tests/                          # Correctness-test entry points (currently skipped)
 ├── benchmarks/                     # Kernel and full-model benchmark placeholders
@@ -44,8 +59,10 @@ Fastcodeproject/
 └── build/                          # Generated compilation outputs; ignored by Git
 ```
 
-The planned C call hierarchy is `main.c → model.c → blocks.c → kernels/*.c`;
-simple layers can also call kernels directly from `model.c`. Headers declare
+The planned C call hierarchy is `main.c → model.c → layers/*.c → kernels/*.c`.
+Each layer type is reused at all matching positions in the model. C2f and SPPF
+reuse Conv blocks; C2f also reuses Ray's concat layer. `blocks.h` collects the
+layer headers, while `blocks.c` remains a compatibility placeholder. Headers declare
 shared interfaces, while `.c` files implement them and are compiled and linked
 by the Makefile. All kernels use C, and code comments use English.
 
@@ -54,25 +71,30 @@ produce weights and test vectors for the C implementation; C does not directly
 load the `.pt` checkpoint. Model assembly, memory management, export/loading,
 testing, and benchmarking are shared integration tasks that need assigned owners.
 
-**Current status:** the C files and export tools are scaffolding. Kernel
-implementations, full-model inference, and numerical correctness tests are not
-implemented yet. Carter's interfaces are declared in `kernels.h`; other
-shape-dependent interfaces remain to be agreed upon. The proposed initial
-contracts use FP32, contiguous NCHW activations, and separate kernel calls
-without activation/residual fusion.
+**Current status:** Chris's `kernels/conv.c` contains an AVX-512 convolution
+implementation with its public ABI in `include/conv.h` and standalone tests in
+`csrc/tests/conv/` and `csrc/tests/conv_microkernel/`. These paths and workflows
+are preserved. The other kernels, layer interfaces/implementations, full-model
+inference, and export tools remain scaffolding. Layer interfaces still need to
+be agreed; the initial contracts use FP32 and contiguous NCHW activations.
 
-From the repository root:
+On the Linux AVX-512 project machine, from the repository root:
 
 ```bash
-make                    # Build the C skeleton
+make                    # Build the C skeleton, including layers/
 ./build/yolov8n --help   # Display the skeleton status
-make test               # Currently reports five skipped test suites
+make test               # Currently reports five skipped integration test suites
 make benchmarks         # Build benchmark placeholders; no timing results yet
 ```
 
-See [csrc/README.md](csrc/README.md) for interface conventions and the development
-sequence. Generated `build/` and `artifacts/` directories are not tracked and
-may be absent in a fresh clone.
+The existing Conv source uses x86 intrinsics and does not build natively on
+ARM Macs. Its numerical tests are separate from the root `make test`; see
+[csrc/tests/conv/README.md](csrc/tests/conv/README.md) and
+[csrc/tests/conv_microkernel/README.md](csrc/tests/conv_microkernel/README.md).
+
+See [csrc/README.md](csrc/README.md) for ownership, interface conventions, and
+the development sequence. Generated `build/` and `artifacts/` directories are
+not tracked and may be absent in a fresh clone.
 
 ## Python baseline setup
 
