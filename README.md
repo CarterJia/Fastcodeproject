@@ -60,8 +60,10 @@ Fastcodeproject/
 ```
 
 The planned C call hierarchy is `main.c → model.c → layers/*.c → kernels/*.c`.
-Each layer type is reused at all matching positions in the model. C2f and SPPF
-reuse Conv blocks; C2f also reuses Ray's concat layer. `blocks.h` collects the
+Each layer type is reused at all matching positions in the model. The planned
+shared implementation uses Conv blocks in C2f/SPPF and Ray's concat layer in
+C2f; the current C2f scalar reference is independent of these shared kernels.
+`blocks.h` collects the
 layer headers, while `blocks.c` remains a compatibility placeholder. Headers declare
 shared interfaces, while `.c` files implement them and are compiled and linked
 by the Makefile. All kernels use C, and code comments use English.
@@ -74,9 +76,11 @@ testing, and benchmarking are shared integration tasks that need assigned owners
 **Current status:** Chris's `kernels/conv.c` contains an AVX-512 convolution
 implementation with its public ABI in `include/conv.h` and standalone tests in
 `csrc/tests/conv/` and `csrc/tests/conv_microkernel/`. These paths and workflows
-are preserved. The other kernels, layer interfaces/implementations, full-model
-inference, and export tools remain scaffolding. Layer interfaces still need to
-be agreed; the initial contracts use FP32 and contiguous NCHW activations.
+are preserved. `csrc/layers/c2f.c` now provides an independent scalar correctness
+baseline, with a caller-owned-buffer API in `csrc/include/c2f.h` and PyTorch
+comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Other kernels and
+layers, full-model inference, and export tools remain scaffolding. Shared
+integration interfaces still need to be agreed; activations use FP32 NCHW.
 
 On the Linux AVX-512 project machine, from the repository root:
 

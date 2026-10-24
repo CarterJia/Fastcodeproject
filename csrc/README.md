@@ -1,8 +1,9 @@
 # C implementation skeleton
 
 All kernels are written in C (C11). Python remains the reference and export
-layer. Chris's convolution kernel is implemented; the remaining kernels,
-layers, and full-model inference still provide structure and proposed contracts.
+layer. Chris's convolution kernel and an independent scalar C2f reference are
+implemented; the remaining kernels, layers, and full-model inference still
+provide structure and proposed contracts.
 
 ## Build
 
@@ -24,6 +25,9 @@ The root Makefile discovers sources in `layers/` as well as `kernels/`.
 Conv correctness and performance tests have separate, unchanged Makefiles in
 [`tests/conv/`](tests/conv/README.md) and
 [`tests/conv_microkernel/`](tests/conv_microkernel/README.md).
+The portable C2f reference has its own PyTorch comparison tests, including on
+ARM Macs: `make -C csrc/tests/c2f test-yolo` from the repository root. See
+[`tests/c2f/`](tests/c2f/README.md) for dependencies and the standalone API.
 Compiler flags can be overridden, for example `make CC=gcc CFLAGS="-O0 -g -std=c11 -Wall -Wextra -Wpedantic"`.
 Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 
@@ -39,16 +43,19 @@ Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 `layers/` contains one implementation per layer type, reused throughout the
 model. `kernels/` contains reusable primitive computations. Each layer has a
 matching header in `include/`; `conv_block.h` is distinct from Chris's existing
-`conv.h`. New headers and C files are placeholders, not implemented APIs.
+`conv.h`. Apart from the scalar C2f reference, new layer headers and C files
+are placeholders, not implemented APIs.
 Upsample and Concat moved from `kernels/` to `layers/`; do not duplicate them.
 
-C2f includes its Bottleneck composition and reuses Ray's Concat layer. C2f and
-SPPF reuse Conv blocks, which call the existing `conv2d_f32` API and apply SiLU
-separately. The Conv kernel has no activation or runtime batch normalization;
+C2f includes its Bottleneck composition. Its current scalar reference contains
+its own convolution/SiLU/add loops and places branches in concatenation order.
+The planned shared implementation can reuse Conv blocks and Ray's Concat layer;
+SPPF is also planned to reuse Conv blocks. These blocks call `conv2d_f32` and
+apply SiLU separately. The Conv kernel has no activation or runtime batch normalization;
 use BN-folded weights. `kernels/silu.c` is the shared activation placeholder.
 Keep Chris's Conv implementation, ABI, and both standalone test directories
-unchanged when developing other layers. Test folders `tests/c2f/` and
-`tests/sppf/` are reserved for future layer tests; neither is runnable yet.
+unchanged when developing other layers. `tests/c2f/` provides runnable scalar
+reference comparisons; `tests/sppf/` remains reserved for future layer tests.
 
 Shared integration work includes model scheduling, memory management,
 export/load format, end-to-end correctness tests, and benchmarks. Assign
