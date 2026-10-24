@@ -1,45 +1,87 @@
-# Isolated convolution microkernel tests
-
-On the Linux AVX-512 project machine:
+# Single-case convolution microkernel driver
 
 ```sh
 cd csrc/tests/conv_microkernel
-make test
-make bench                      # 1000 calls per timing batch, seven batches
-make bench ITERATIONS=10000
+make
+./driver          # correctness plus timing, 1000 repetitions per batch
+./driver 10000    # optional timing repetition count
+./driver 0        # correctness only
 ```
 
-This directly calls the actual private `tile_4x96_s1` and `tile_4x96_s2`
-functions in `csrc/kernels/conv.c`. Each call computes four output channels
-by 96 spatial positions, including its entire input-channel/filter reduction.
-It does not call `conv2d_f32` or schedule the complete convolution.
-The driver includes conv.c to access its static helpers; no production API
-change or duplicate microkernel implementation is required.
+The default executable is ./driver in this directory. make test and make bench
+remain available. BUILD can override the output directory.
 
-The 48 deterministic cases cover strides 1/2, square filters 1/3, input
-channels 3/16, bias present/absent, and top/interior/bottom output rows.
-Output channel and horizontal offsets are nonzero. All horizontal loads
-are interior, as required by these helpers. A scalar double-precision
-reference checks every tile output with tolerance `1e-4 + 1e-4*abs(ref)`.
-NaN sentinels check that the rest of the output and allocation guards remain
-untouched. The masked 4-by-16 helper and full-convolution scheduling remain
-covered by the existing `../conv` suites, not by this test.
+One large case: ci=512, co=8, k=3, stride=1, no padding/bias, ni=1,
+input shape [3,512,5,55], output shape [3,8,3,53]. The kernel computes
+48 positions x 8 channels in row zero of image 1, reducing 4608 terms per
+output (3,538,944 FLOPs per call). The actual conv2d_f32 is linked separately.
 
-No Python or generated fixture files are needed. The executable lives in
-`build/conv-microkernel/driver`; existing convolution tests, fixtures, and
-`build/conv/driver` are untouched. `make` only builds; test and bench rebuild.
+Every computed output is compared with an independent double-precision scalar
+reference, tolerance 1e-4+1e-4*abs(reference). Two initial output patterns
+(NaN and finite sentinels) check overwrite semantics, untouched outputs in all
+batches, and allocation guards. Nonfinite results fail. Failure exits nonzero
+and suppresses timing. The kernel's experimental API is described in conv.h;
+it is incompatible with the former full-convolution callers.
 
-Timing follows correctness checks and warmup. Each timing batch repeats the
-same tile, reporting median/minimum time per call across seven batches.
-This includes bias initialization, loads, full reduction, stores, and call/
-dispatch overhead, but excludes reference checking and allocation. GFLOP/s
-counts two operations per MAC, excluding skipped vertical padding rows.
-These are warm-buffer timings, not full-convolution or cache-blocking results.
+After correctness and warmup, seven timing batches report the median using
+RDTSC and the matrix lab driver's frequency constants:
 
-For memory and undefined-behavior checks (not performance):
+- estimated cycles = TSC ticks * 3.2 / 2.1
+- FLOPs/cycle = 3,538,944 / estimated cycles
+- FLOPs/s = 3,538,944 * 2.1e9 / TSC ticks
+
+Ticks are normalized per call. Cycle estimates assume maximum turbo, which
+may differ from the actual AVX frequency. FLOPs/s assumes a 2.1 GHz TSC.
+The Silver 4208 FP32 theoretical peak is 32 FLOPs/core-cycle.
+
+Sanitizer check on this host (GCC's ASan runtime is unavailable):
 
 ```sh
-make test CC=clang BUILD=../../../build/conv-microkernel-sanitize CFLAGS='-O1 -g -std=c11 -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer'
+make test CC=clang BUILD=../../../build/conv-microkernel-clang-sanitize CFLAGS='-O1 -g -std=c11 -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer'
 ```
 
-The usual CC, CPPFLAGS, CFLAGS, LDFLAGS, LDLIBS, and BUILD overrides work.
+The build adds -mavx512f; an AVX-512F CPU is required.
+
+## 256-bit comparison and warmup
+
+make now builds driver (original AVX-512 kernel) and driver_avx256 (AVX2/FMA).
+Both accept ./driver[_avx256] ITERATIONS, default 1000, maximum 10000000.
+0 means correctness only. Each performs ITERATIONS untimed warmup calls and
+seven trials of ITERATIONS timed calls. Larger counts warm caches and let the
+CPU settle, but do not guarantee maximum turbo frequency.
+
+The 256-bit implementation computes the identical output region and FLOP count
+using four 24-position x 4-channel tiles per 48x8 region. This keeps 12 vector
+accumulators plus 3 inputs and 1 broadcast in the 16-register AVX register set.
+It repeats the reduction for each tile; this is a comparison of implementations,
+not an isolated instruction-throughput test. make test checks both executables.
+
+For a longer comparison pinned to the same core:
+
+```sh
+taskset -c 2 ./driver 10000
+taskset -c 2 ./driver_avx256 10000
+```
+
+The AVX2 target uses -mtune=skylake to avoid GCC 8 generic tuning splitting
+256-bit loads into 128-bit loads and insert instructions. Both versions passed
+Clang AddressSanitizer/UndefinedBehaviorSanitizer correctness checks.
+
+### Independent AVX256 tile experiment
+
+`make driver_avx256_tile` builds a 24-position x 4-channel tile, specialized
+for a 3x3 filter, stride 1, no bias/padding. Run
+`taskset -c 2 ./driver_avx256_tile 30000`. The argument controls warmup
+and repetitions per trial. Checks all outputs against a double reference and
+checks untouched output regions and guards before timing.
+
+Each trial reports `actual` FLOPs per hardware core cycle using a per-thread
+Linux perf CPU_CYCLES event around the timed loop (user mode only). Counter
+multiplexing is rejected. `estimated` uses the lab's fixed 3.2/2.1 ratio.
+`GHz` is cycles divided by elapsed TSC time assuming 2.1 GHz TSC, not a
+frequency sensor; descheduling can lower this effective value. Perf access
+is required for timed runs, but not correctness-only runs (`0`).
+
+Twelve accumulators, three input vectors and one live weight fit sixteen
+YMM registers. The three filter columns are unrolled. No vector stack
+accesses were found in the GCC -O3 assembly on ece018.

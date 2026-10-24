@@ -3,17 +3,22 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 
-/* Test the real private helpers without exporting a new production ABI.
- * Compile this translation unit alone: do not also link conv.c. */
-#include "../../kernels/conv.c"
+#include "conv.h"
+#ifdef USE_AVX256
+void conv2d_f32_avx256(float*,float*,float*,float*,int,int,int,int,int,int,int,int,int);
+#define conv2d_f32 conv2d_f32_avx256
+#endif
 
-static double seconds(void)
+/* Match the lab driver: estimate core cycles from TSC ticks at max turbo.
+ * Actual AVX frequency may differ; these are not measured core cycles. */
+#define MAX_FREQ 3.2
+#define BASE_FREQ 2.1
+static inline unsigned long long rdtsc(void)
 {
-    struct timespec ts;
-    if (clock_gettime(CLOCK_MONOTONIC, &ts)) { perror("clock_gettime"); exit(1); }
-    return ts.tv_sec + ts.tv_nsec * 1e-9;
+    unsigned hi, lo;
+    __asm__ __volatile__("rdtsc" : "=a"(lo), "=d"(hi));
+    return ((unsigned long long)hi << 32) | lo;
 }
 
 static uint32_t rng = 645;
@@ -23,83 +28,71 @@ static float sample(void)
     return ((int)(rng >> 16) - 32768) / 32768.0f;
 }
 
-static void invoke(int stride, const float *x, const float *w, const float *b,
-                   float *y, int ci, int hi, int wi, int ho, int wo,
-                   int k, int p, int oc, int oy, int ox)
+/* All calls include the full reduction and all co/8 channel tiles. */
+static int run_case(int k, int ci, int co, int ni, int wo, int iterations)
 {
-    int ix = ox * stride - p;
-    if (stride == 1)
-        tile_4x96_s1(x,w,b,y,ci,hi,wi,ho,wo,k,k,stride,p,oc,oy,ix,ox);
-    else
-        tile_4x96_s2(x,w,b,y,ci,hi,wi,ho,wo,k,k,stride,p,oc,oy,ix,ox);
-}
-
-static int run_case(int stride, int k, int ci, int has_bias, int row, int iterations)
-{
-    const int hi=9, wi=223, co=9, p=k/2, oc=2, ox=3;
-    const int ho=(hi+2*p-k)/stride+1, wo=(wi+2*p-k)/stride+1;
-    const int oy=row==0 ? 0 : (row==1 ? ho/2 : ho-1);
-    const size_t nx=(size_t)ci*hi*wi, nw=(size_t)co*ci*k*k;
-    const size_t ny=(size_t)co*ho*wo, guard=32;
+    const int batches=3, ho=3, hi=ho+k-1, wi=wo+k-1;
+    const size_t nx=(size_t)batches*ci*hi*wi, nw=(size_t)co*ci*k*k;
+    const size_t ny=(size_t)batches*co*ho*wo, guard=32;
     float *x=malloc(nx*sizeof(float)), *w=malloc(nw*sizeof(float));
     float *storage=malloc((ny+2*guard)*sizeof(float));
-    float bias[9];
     if (!x || !w || !storage) { fprintf(stderr,"allocation failed\n"); exit(1); }
     float *y=storage+guard;
     for (size_t i=0;i<nx;++i) x[i]=sample();
     for (size_t i=0;i<nw;++i) w[i]=sample()/sqrtf((float)(ci*k*k));
-    for (int i=0;i<co;++i) bias[i]=sample();
-    for (size_t i=0;i<ny+2*guard;++i) storage[i]=NAN;
-    const float *b=has_bias ? bias : NULL;
-    invoke(stride,x,w,b,y,ci,hi,wi,ho,wo,k,p,oc,oy,ox);
     double max_error=0;
     int failed=0;
-    /* Independent scalar, double-precision reference for precisely this tile. */
-    for (int c=0;c<co;++c)
-        for (int yy=0;yy<ho;++yy)
-            for (int xx=0;xx<wo;++xx) {
-                float got=y[(c*ho+yy)*wo+xx];
-                if (c<oc || c>=oc+4 || yy!=oy || xx<ox || xx>=ox+96) {
-                    if (!isnan(got)) failed=1;
-                    continue;
-                }
-                double ref=b ? b[c] : 0;
-                for (int ic=0;ic<ci;++ic)
-                    for (int ky=0;ky<k;++ky)
-                        for (int kx=0;kx<k;++kx) {
-                            int iy=yy*stride+ky-p, ix=xx*stride+kx-p;
-                            if (iy>=0 && iy<hi && ix>=0 && ix<wi)
-                                ref+=(double)x[(ic*hi+iy)*wi+ix]*w[((c*ci+ic)*k+ky)*k+kx];
+    /* Two calls with different initial contents check overwrite semantics.
+     * NaNs expose missing writes; finite sentinels expose unwanted writes. */
+    for (int pass=0;pass<2;++pass) {
+        float sentinel=pass ? 12345.0f : NAN;
+        for (size_t i=0;i<ny+2*guard;++i) storage[i]=sentinel;
+        conv2d_f32(x,y,w,NULL,ni,wi,hi,wo,ho,ci,co,1,k);
+        for (int batch=0;batch<batches;++batch)
+            for (int c=0;c<co;++c)
+                for (int yy=0;yy<ho;++yy)
+                    for (int xx=0;xx<wo;++xx) {
+                        float got=y[((size_t)batch*co*ho+c*ho+yy)*wo+xx];
+                        if (batch!=ni || yy!=0 || xx>=48) {
+                            if (pass ? got!=sentinel : !isnan(got)) failed=1;
+                            continue;
                         }
-                double error=fabs((double)got-ref);
-                if (!isfinite(got) || error>1e-4+1e-4*fabs(ref)) failed=1;
-                if (error>max_error) max_error=error;
-            }
-    for (size_t i=0;i<guard;++i)
-        if (!isnan(storage[i]) || !isnan(storage[guard+ny+i])) failed=1;
-    printf("%s s=%d k=%d ci=%d bias=%d row=%d max_error=%.3g",
-           failed ? "FAIL" : "PASS",stride,k,ci,has_bias,oy,max_error);
+                        double ref=0;
+                        for (int ic=0;ic<ci;++ic)
+                            for (int ky=0;ky<k;++ky)
+                                for (int kx=0;kx<k;++kx)
+                                    ref+=(double)x[((size_t)batch*ci*hi+ic*hi+yy+ky)*wi+xx+kx]
+                                        *w[((size_t)c*ci+ic)*k*k+ky*k+kx];
+                        double error=fabs((double)got-ref);
+                        if (!isfinite(got) || error>1e-4+1e-4*fabs(ref)) {
+                            if (!failed) fprintf(stderr,"mismatch batch=%d c=%d y=%d x=%d got=%g ref=%.12g\n",batch,c,yy,xx,got,ref);
+                            failed=1;
+                        }
+                        if (error>max_error) max_error=error;
+                    }
+        for (size_t i=0;i<guard;++i)
+            if (pass ? (storage[i]!=sentinel || storage[guard+ny+i]!=sentinel)
+                     : (!isnan(storage[i]) || !isnan(storage[guard+ny+i]))) failed=1;
+    }
+    printf("%s tile=48x8 co=%d ci=%d k=%d reduction=%d ni=%d wo=%d max_error=%.3g",
+           failed ? "FAIL" : "PASS",co,ci,k,ci*k*k,ni,wo,max_error);
     if (!failed && iterations) {
         double times[7];
-        for (int i=0;i<20;++i) invoke(stride,x,w,b,y,ci,hi,wi,ho,wo,k,p,oc,oy,ox);
+        for (int i=0;i<iterations;++i) conv2d_f32(x,y,w,NULL,ni,wi,hi,wo,ho,ci,co,1,k);
         for (int trial=0;trial<7;++trial) {
-            double start=seconds();
+            unsigned long long start=rdtsc();
             for (int i=0;i<iterations;++i)
-                invoke(stride,x,w,b,y,ci,hi,wi,ho,wo,k,p,oc,oy,ox);
-            times[trial]=(seconds()-start)/iterations;
+                conv2d_f32(x,y,w,NULL,ni,wi,hi,wo,ho,ci,co,1,k);
+            times[trial]=(double)(rdtsc()-start)/iterations;
         }
         for (int i=1;i<7;++i)
             for (int j=i;j>0 && times[j]<times[j-1];--j) {
                 double t=times[j]; times[j]=times[j-1]; times[j-1]=t;
             }
-        int valid_rows=0;
-        for (int ky=0;ky<k;++ky) {
-            int iy=oy*stride+ky-p;
-            if (iy>=0 && iy<hi) ++valid_rows;
-        }
-        double flops=2.0*4*96*ci*valid_rows*k;
-        printf(" median=%.3f us min=%.3f us GFLOP/s=%.3f",
-               times[3]*1e6,times[0]*1e6,flops/times[3]/1e9);
+        double flops=2.0*co*48*ci*k*k;
+        double estimated_cycles=times[3]*MAX_FREQ/BASE_FREQ;
+        printf(" est_cycles=%.3f FLOPs/cycle=%.6f FLOPs/s=%.6e",
+               estimated_cycles,flops/estimated_cycles,flops*BASE_FREQ*1e9/times[3]);
     }
     putchar('\n');
     free(x); free(w); free(storage);
@@ -108,7 +101,7 @@ static int run_case(int stride, int k, int ci, int has_bias, int row, int iterat
 
 int main(int argc, char **argv)
 {
-    long iterations=0;
+    long iterations=1000;
     if (argc>2) { fprintf(stderr,"usage: %s [iterations; 0=correctness only]\n",argv[0]); return 1; }
     if (argc==2) {
         char *end;
@@ -117,18 +110,18 @@ int main(int argc, char **argv)
             fprintf(stderr,"invalid iteration count\n"); return 1;
         }
     }
+#ifdef USE_AVX256
+    if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma")) {
+        fprintf(stderr,"AVX2 and FMA required\n"); return 2;
+    }
+#else
     if (!__builtin_cpu_supports("avx512f")) {
         fprintf(stderr,"AVX-512F required\n"); return 2;
     }
-    int failures=0, cases=0;
-    for (int s=1;s<=2;++s)
-        for (int k=1;k<=3;k+=2)
-            for (int ci=3;ci<=16;ci+=13)
-                for (int b=0;b<=1;++b)
-                    for (int row=0;row<3;++row) {
-                        failures+=run_case(s,k,ci,b,row,(int)iterations);
-                        ++cases;
-                    }
-    printf("%d/%d microkernel cases passed\n",cases-failures,cases);
-    return failures ? 1 : 0;
+#endif
+    printf("iterations=%ld per trial; warmup=%ld; trials=7\n",iterations,iterations);
+    /* One large reduction, retaining the 48-position x 8-channel tile. */
+    int failed=run_case(3,512,8,1,53,(int)iterations);
+    printf("%d/1 microkernel cases passed\n", !failed);
+    return failed ? 1 : 0;
 }

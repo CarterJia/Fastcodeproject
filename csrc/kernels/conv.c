@@ -3,370 +3,7 @@
 #include <immintrin.h>
 #include <limits.h>
 #include <stddef.h>
-
-/* AVX-512F is isolated to these helpers, so ordinary make needs no ISA flags.
- * The public entry point rejects unsupported CPUs before executing SIMD code. */
-#define AVX512 __attribute__((target("avx512f"), noinline))
-
-/* Interior 4-output-channel x 6-vector microkernel, horizontal stride 1.
- * Each accumulator is 16 FP32 outputs. The complete ci*kh*kw reduction
- * stays in registers. Horizontal bounds are established by the caller.
- * Vertical padding rows contribute zero and are skipped.
- */
-static AVX512 void tile_4x96_s1(
-    const float *x, const float *weight, const float *bias, float *y,
-    int64_t ci, int64_t hi, int64_t wi, int64_t ho, int64_t wo,
-    int64_t kh, int64_t kw, int64_t sh, int64_t ph,
-    int64_t oc, int64_t oy, int64_t ix, int64_t ox)
-{
-    const int64_t filter_size = ci * kh * kw;
-    const float *w0 = weight + oc * filter_size;
-    const float *w1 = w0 + filter_size;
-    const float *w2 = w1 + filter_size;
-    const float *w3 = w2 + filter_size;
-    __m512 c00 = _mm512_set1_ps(bias ? bias[oc+0] : 0.0f);
-    __m512 c01 = c00;
-    __m512 c02 = c00;
-    __m512 c03 = c00;
-    __m512 c04 = c00;
-    __m512 c05 = c00;
-    __m512 c10 = _mm512_set1_ps(bias ? bias[oc+1] : 0.0f);
-    __m512 c11 = c10;
-    __m512 c12 = c10;
-    __m512 c13 = c10;
-    __m512 c14 = c10;
-    __m512 c15 = c10;
-    __m512 c20 = _mm512_set1_ps(bias ? bias[oc+2] : 0.0f);
-    __m512 c21 = c20;
-    __m512 c22 = c20;
-    __m512 c23 = c20;
-    __m512 c24 = c20;
-    __m512 c25 = c20;
-    __m512 c30 = _mm512_set1_ps(bias ? bias[oc+3] : 0.0f);
-    __m512 c31 = c30;
-    __m512 c32 = c30;
-    __m512 c33 = c30;
-    __m512 c34 = c30;
-    __m512 c35 = c30;
-    for (int64_t ic=0; ic<ci; ++ic)
-        for (int64_t ky=0; ky<kh; ++ky) {
-            const int64_t iy = oy*sh + ky - ph;
-            if (iy < 0 || iy >= hi) continue;
-            const float *row = x + (ic*hi + iy)*wi + ix;
-            const int64_t base = (ic*kh + ky)*kw;
-            for (int64_t kx=0; kx<kw; ++kx) {
-                __m512 a0 = _mm512_loadu_ps(row + kx + 0);
-                __m512 a1 = _mm512_loadu_ps(row + kx + 16);
-                __m512 a2 = _mm512_loadu_ps(row + kx + 32);
-                __m512 a3 = _mm512_loadu_ps(row + kx + 48);
-                __m512 a4 = _mm512_loadu_ps(row + kx + 64);
-                __m512 a5 = _mm512_loadu_ps(row + kx + 80);
-                __m512 w;
-                w = _mm512_set1_ps(w0[base+kx]);
-                c00 = _mm512_fmadd_ps(a0, w, c00);
-                c01 = _mm512_fmadd_ps(a1, w, c01);
-                c02 = _mm512_fmadd_ps(a2, w, c02);
-                c03 = _mm512_fmadd_ps(a3, w, c03);
-                c04 = _mm512_fmadd_ps(a4, w, c04);
-                c05 = _mm512_fmadd_ps(a5, w, c05);
-                w = _mm512_set1_ps(w1[base+kx]);
-                c10 = _mm512_fmadd_ps(a0, w, c10);
-                c11 = _mm512_fmadd_ps(a1, w, c11);
-                c12 = _mm512_fmadd_ps(a2, w, c12);
-                c13 = _mm512_fmadd_ps(a3, w, c13);
-                c14 = _mm512_fmadd_ps(a4, w, c14);
-                c15 = _mm512_fmadd_ps(a5, w, c15);
-                w = _mm512_set1_ps(w2[base+kx]);
-                c20 = _mm512_fmadd_ps(a0, w, c20);
-                c21 = _mm512_fmadd_ps(a1, w, c21);
-                c22 = _mm512_fmadd_ps(a2, w, c22);
-                c23 = _mm512_fmadd_ps(a3, w, c23);
-                c24 = _mm512_fmadd_ps(a4, w, c24);
-                c25 = _mm512_fmadd_ps(a5, w, c25);
-                w = _mm512_set1_ps(w3[base+kx]);
-                c30 = _mm512_fmadd_ps(a0, w, c30);
-                c31 = _mm512_fmadd_ps(a1, w, c31);
-                c32 = _mm512_fmadd_ps(a2, w, c32);
-                c33 = _mm512_fmadd_ps(a3, w, c33);
-                c34 = _mm512_fmadd_ps(a4, w, c34);
-                c35 = _mm512_fmadd_ps(a5, w, c35);
-            }
-        }
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 0, c00);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 16, c01);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 32, c02);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 48, c03);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 64, c04);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 80, c05);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 0, c10);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 16, c11);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 32, c12);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 48, c13);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 64, c14);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 80, c15);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 0, c20);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 16, c21);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 32, c22);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 48, c23);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 64, c24);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 80, c25);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 0, c30);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 16, c31);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 32, c32);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 48, c33);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 64, c34);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 80, c35);
-}
-
-/* Interior 4-output-channel x 6-vector microkernel, horizontal stride 2.
- * Each accumulator is 16 FP32 outputs. The complete ci*kh*kw reduction
- * stays in registers. Horizontal bounds are established by the caller.
- * Vertical padding rows contribute zero and are skipped.
- */
-static AVX512 void tile_4x96_s2(
-    const float *x, const float *weight, const float *bias, float *y,
-    int64_t ci, int64_t hi, int64_t wi, int64_t ho, int64_t wo,
-    int64_t kh, int64_t kw, int64_t sh, int64_t ph,
-    int64_t oc, int64_t oy, int64_t ix, int64_t ox)
-{
-    const int64_t filter_size = ci * kh * kw;
-    const float *w0 = weight + oc * filter_size;
-    const float *w1 = w0 + filter_size;
-    const float *w2 = w1 + filter_size;
-    const float *w3 = w2 + filter_size;
-    __m512 c00 = _mm512_set1_ps(bias ? bias[oc+0] : 0.0f);
-    __m512 c01 = c00;
-    __m512 c02 = c00;
-    __m512 c03 = c00;
-    __m512 c04 = c00;
-    __m512 c05 = c00;
-    __m512 c10 = _mm512_set1_ps(bias ? bias[oc+1] : 0.0f);
-    __m512 c11 = c10;
-    __m512 c12 = c10;
-    __m512 c13 = c10;
-    __m512 c14 = c10;
-    __m512 c15 = c10;
-    __m512 c20 = _mm512_set1_ps(bias ? bias[oc+2] : 0.0f);
-    __m512 c21 = c20;
-    __m512 c22 = c20;
-    __m512 c23 = c20;
-    __m512 c24 = c20;
-    __m512 c25 = c20;
-    __m512 c30 = _mm512_set1_ps(bias ? bias[oc+3] : 0.0f);
-    __m512 c31 = c30;
-    __m512 c32 = c30;
-    __m512 c33 = c30;
-    __m512 c34 = c30;
-    __m512 c35 = c30;
-    const __m512i offsets = _mm512_setr_epi32(0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30);
-    for (int64_t ic=0; ic<ci; ++ic)
-        for (int64_t ky=0; ky<kh; ++ky) {
-            const int64_t iy = oy*sh + ky - ph;
-            if (iy < 0 || iy >= hi) continue;
-            const float *row = x + (ic*hi + iy)*wi + ix;
-            const int64_t base = (ic*kh + ky)*kw;
-            for (int64_t kx=0; kx<kw; ++kx) {
-                __m512 a0 = _mm512_i32gather_ps(offsets, row + kx + 0, 4);
-                __m512 a1 = _mm512_i32gather_ps(offsets, row + kx + 32, 4);
-                __m512 a2 = _mm512_i32gather_ps(offsets, row + kx + 64, 4);
-                __m512 a3 = _mm512_i32gather_ps(offsets, row + kx + 96, 4);
-                __m512 a4 = _mm512_i32gather_ps(offsets, row + kx + 128, 4);
-                __m512 a5 = _mm512_i32gather_ps(offsets, row + kx + 160, 4);
-                __m512 w;
-                w = _mm512_set1_ps(w0[base+kx]);
-                c00 = _mm512_fmadd_ps(a0, w, c00);
-                c01 = _mm512_fmadd_ps(a1, w, c01);
-                c02 = _mm512_fmadd_ps(a2, w, c02);
-                c03 = _mm512_fmadd_ps(a3, w, c03);
-                c04 = _mm512_fmadd_ps(a4, w, c04);
-                c05 = _mm512_fmadd_ps(a5, w, c05);
-                w = _mm512_set1_ps(w1[base+kx]);
-                c10 = _mm512_fmadd_ps(a0, w, c10);
-                c11 = _mm512_fmadd_ps(a1, w, c11);
-                c12 = _mm512_fmadd_ps(a2, w, c12);
-                c13 = _mm512_fmadd_ps(a3, w, c13);
-                c14 = _mm512_fmadd_ps(a4, w, c14);
-                c15 = _mm512_fmadd_ps(a5, w, c15);
-                w = _mm512_set1_ps(w2[base+kx]);
-                c20 = _mm512_fmadd_ps(a0, w, c20);
-                c21 = _mm512_fmadd_ps(a1, w, c21);
-                c22 = _mm512_fmadd_ps(a2, w, c22);
-                c23 = _mm512_fmadd_ps(a3, w, c23);
-                c24 = _mm512_fmadd_ps(a4, w, c24);
-                c25 = _mm512_fmadd_ps(a5, w, c25);
-                w = _mm512_set1_ps(w3[base+kx]);
-                c30 = _mm512_fmadd_ps(a0, w, c30);
-                c31 = _mm512_fmadd_ps(a1, w, c31);
-                c32 = _mm512_fmadd_ps(a2, w, c32);
-                c33 = _mm512_fmadd_ps(a3, w, c33);
-                c34 = _mm512_fmadd_ps(a4, w, c34);
-                c35 = _mm512_fmadd_ps(a5, w, c35);
-            }
-        }
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 0, c00);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 16, c01);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 32, c02);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 48, c03);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 64, c04);
-    _mm512_storeu_ps(y + ((oc+0)*ho + oy)*wo + ox + 80, c05);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 0, c10);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 16, c11);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 32, c12);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 48, c13);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 64, c14);
-    _mm512_storeu_ps(y + ((oc+1)*ho + oy)*wo + ox + 80, c15);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 0, c20);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 16, c21);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 32, c22);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 48, c23);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 64, c24);
-    _mm512_storeu_ps(y + ((oc+2)*ho + oy)*wo + ox + 80, c25);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 0, c30);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 16, c31);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 32, c32);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 48, c33);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 64, c34);
-    _mm512_storeu_ps(y + ((oc+3)*ho + oy)*wo + ox + 80, c35);
-}
-
-/* Boundary/remainder path: up to four channels x sixteen output positions.
- * Gather indices are relative to a valid row base. Masked-off lanes never
- * read padding or cross the allocation boundary. No padded copy is needed. */
-static AVX512 void tile_4x16(
-    const float *x, const float *weight, const float *bias, float *y,
-    int64_t ci, int64_t hi, int64_t wi, int64_t co, int64_t ho, int64_t wo,
-    int64_t kh, int64_t kw, int64_t sh, int64_t sw, int64_t ph, int64_t pw,
-    int64_t oc, int64_t oy, int64_t ox)
-{
-    const int count = (int)(wo-ox < 16 ? wo-ox : 16);
-    const __mmask16 output_mask = (__mmask16)((1u << count)-1u);
-    const int channels = (int)(co-oc < 4 ? co-oc : 4);
-    /* Explicit names avoid an addressable array of accumulators on the stack. */
-    __m512 c0 = _mm512_set1_ps(bias ? bias[oc] : 0.0f);
-    __m512 c1 = _mm512_set1_ps(bias && channels>1 ? bias[oc+1] : 0.0f);
-    __m512 c2 = _mm512_set1_ps(bias && channels>2 ? bias[oc+2] : 0.0f);
-    __m512 c3 = _mm512_set1_ps(bias && channels>3 ? bias[oc+3] : 0.0f);
-    const __m512i lanes = _mm512_setr_epi32(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
-    const __m512i step = _mm512_mullo_epi32(lanes, _mm512_set1_epi32((int)sw));
-    for (int64_t ic=0; ic<ci; ++ic)
-        for (int64_t ky=0; ky<kh; ++ky) {
-            const int64_t iy=oy*sh+ky-ph;
-            if (iy<0 || iy>=hi) continue;
-            const float *row=x+(ic*hi+iy)*wi;
-            for (int64_t kx=0; kx<kw; ++kx) {
-                const int64_t start=ox*sw+kx-pw;
-                __m512i index=_mm512_add_epi32(step,_mm512_set1_epi32((int)start));
-                __mmask16 mask=output_mask &
-                    _mm512_cmp_epi32_mask(index,_mm512_setzero_si512(),_MM_CMPINT_GE) &
-                    _mm512_cmp_epi32_mask(index,_mm512_set1_epi32((int)wi),_MM_CMPINT_LT);
-                __m512 a=_mm512_mask_i32gather_ps(_mm512_setzero_ps(),mask,index,row,4);
-                const int64_t offset=((oc*ci+ic)*kh+ky)*kw+kx;
-                const int64_t fs=ci*kh*kw;
-                c0=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset]),c0);
-                if (channels>1) c1=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset+fs]),c1);
-                if (channels>2) c2=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset+2*fs]),c2);
-                if (channels>3) c3=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset+3*fs]),c3);
-            }
-        }
-    float *dst=y+(oc*ho+oy)*wo+ox;
-    _mm512_mask_storeu_ps(dst,output_mask,c0);
-    if (channels>1) _mm512_mask_storeu_ps(dst+ho*wo,output_mask,c1);
-    if (channels>2) _mm512_mask_storeu_ps(dst+2*ho*wo,output_mask,c2);
-    if (channels>3) _mm512_mask_storeu_ps(dst+3*ho*wo,output_mask,c3);
-}
-
-/* Full-operation wrapper: schedule register tiles; no activation or packing. */
-int conv2d_f32(const float *x, const float *weight, const float *bias,
-               float *y, int64_t n, int64_t ci, int64_t hi, int64_t wi,
-               int64_t co, int64_t kh, int64_t kw,
-               int64_t sh, int64_t sw, int64_t ph, int64_t pw)
-{
-    if (!x || !weight || !y || n<=0 || ci<=0 || hi<=0 || wi<=0 || co<=0 ||
-        kh<=0 || kw<=0 || sh<=0 || sw<=0 || ph<0 || pw<0)
-        return 1;
-    /* Bound dimensions/products for pointer arithmetic and 32-bit gather
-     * indices. All model/test shapes are far below these limits. */
-    const int64_t dims[] = {n,ci,hi,wi,co,kh,kw,sh,sw,ph,pw};
-    for (unsigned i=0; i<sizeof(dims)/sizeof(dims[0]); ++i)
-        if (dims[i]>1000000) return 1;
-    const int64_t nh=hi+2*ph-kh, nw=wi+2*pw-kw;
-    if (nh<0 || nw<0) return 1;
-    const int64_t ho=nh/sh+1, wo=nw/sw+1;
-    const int64_t shapes[3][4]={{n,ci,hi,wi},{co,ci,kh,kw},{n,co,ho,wo}};
-    for (int a=0; a<3; ++a) {
-        size_t elements=1;
-        for (int b=0; b<4; ++b) {
-            if ((size_t)shapes[a][b] > (size_t)PTRDIFF_MAX/sizeof(float)/elements)
-                return 1;
-            elements *= (size_t)shapes[a][b];
-        }
-    }
-    if (!__builtin_cpu_supports("avx512f")) return 2;
-    for (int64_t batch=0; batch<n; ++batch) {
-        const float *input=x+batch*ci*hi*wi;
-        float *output=y+batch*co*ho*wo;
-        for (int64_t oc=0; oc<co; oc+=4)
-            for (int64_t oy=0; oy<ho; ++oy)
-                for (int64_t ox=0; ox<wo;) {
-                    const int64_t ix=ox*sw-pw;
-                    if (oc+4<=co && ox+96<=wo && ix>=0 &&
-                        ix+95*sw+kw<=wi && (sw==1 || sw==2)) {
-                        if (sw==1)
-                            tile_4x96_s1(input,weight,bias,output,ci,hi,wi,ho,wo,
-                                        kh,kw,sh,ph,oc,oy,ix,ox);
-                        else
-                            tile_4x96_s2(input,weight,bias,output,ci,hi,wi,ho,wo,
-                                        kh,kw,sh,ph,oc,oy,ix,ox);
-                        ox+=96;
-                    } else {
-                        tile_4x16(input,weight,bias,output,ci,hi,wi,co,ho,wo,
-                                  kh,kw,sh,sw,ph,pw,oc,oy,ox);
-                        ox+=16;
-                    }
-                }
-    }
-    return 0;
-}
-
-/*
- * TODO: Kernel and memory-hierarchy design recap (replaces the old line-27 notes).
- * A microkernel computes a register-sized output tile, not necessarily a whole
- * layer. This one uses O=4 output channels and V=6 vectors of 16 spatial
- * positions: 24 accumulator registers + 6 input vectors + 1 broadcast weight
- * = 31 conceptual ZMM registers. Stride-2 gather offsets also need a register.
- * Compiler allocation must be checked in assembly; occupancy alone is not
- * performance. The same weight is reused across all six spatial vectors;
- * every input vector is reused across the four output channels.
- *
- * Initialize with bias once, accumulate all ci*kh*kw contributions inside
- * the call, then store completed outputs. Registers need not survive calls.
- * The conv2d_f32 wrapper repeatedly calls tiles across batch/channels/space.
- * Only blocking the reduction across calls would require reloading partial
- * sums (and adding bias only for the first reduction block).
- *
- * Spatial tiles count OUTPUT positions, not input elements. Rows need not
- * be divisible by 96: a smaller masked path handles remainders and padding.
- * The original input is unpadded NCHW; weights are OIHW, not CIOHW.
- * There is no SiLU/residual fusion. BN is folded before inference.
- *
- * Phase 0: proposal, scope, team, reference baseline.
- * Phase 1: analyze computations, select independent outputs from hardware
- * throughput/latency and register limits, design and implement the microkernel.
- * Phase 2: finish/measure the kernel, inspect assembly and explain departures
- * from peak; DESIGN memory movement to supply the kernel.
- * Phase 3: IMPLEMENT memory movement and cross-kernel optimizations, initial
- * parallelization, and final report/presentation.
- *
- * Memory movement (lectures 6-8) means cache-aware call order, spatial/channel
- * blocking, and optional packed layouts. Reuse input across filters and
- * weights across spatial tiles before eviction. Account for input halos,
- * output partial sums, cache lines/sets/ways, and packing cost. Cache-oblivious
- * recursion is an option, not a requirement. Register tiles and cache tiles
- * are different levels. Start with direct access, then measure alternate
- * loop orders/block sizes/packing; do not assume filling 32 registers wins.
- * On the Silver 4208, one 512-bit FMA/cycle has the same nominal FP32 FLOPs
- * per cycle as two 256-bit FMAs. Compare elapsed time, including data movement.
- */
+#include <string.h>
 
 
 /*
@@ -377,7 +14,8 @@ int conv2d_f32(const float *x, const float *weight, const float *bias,
  *          contains ci * kh * kw weights.
  *   bias   One value per output channel [co]; NULL means no bias.
  *   y      Caller-allocated output [n, co, ho, wo], contiguous NCHW.
- *   n      Batch size (number of images).
+ *   N      Batch size (number of images).
+ *   ni     image index within the batch
  *   ci     Number of input channels.
  *   hi, wi Input height (y dimension) and width (x dimension).
  *   co     Number of output channels, equal to the number of filters.
@@ -396,28 +34,768 @@ int conv2d_f32(const float *x, const float *weight, const float *bias,
  * Thus 16 filters, each with 3*3*3=27 weights; other layers differ.
  */
 
+void conv2d_f32(float *x,float *y,float *w,float *b,int ni,int wi,int hi,int wo,int ho,int ci,int co,int s,int k) {
+    if(k==3) tile_k3(x,y,w,b,ni,wi,hi,wo,ho,ci,co,s,k);
+    else if(k==1) tile_k1(x,y,w,b,ni,wi,hi,wo,ho,ci,co,s,k);
+    else abort();
+}
+
+// k fixed at 3
+void tile_k3 (
+    float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+) {
+    // stride 1, no bias
+    #pragma GCC unroll 1
+    for (int ico = 0; ico < co; ico+=4) {
+        // init 3 * 4 vectors of y to zero
+        __m256 y00 = _mm256_setzero_ps();
+        __m256 y01 = _mm256_setzero_ps();
+        __m256 y02 = _mm256_setzero_ps();
+        __m256 y03 = _mm256_setzero_ps();
+
+        __m256 y10 = _mm256_setzero_ps();
+        __m256 y11 = _mm256_setzero_ps();
+        __m256 y12 = _mm256_setzero_ps();
+        __m256 y13 = _mm256_setzero_ps();
+
+        __m256 y20 = _mm256_setzero_ps();
+        __m256 y21 = _mm256_setzero_ps();
+        __m256 y22 = _mm256_setzero_ps();
+        __m256 y23 = _mm256_setzero_ps();
+        #pragma GCC unroll 1
+        for (int ici = 0; ici < ci; ici++) {
+            #pragma GCC unroll 3
+            for (int ik = 0; ik < 3; ik++) {
+                #pragma GCC unroll 3
+                for (int jk = 0; jk < 3; jk++) {
+
+                    // 3 vectors of a
+                    __m256 x0 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 8);
+                    __m256 x1 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 8);
+                    __m256 x2 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 8);
+
+                    // 4 channels of w
+                    __m256 w0 = _mm256_broadcast_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y00 = _mm256_fmadd_ps(x0, w0, y00);
+                    y10 = _mm256_fmadd_ps(x1, w0, y10);
+                    y20 = _mm256_fmadd_ps(x2, w0, y20);
+                    __m256 w1 = _mm256_broadcast_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y01 = _mm256_fmadd_ps(x0, w1, y01);
+                    y11 = _mm256_fmadd_ps(x1, w1, y11);
+                    y21 = _mm256_fmadd_ps(x2, w1, y21);
+
+                    // FMA
+                    __m256 w2 = _mm256_broadcast_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y02 = _mm256_fmadd_ps(x0, w2, y02);
+                    y12 = _mm256_fmadd_ps(x1, w2, y12);
+                    y22 = _mm256_fmadd_ps(x2, w2, y22);
+                    __m256 w3 = _mm256_broadcast_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y03 = _mm256_fmadd_ps(x0, w3, y03);
+                    y13 = _mm256_fmadd_ps(x1, w3, y13);
+                    y23 = _mm256_fmadd_ps(x2, w3, y23);
+                }
+            }
+        }
+        // store
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 8, y00);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 8, y01);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 8, y02);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 8, y03);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 8, y10);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 8, y11);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 8, y12);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 8, y13);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 8, y20);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 8, y21);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 8, y22);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 8, y23);
+    }
+}
+
+// k fixed at 1
+void tile_k1 (
+    float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+) {
+    // stride 1, no bias
+    #pragma GCC unroll 1
+    for (int ico = 0; ico < co; ico+=4) {
+        // init 3 * 4 vectors of y to zero
+        __m256 y00 = _mm256_setzero_ps();
+        __m256 y01 = _mm256_setzero_ps();
+        __m256 y02 = _mm256_setzero_ps();
+        __m256 y03 = _mm256_setzero_ps();
+
+        __m256 y10 = _mm256_setzero_ps();
+        __m256 y11 = _mm256_setzero_ps();
+        __m256 y12 = _mm256_setzero_ps();
+        __m256 y13 = _mm256_setzero_ps();
+
+        __m256 y20 = _mm256_setzero_ps();
+        __m256 y21 = _mm256_setzero_ps();
+        __m256 y22 = _mm256_setzero_ps();
+        __m256 y23 = _mm256_setzero_ps();
+        #pragma GCC unroll 1
+        for (int ici = 0; ici < ci; ici++) {
+            #pragma GCC unroll 1
+            for (int ik = 0; ik < 1; ik++) {
+                #pragma GCC unroll 1
+                for (int jk = 0; jk < 1; jk++) {
+
+                    // 3 vectors of a
+                    __m256 x0 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 8);
+                    __m256 x1 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 8);
+                    __m256 x2 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 8);
+
+                    // 4 channels of w
+                    __m256 w0 = _mm256_broadcast_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y00 = _mm256_fmadd_ps(x0, w0, y00);
+                    y10 = _mm256_fmadd_ps(x1, w0, y10);
+                    y20 = _mm256_fmadd_ps(x2, w0, y20);
+                    __m256 w1 = _mm256_broadcast_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y01 = _mm256_fmadd_ps(x0, w1, y01);
+                    y11 = _mm256_fmadd_ps(x1, w1, y11);
+                    y21 = _mm256_fmadd_ps(x2, w1, y21);
+
+                    // FMA
+                    __m256 w2 = _mm256_broadcast_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y02 = _mm256_fmadd_ps(x0, w2, y02);
+                    y12 = _mm256_fmadd_ps(x1, w2, y12);
+                    y22 = _mm256_fmadd_ps(x2, w2, y22);
+                    __m256 w3 = _mm256_broadcast_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y03 = _mm256_fmadd_ps(x0, w3, y03);
+                    y13 = _mm256_fmadd_ps(x1, w3, y13);
+                    y23 = _mm256_fmadd_ps(x2, w3, y23);
+                }
+            }
+        }
+        // store
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 8, y00);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 8, y01);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 8, y02);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 8, y03);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 8, y10);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 8, y11);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 8, y12);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 8, y13);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 8, y20);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 8, y21);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 8, y22);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 8, y23);
+    }
+}
+
+// k fixed at 3
+void tile_k3_remainder (
+    float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k, int r
+) {
+
+    // r is the number of valid spatial outputs (0..24), not channels.
+    // Inputs must still support all 24 lanes: three rows of >=26 floats.
+    // As in the full tile, co must be a multiple of 4 and k must be 3.
+    if (r == 0) return;
+    __m256i count = _mm256_set1_epi32(r);
+    __m256i mask0 = _mm256_cmpgt_epi32(count,
+        _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7));
+    __m256i mask1 = _mm256_cmpgt_epi32(count,
+        _mm256_setr_epi32(8, 9, 10, 11, 12, 13, 14, 15));
+    __m256i mask2 = _mm256_cmpgt_epi32(count,
+        _mm256_setr_epi32(16, 17, 18, 19, 20, 21, 22, 23));
+    // stride 1, no bias
+    #pragma GCC unroll 1
+    for (int ico = 0; ico < co; ico+=4) {
+        // init 3 * 4 vectors of y to zero
+        __m256 y00 = _mm256_setzero_ps();
+        __m256 y01 = _mm256_setzero_ps();
+        __m256 y02 = _mm256_setzero_ps();
+        __m256 y03 = _mm256_setzero_ps();
+
+        __m256 y10 = _mm256_setzero_ps();
+        __m256 y11 = _mm256_setzero_ps();
+        __m256 y12 = _mm256_setzero_ps();
+        __m256 y13 = _mm256_setzero_ps();
+
+        __m256 y20 = _mm256_setzero_ps();
+        __m256 y21 = _mm256_setzero_ps();
+        __m256 y22 = _mm256_setzero_ps();
+        __m256 y23 = _mm256_setzero_ps();
+        #pragma GCC unroll 1
+        for (int ici = 0; ici < ci; ici++) {
+            #pragma GCC unroll 3
+            for (int ik = 0; ik < 3; ik++) {
+                #pragma GCC unroll 3
+                for (int jk = 0; jk < 3; jk++) {
+
+                    // 3 vectors of a
+                    __m256 x0 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 8);
+                    __m256 x1 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 8);
+                    __m256 x2 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 8);
+
+                    // 4 channels of w
+                    __m256 w0 = _mm256_broadcast_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y00 = _mm256_fmadd_ps(x0, w0, y00);
+                    y10 = _mm256_fmadd_ps(x1, w0, y10);
+                    y20 = _mm256_fmadd_ps(x2, w0, y20);
+                    __m256 w1 = _mm256_broadcast_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y01 = _mm256_fmadd_ps(x0, w1, y01);
+                    y11 = _mm256_fmadd_ps(x1, w1, y11);
+                    y21 = _mm256_fmadd_ps(x2, w1, y21);
+
+                    // FMA
+                    __m256 w2 = _mm256_broadcast_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y02 = _mm256_fmadd_ps(x0, w2, y02);
+                    y12 = _mm256_fmadd_ps(x1, w2, y12);
+                    y22 = _mm256_fmadd_ps(x2, w2, y22);
+                    __m256 w3 = _mm256_broadcast_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y03 = _mm256_fmadd_ps(x0, w3, y03);
+                    y13 = _mm256_fmadd_ps(x1, w3, y13);
+                    y23 = _mm256_fmadd_ps(x2, w3, y23);
+                }
+            }
+        }
+        // Store only valid lanes, skip empty vectors before forming pointers.
+        if (r > 0) {
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 8, mask0, y00);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 8, mask0, y01);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 8, mask0, y02);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 8, mask0, y03);
+        }
+        if (r > 8) {
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 8, mask1, y10);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 8, mask1, y11);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 8, mask1, y12);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 8, mask1, y13);
+        }
+        if (r > 16) {
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 8, mask2, y20);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 8, mask2, y21);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 8, mask2, y22);
+            _mm256_maskstore_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 8, mask2, y23);
+        }
+    }
+}
+
+void pack_pad(float* pack_x, float* x, int ci, int hi, int wi)
+{   
+    size_t count = 0;
+    for (int i = 0; i < hi; i++) {
+        for (int j = 0; j < wi; j+=24) {
+            for (int k = 0; k < ci; k++) {
+                __m256 r0c0 = _mm256_setzero_ps();
+                __m256 r0c1 = _mm256_setzero_ps();
+                __m256 r0c2 = _mm256_setzero_ps();
+                __m256 r0c3 = _mm256_setzero_ps();
+
+                __m256 r1c0 = _mm256_setzero_ps();
+                __m256 r1c1 = _mm256_setzero_ps();
+                __m256 r1c2 = _mm256_setzero_ps();
+                __m256 r1c3 = _mm256_setzero_ps();
+
+                __m256 r2c0 = _mm256_setzero_ps();
+                __m256 r2c1 = _mm256_setzero_ps();
+                __m256 r2c2 = _mm256_setzero_ps();
+                __m256 r2c3 = _mm256_setzero_ps();
+                
+                int src_col = (j == 0) ? 0 : j - 1;
+                float *src0 = i > 0 ? x + ((size_t)k * hi + i - 1) * wi + src_col : NULL;
+                float *src1 = x + ((size_t)k * hi + i) * wi + src_col;
+                float *src2 = i + 1 < hi ? x + ((size_t)k * hi + i + 1) * wi + src_col : NULL;
+                __m256i tail = _mm256_setr_epi32(-1, j == 0 ? 0 : -1, 0, 0, 0, 0, 0, 0);
+
+                float *dst0 = pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32;
+                float *dst1 = pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32;
+                float *dst2 = pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32;
+
+                if (i == 0) {
+                    if (wi - j <= 24) {
+                        int n = wi - src_col;
+                        __m256i lanes = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+
+                        if (n > 0) {
+                            r0c0 = _mm256_setzero_ps();
+                            r1c0 = _mm256_maskload_ps(src1, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            if (src2 != NULL) r2c0 = _mm256_maskload_ps(src2, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                        }
+                        if (n > 8) {
+                            r0c1 = _mm256_setzero_ps();
+                            r1c1 = _mm256_maskload_ps(src1 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            if (src2 != NULL) r2c1 = _mm256_maskload_ps(src2 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                        }
+                        if (n > 16) {
+                            r0c2 = _mm256_setzero_ps();
+                            r1c2 = _mm256_maskload_ps(src1 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            if (src2 != NULL) r2c2 = _mm256_maskload_ps(src2 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                        }
+                        if (n > 24) {
+                            r0c3 = _mm256_setzero_ps();
+                            r1c3 = _mm256_maskload_ps(src1 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            if (src2 != NULL) r2c3 = _mm256_maskload_ps(src2 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                        }
+                    } else {
+                        r0c0 = _mm256_setzero_ps();
+                        r0c1 = _mm256_setzero_ps();
+                        r0c2 = _mm256_setzero_ps();
+                        r0c3 = _mm256_setzero_ps();
+
+                        r1c0 = _mm256_loadu_ps(src1 + 0);
+                        r1c1 = _mm256_loadu_ps(src1 + 8);
+                        r1c2 = _mm256_loadu_ps(src1 + 16);
+                        r1c3 = _mm256_maskload_ps(src1 + 24, tail);
+
+                        if (src2 != NULL) r2c0 = _mm256_loadu_ps(src2 + 0);
+                        if (src2 != NULL) r2c1 = _mm256_loadu_ps(src2 + 8);
+                        if (src2 != NULL) r2c2 = _mm256_loadu_ps(src2 + 16);
+                        if (src2 != NULL) r2c3 = _mm256_maskload_ps(src2 + 24, tail);
+                    }
+                }
+                else if (i == hi - 1) {
+                    if (wi - j <= 24) {
+                        int n = wi - src_col;
+                        __m256i lanes = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+
+                        if (n > 0) {
+                            r0c0 = _mm256_maskload_ps(src0, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r1c0 = _mm256_maskload_ps(src1, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r2c0 = _mm256_setzero_ps();
+                        }
+                        if (n > 8) {
+                            r0c1 = _mm256_maskload_ps(src0 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r1c1 = _mm256_maskload_ps(src1 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r2c1 = _mm256_setzero_ps();
+                        }
+                        if (n > 16) {
+                            r0c2 = _mm256_maskload_ps(src0 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r1c2 = _mm256_maskload_ps(src1 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r2c2 = _mm256_setzero_ps();
+                        }
+                        if (n > 24) {
+                            r0c3 = _mm256_maskload_ps(src0 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r1c3 = _mm256_maskload_ps(src1 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r2c3 = _mm256_setzero_ps();
+                        }
+                    } else {
+                        r0c0 = _mm256_loadu_ps(src0 + 0);
+                        r0c1 = _mm256_loadu_ps(src0 + 8);
+                        r0c2 = _mm256_loadu_ps(src0 + 16);
+                        r0c3 = _mm256_maskload_ps(src0 + 24, tail);
+
+                        r1c0 = _mm256_loadu_ps(src1 + 0);
+                        r1c1 = _mm256_loadu_ps(src1 + 8);
+                        r1c2 = _mm256_loadu_ps(src1 + 16);
+                        r1c3 = _mm256_maskload_ps(src1 + 24, tail);
+
+                        r2c0 = _mm256_setzero_ps();
+                        r2c1 = _mm256_setzero_ps();
+                        r2c2 = _mm256_setzero_ps();
+                        r2c3 = _mm256_setzero_ps();
+                    }
+                } else {
+                    if (wi - j <= 24) {
+                        int n = wi - src_col;
+                        __m256i lanes = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+
+                        if (n > 0) {
+                            r0c0 = _mm256_maskload_ps(src0, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r1c0 = _mm256_maskload_ps(src1, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r2c0 = _mm256_maskload_ps(src2, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                        }
+                        if (n > 8) {
+                            r0c1 = _mm256_maskload_ps(src0 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r1c1 = _mm256_maskload_ps(src1 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r2c1 = _mm256_maskload_ps(src2 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                        }
+                        if (n > 16) {
+                            r0c2 = _mm256_maskload_ps(src0 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r1c2 = _mm256_maskload_ps(src1 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r2c2 = _mm256_maskload_ps(src2 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                        }
+                        if (n > 24) {
+                            r0c3 = _mm256_maskload_ps(src0 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r1c3 = _mm256_maskload_ps(src1 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r2c3 = _mm256_maskload_ps(src2 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                        }
+                    } else {
+                        r0c0 = _mm256_loadu_ps(src0 + 0);
+                        r0c1 = _mm256_loadu_ps(src0 + 8);
+                        r0c2 = _mm256_loadu_ps(src0 + 16);
+                        r0c3 = _mm256_maskload_ps(src0 + 24, tail);
+
+                        r1c0 = _mm256_loadu_ps(src1 + 0);
+                        r1c1 = _mm256_loadu_ps(src1 + 8);
+                        r1c2 = _mm256_loadu_ps(src1 + 16);
+                        r1c3 = _mm256_maskload_ps(src1 + 24, tail);
+
+                        r2c0 = _mm256_loadu_ps(src2 + 0);
+                        r2c1 = _mm256_loadu_ps(src2 + 8);
+                        r2c2 = _mm256_loadu_ps(src2 + 16);
+                        r2c3 = _mm256_maskload_ps(src2 + 24, tail);
+                    }
+                }
+
+                if (j == 0) {
+                    dst0[0] = 0.0f;
+                    _mm256_storeu_ps(dst0 + 1, r0c0);
+                    _mm256_storeu_ps(dst0 + 9, r0c1);
+                    _mm256_storeu_ps(dst0 + 17, r0c2);
+                    dst0[25] = _mm_cvtss_f32(_mm256_castps256_ps128(r0c3));
+                    memset(dst0 + 26, 0, 6 * sizeof(float));
+
+                    dst1[0] = 0.0f;
+                    _mm256_storeu_ps(dst1 + 1, r1c0);
+                    _mm256_storeu_ps(dst1 + 9, r1c1);
+                    _mm256_storeu_ps(dst1 + 17, r1c2);
+                    dst1[25] = _mm_cvtss_f32(_mm256_castps256_ps128(r1c3));
+                    memset(dst1 + 26, 0, 6 * sizeof(float));
+
+                    dst2[0] = 0.0f;
+                    _mm256_storeu_ps(dst2 + 1, r2c0);
+                    _mm256_storeu_ps(dst2 + 9, r2c1);
+                    _mm256_storeu_ps(dst2 + 17, r2c2);
+                    dst2[25] = _mm_cvtss_f32(_mm256_castps256_ps128(r2c3));
+                    memset(dst2 + 26, 0, 6 * sizeof(float));
+
+                } else {
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 0, r0c0);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 8, r0c1);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 16, r0c2);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 24, r0c3);
+
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 0, r1c0);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 8, r1c1);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 16, r1c2);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 24, r1c3);
+
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 0, r2c0);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 8, r2c1);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 16, r2c2);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 24, r2c3);
+                }
+            }
+            count++;
+        }
+    }
+}
 
 
-// scalar correctness baseline
-// int conv2d_f32(const float *x, const float *weight, const float *bias,
-//                float *y, int64_t n, int64_t ci, int64_t hi, int64_t wi,
-//                int64_t co, int64_t kh, int64_t kw,
-//                int64_t sh, int64_t sw, int64_t ph, int64_t pw) {
-//     int64_t ho = (hi+2*ph-kh)/sh+1, wo = (wi+2*pw-kw)/sw+1;
-//     for (int64_t b=0; b<n; ++b)
-//     for (int64_t o=0; o<co; ++o)
-//     for (int64_t h=0; h<ho; ++h)
-//     for (int64_t w=0; w<wo; ++w) {
-//         float acc = bias ? bias[o] : 0.0f;
-//         for (int64_t c=0; c<ci; ++c)
-//         for (int64_t u=0; u<kh; ++u)
-//         for (int64_t v=0; v<kw; ++v) {
-//             int64_t ih=h*sh+u-ph, iw=w*sw+v-pw;
-//             if (ih>=0 && ih<hi && iw>=0 && iw<wi)
-//                 acc += x[((b*ci+c)*hi+ih)*wi+iw] * weight[((o*ci+c)*kh+u)*kw+v];
+// same as pack_pad, except: load 2 vectors, and permute to form 1 resulting vector
+void pack_pad_s2(float* pack_x, float* x, int ci, int hi, int wi)
+{   
+    size_t count = 0;
+    for (int i = 0; i < hi; i++) {
+        for (int j = 0; j < wi; j+=24) {
+            for (int k = 0; k < ci; k++) {
+                
+                __m256 r0c0 = _mm256_setzero_ps();
+                __m256 r0c1 = _mm256_setzero_ps();
+                __m256 r0c2 = _mm256_setzero_ps();
+                __m256 r0c3 = _mm256_setzero_ps();
+
+                __m256 r1c0 = _mm256_setzero_ps();
+                __m256 r1c1 = _mm256_setzero_ps();
+                __m256 r1c2 = _mm256_setzero_ps();
+                __m256 r1c3 = _mm256_setzero_ps();
+
+                __m256 r2c0 = _mm256_setzero_ps();
+                __m256 r2c1 = _mm256_setzero_ps();
+                __m256 r2c2 = _mm256_setzero_ps();
+                __m256 r2c3 = _mm256_setzero_ps();
+                
+                int src_col = (j == 0) ? 0 : j - 1;
+                float *src0 = i > 0 ? x + ((size_t)k * hi + i - 1) * wi + src_col : NULL;
+                float *src1 = x + ((size_t)k * hi + i) * wi + src_col;
+                float *src2 = i + 1 < hi ? x + ((size_t)k * hi + i + 1) * wi + src_col : NULL;
+                __m256i tail = _mm256_setr_epi32(-1, j == 0 ? 0 : -1, 0, 0, 0, 0, 0, 0);
+
+                float *dst0 = pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32;
+                float *dst1 = pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32;
+                float *dst2 = pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32;
+
+                if (i == 0) {
+                    if (wi - j <= 24) {
+                        int n = wi - src_col;
+                        __m256i lanes = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+
+                        if (n > 0) {
+                            r0c0 = _mm256_setzero_ps();
+                            r1c0 = _mm256_maskload_ps(src1, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            if (src2 != NULL) r2c0 = _mm256_maskload_ps(src2, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                        }
+                        if (n > 8) {
+                            r0c1 = _mm256_setzero_ps();
+                            r1c1 = _mm256_maskload_ps(src1 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            if (src2 != NULL) r2c1 = _mm256_maskload_ps(src2 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                        }
+                        if (n > 16) {
+                            r0c2 = _mm256_setzero_ps();
+                            r1c2 = _mm256_maskload_ps(src1 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            if (src2 != NULL) r2c2 = _mm256_maskload_ps(src2 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                        }
+                        if (n > 24) {
+                            r0c3 = _mm256_setzero_ps();
+                            r1c3 = _mm256_maskload_ps(src1 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            if (src2 != NULL) r2c3 = _mm256_maskload_ps(src2 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                        }
+                    } else {
+                        r0c0 = _mm256_setzero_ps();
+                        r0c1 = _mm256_setzero_ps();
+                        r0c2 = _mm256_setzero_ps();
+                        r0c3 = _mm256_setzero_ps();
+
+                        r1c0 = _mm256_loadu_ps(src1 + 0);
+                        r1c1 = _mm256_loadu_ps(src1 + 8);
+                        r1c2 = _mm256_loadu_ps(src1 + 16);
+                        r1c3 = _mm256_maskload_ps(src1 + 24, tail);
+
+                        if (src2 != NULL) r2c0 = _mm256_loadu_ps(src2 + 0);
+                        if (src2 != NULL) r2c1 = _mm256_loadu_ps(src2 + 8);
+                        if (src2 != NULL) r2c2 = _mm256_loadu_ps(src2 + 16);
+                        if (src2 != NULL) r2c3 = _mm256_maskload_ps(src2 + 24, tail);
+                    }
+                }
+                else if (i == hi - 1) {
+                    if (wi - j <= 24) {
+                        int n = wi - src_col;
+                        __m256i lanes = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+
+                        if (n > 0) {
+                            r0c0 = _mm256_maskload_ps(src0, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r1c0 = _mm256_maskload_ps(src1, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r2c0 = _mm256_setzero_ps();
+                        }
+                        if (n > 8) {
+                            r0c1 = _mm256_maskload_ps(src0 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r1c1 = _mm256_maskload_ps(src1 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r2c1 = _mm256_setzero_ps();
+                        }
+                        if (n > 16) {
+                            r0c2 = _mm256_maskload_ps(src0 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r1c2 = _mm256_maskload_ps(src1 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r2c2 = _mm256_setzero_ps();
+                        }
+                        if (n > 24) {
+                            r0c3 = _mm256_maskload_ps(src0 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r1c3 = _mm256_maskload_ps(src1 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r2c3 = _mm256_setzero_ps();
+                        }
+                    } else {
+                        r0c0 = _mm256_loadu_ps(src0 + 0);
+                        r0c1 = _mm256_loadu_ps(src0 + 8);
+                        r0c2 = _mm256_loadu_ps(src0 + 16);
+                        r0c3 = _mm256_maskload_ps(src0 + 24, tail);
+
+                        r1c0 = _mm256_loadu_ps(src1 + 0);
+                        r1c1 = _mm256_loadu_ps(src1 + 8);
+                        r1c2 = _mm256_loadu_ps(src1 + 16);
+                        r1c3 = _mm256_maskload_ps(src1 + 24, tail);
+
+                        r2c0 = _mm256_setzero_ps();
+                        r2c1 = _mm256_setzero_ps();
+                        r2c2 = _mm256_setzero_ps();
+                        r2c3 = _mm256_setzero_ps();
+                    }
+                } else {
+                    if (wi - j <= 24) {
+                        int n = wi - src_col;
+                        __m256i lanes = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+
+                        if (n > 0) {
+                            r0c0 = _mm256_maskload_ps(src0, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r1c0 = _mm256_maskload_ps(src1, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                            r2c0 = _mm256_maskload_ps(src2, _mm256_cmpgt_epi32(_mm256_set1_epi32(n), lanes));
+                        }
+                        if (n > 8) {
+                            r0c1 = _mm256_maskload_ps(src0 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r1c1 = _mm256_maskload_ps(src1 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                            r2c1 = _mm256_maskload_ps(src2 + 8, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 8), lanes));
+                        }
+                        if (n > 16) {
+                            r0c2 = _mm256_maskload_ps(src0 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r1c2 = _mm256_maskload_ps(src1 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                            r2c2 = _mm256_maskload_ps(src2 + 16, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 16), lanes));
+                        }
+                        if (n > 24) {
+                            r0c3 = _mm256_maskload_ps(src0 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r1c3 = _mm256_maskload_ps(src1 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                            r2c3 = _mm256_maskload_ps(src2 + 24, _mm256_cmpgt_epi32(_mm256_set1_epi32(n - 24), lanes));
+                        }
+                    } else {
+                        r0c0 = _mm256_loadu_ps(src0 + 0);
+                        r0c1 = _mm256_loadu_ps(src0 + 8);
+                        r0c2 = _mm256_loadu_ps(src0 + 16);
+                        r0c3 = _mm256_maskload_ps(src0 + 24, tail);
+
+                        r1c0 = _mm256_loadu_ps(src1 + 0);
+                        r1c1 = _mm256_loadu_ps(src1 + 8);
+                        r1c2 = _mm256_loadu_ps(src1 + 16);
+                        r1c3 = _mm256_maskload_ps(src1 + 24, tail);
+
+                        r2c0 = _mm256_loadu_ps(src2 + 0);
+                        r2c1 = _mm256_loadu_ps(src2 + 8);
+                        r2c2 = _mm256_loadu_ps(src2 + 16);
+                        r2c3 = _mm256_maskload_ps(src2 + 24, tail);
+                    }
+                }
+
+                if (j == 0) {
+                    dst0[0] = 0.0f;
+                    _mm256_storeu_ps(dst0 + 1, r0c0);
+                    _mm256_storeu_ps(dst0 + 9, r0c1);
+                    _mm256_storeu_ps(dst0 + 17, r0c2);
+                    dst0[25] = _mm_cvtss_f32(_mm256_castps256_ps128(r0c3));
+                    memset(dst0 + 26, 0, 6 * sizeof(float));
+
+                    dst1[0] = 0.0f;
+                    _mm256_storeu_ps(dst1 + 1, r1c0);
+                    _mm256_storeu_ps(dst1 + 9, r1c1);
+                    _mm256_storeu_ps(dst1 + 17, r1c2);
+                    dst1[25] = _mm_cvtss_f32(_mm256_castps256_ps128(r1c3));
+                    memset(dst1 + 26, 0, 6 * sizeof(float));
+
+                    dst2[0] = 0.0f;
+                    _mm256_storeu_ps(dst2 + 1, r2c0);
+                    _mm256_storeu_ps(dst2 + 9, r2c1);
+                    _mm256_storeu_ps(dst2 + 17, r2c2);
+                    dst2[25] = _mm_cvtss_f32(_mm256_castps256_ps128(r2c3));
+                    memset(dst2 + 26, 0, 6 * sizeof(float));
+
+                } else {
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 0, r0c0);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 8, r0c1);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 16, r0c2);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 0 * 32 + 24, r0c3);
+
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 0, r1c0);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 8, r1c1);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 16, r1c2);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 1 * 32 + 24, r1c3);
+
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 0, r2c0);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 8, r2c1);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 16, r2c2);
+                    _mm256_storeu_ps(pack_x + count * ((size_t)ci * 3 * 32) + (size_t)k * (3 * 32) + 2 * 32 + 24, r2c3);
+                }
+            }
+            count++;
+        }
+    }
+}
+
+// void conv2d_f32 (
+//     float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+// ) {
+//     // stride 1, no bias
+    
+//     for (int ico = 0; ico < co; ico+=8) {
+//         // init 8 * 3 vectors of y to zero
+//         __m512 y00 = _mm512_setzero_ps();
+//         __m512 y01 = _mm512_setzero_ps();
+//         __m512 y02 = _mm512_setzero_ps();
+//         __m512 y03 = _mm512_setzero_ps();
+//         __m512 y04 = _mm512_setzero_ps();
+//         __m512 y05 = _mm512_setzero_ps();
+//         __m512 y06 = _mm512_setzero_ps();
+//         __m512 y07 = _mm512_setzero_ps();
+
+//         __m512 y10 = _mm512_setzero_ps();
+//         __m512 y11 = _mm512_setzero_ps();
+//         __m512 y12 = _mm512_setzero_ps();
+//         __m512 y13 = _mm512_setzero_ps();
+//         __m512 y14 = _mm512_setzero_ps();
+//         __m512 y15 = _mm512_setzero_ps();
+//         __m512 y16 = _mm512_setzero_ps();
+//         __m512 y17 = _mm512_setzero_ps();
+
+//         __m512 y20 = _mm512_setzero_ps();
+//         __m512 y21 = _mm512_setzero_ps();
+//         __m512 y22 = _mm512_setzero_ps();
+//         __m512 y23 = _mm512_setzero_ps();
+//         __m512 y24 = _mm512_setzero_ps();
+//         __m512 y25 = _mm512_setzero_ps();
+//         __m512 y26 = _mm512_setzero_ps();
+//         __m512 y27 = _mm512_setzero_ps();
+//         for (int ici = 0; ici < ci; ici++) {
+//             for (int ik = 0; ik < k; ik++) {
+//                 for (int jk = 0; jk < k; jk++) {
+
+//                     // 3 vectors of a
+//                     // TODO: X needs packing s.t. 16 contiguous elements can be loaded?
+//                     // maybe dim should be x last, e.g. (ci, hi, wi)
+//                     // then index based on ((ici * (hi * wi)) + ((ik) * hi + wi + 0/1/2 * 16))
+//                     // TODO: what to do with N?
+//                     __m512 x0 = _mm512_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 16);
+//                     __m512 x1 = _mm512_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 16);
+//                     __m512 x2 = _mm512_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 16);
+
+//                     // 8 channels of w
+//                     __m512 w0 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y00 = _mm512_fmadd_ps(x0, w0, y00);
+//                     y10 = _mm512_fmadd_ps(x1, w0, y10);
+//                     y20 = _mm512_fmadd_ps(x2, w0, y20);
+//                     __m512 w1 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y01 = _mm512_fmadd_ps(x0, w1, y01);
+//                     y11 = _mm512_fmadd_ps(x1, w1, y11);
+//                     y21 = _mm512_fmadd_ps(x2, w1, y21);
+
+//                     // FMA
+//                     __m512 w2 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y02 = _mm512_fmadd_ps(x0, w2, y02);
+//                     y12 = _mm512_fmadd_ps(x1, w2, y12);
+//                     y22 = _mm512_fmadd_ps(x2, w2, y22);
+//                     __m512 w3 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y03 = _mm512_fmadd_ps(x0, w3, y03);
+//                     y13 = _mm512_fmadd_ps(x1, w3, y13);
+//                     y23 = _mm512_fmadd_ps(x2, w3, y23);
+
+//                     __m512 w4 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 4) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y04 = _mm512_fmadd_ps(x0, w4, y04);
+//                     y14 = _mm512_fmadd_ps(x1, w4, y14);
+//                     y24 = _mm512_fmadd_ps(x2, w4, y24);
+//                     __m512 w5 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 5) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y05 = _mm512_fmadd_ps(x0, w5, y05);
+//                     y15 = _mm512_fmadd_ps(x1, w5, y15);
+//                     y25 = _mm512_fmadd_ps(x2, w5, y25);
+
+//                     __m512 w6 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 6) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y06 = _mm512_fmadd_ps(x0, w6, y06);
+//                     y16 = _mm512_fmadd_ps(x1, w6, y16);
+//                     y26 = _mm512_fmadd_ps(x2, w6, y26);
+//                     __m512 w7 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 7) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y07 = _mm512_fmadd_ps(x0, w7, y07);
+//                     y17 = _mm512_fmadd_ps(x1, w7, y17);
+//                     y27 = _mm512_fmadd_ps(x2, w7, y27);
+//                 }
+//             }
 //         }
-//         y[((b*co+o)*ho+h)*wo+w] = acc;
+//         // store
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 16, y00); // what to do with N?
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 16, y01);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 16, y02);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 16, y03);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 4) * (wo * ho)) + 0 * 16, y04);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 5) * (wo * ho)) + 0 * 16, y05);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 6) * (wo * ho)) + 0 * 16, y06);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 7) * (wo * ho)) + 0 * 16, y07);
+
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 16, y10);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 16, y11);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 16, y12);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 16, y13);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 4) * (wo * ho)) + 1 * 16, y14);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 5) * (wo * ho)) + 1 * 16, y15);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 6) * (wo * ho)) + 1 * 16, y16);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 7) * (wo * ho)) + 1 * 16, y17);
+
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 16, y20);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 16, y21);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 16, y22);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 16, y23);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 4) * (wo * ho)) + 2 * 16, y24);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 5) * (wo * ho)) + 2 * 16, y25);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 6) * (wo * ho)) + 2 * 16, y26);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 7) * (wo * ho)) + 2 * 16, y27);
 //     }
-//     return 0;
 // }
 

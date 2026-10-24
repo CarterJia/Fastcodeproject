@@ -1,0 +1,17 @@
+# ORDER=1: reverse channels/lanes; 2: paired channels; 3: input-vector-major.
+ROOT := ../../..
+CC = cc
+ORDER ?= 1
+CFLAGS ?= -O3 -std=c11 -Wall -Wextra -mavx2 -mfma -mtune=skylake
+CPPFLAGS += -I$(ROOT)/csrc/include -DUSE_AVX256 -DORDER=$(ORDER)
+BUILD ?= $(ROOT)/build/avx2-order
+ITERATIONS ?= 10000
+.PHONY: all test bench FORCE
+all: $(BUILD)/driver-o$(ORDER)
+$(BUILD)/driver-o$(ORDER): driver_avx256_wall.c conv_avx256_ordered.c cycle_counter.h FORCE
+	@mkdir -p $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) driver_avx256_wall.c conv_avx256_ordered.c $(LDFLAGS) -lm -o $@
+test: all
+	$(BUILD)/driver-o$(ORDER) 0
+bench: all
+	$(BUILD)/driver-o$(ORDER) $(ITERATIONS)

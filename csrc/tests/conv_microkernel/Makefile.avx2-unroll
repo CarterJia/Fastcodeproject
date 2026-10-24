@@ -1,0 +1,17 @@
+# Run from csrc/tests/conv_microkernel. Existing tests remain separate.
+ROOT := ../../..
+CC = cc
+UNROLL_CI ?= 1
+CFLAGS ?= -O3 -std=c11 -Wall -Wextra -mavx2 -mfma -mtune=skylake
+CPPFLAGS += -I$(ROOT)/csrc/include -DUSE_AVX256 -DUNROLL_CI=$(UNROLL_CI)
+BUILD ?= $(ROOT)/build/avx2-unroll
+ITERATIONS ?= 30000
+.PHONY: all test bench FORCE
+all: $(BUILD)/driver-u$(UNROLL_CI)
+$(BUILD)/driver-u$(UNROLL_CI): driver_avx256_wall.c conv_avx256_unrolled.c cycle_counter.h FORCE
+	@mkdir -p $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) driver_avx256_wall.c conv_avx256_unrolled.c $(LDFLAGS) -lm -o $@
+test: all
+	$(BUILD)/driver-u$(UNROLL_CI) 0
+bench: all
+	$(BUILD)/driver-u$(UNROLL_CI) $(ITERATIONS)

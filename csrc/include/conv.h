@@ -1,15 +1,15 @@
-#ifndef FASTCODE_PYTHON_CONV_ABI_H
-#define FASTCODE_PYTHON_CONV_ABI_H
-#include <stdint.h>
-/* ABI v1: CPU FP32 contiguous NCHW input/output, OIHW weights.
- * Caller allocates output. Buffers do not overlap. Bias may be NULL.
- * Dense convolution only: groups=1, dilation=1, symmetric zero padding.
- * Output H/W = (input + 2*padding - kernel)/stride + 1.
- * Return 0 on success, nonzero on failure. No allocation or activation.
- * All dimensions are positive; padding is nonnegative.
+#ifndef FASTCODE_CONV_H
+#define FASTCODE_CONV_H
+/* Experimental FP32 microkernel API: contiguous NCHW input/output, OIHW weights.
+ * ni is a ZERO-BASED BATCH INDEX, not the number of images. x/y are full batch
+ * bases. Computes row 0, columns [0,48), for every output channel of image ni.
+ * Requires s=1, no padding, positive dimensions, co divisible by 8, wo>=48,
+ * ho=hi-k+1, wo=wi-k+1. b is unused: this kernel computes without bias.
+ * Buffers must not overlap. Other outputs are untouched. Requires AVX-512F.
+ * This experimental signature replaces the former full-convolution ABI;
+ * existing full-model callers must be adapted before using this kernel.
  */
-int conv2d_f32(const float *input, const float *weight, const float *bias,
-               float *output, int64_t n, int64_t cin, int64_t hin, int64_t win,
-               int64_t cout, int64_t kh, int64_t kw,
-               int64_t sh, int64_t sw, int64_t ph, int64_t pw);
+void conv2d_f32(float *x, float *y, float *w, float *b,
+                int ni, int wi, int hi, int wo, int ho,
+                int ci, int co, int s, int k);
 #endif

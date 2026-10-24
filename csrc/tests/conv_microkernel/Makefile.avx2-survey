@@ -1,0 +1,16 @@
+# Separate driver; existing make targets and executables are untouched.
+ROOT := ../../..
+CC = cc
+CFLAGS ?= -O3 -std=c11 -Wall -Wextra -mavx2 -mfma -mtune=skylake
+CPPFLAGS += -I$(ROOT)/csrc/include -DUSE_AVX256
+BUILD ?= $(ROOT)/build/avx2-survey-20261023
+ITERATIONS ?= 30000
+.PHONY: all test bench FORCE
+all: $(BUILD)/driver
+$(BUILD)/driver: driver_avx256_wall.c conv_avx256_tile.c cycle_counter.h FORCE
+	@mkdir -p $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) driver_avx256_wall.c conv_avx256_tile.c $(LDFLAGS) -lm -o $@
+test: all
+	$(BUILD)/driver 0
+bench: all
+	$(BUILD)/driver $(ITERATIONS)

@@ -1,0 +1,484 @@
+#include "conv.h"
+
+#include <immintrin.h>
+#include <limits.h>
+#include <stddef.h>
+
+
+/*
+ * conv2d_f32 parameters (all tensor elements are FP32 / C float):
+ *   x      Input tensor [n, ci, hi, wi], contiguous NCHW.
+ *   weight Filter weights [co, ci, kh, kw], contiguous OIHW.
+ *          There are co filters; each spans all ci input channels and
+ *          contains ci * kh * kw weights.
+ *   bias   One value per output channel [co]; NULL means no bias.
+ *   y      Caller-allocated output [n, co, ho, wo], contiguous NCHW.
+ *   N      Batch size (number of images).
+ *   ni     image index within the batch
+ *   ci     Number of input channels.
+ *   hi, wi Input height (y dimension) and width (x dimension).
+ *   co     Number of output channels, equal to the number of filters.
+ *   kh, kw Filter height and width; independent of channel counts.
+ *   sh, sw Vertical and horizontal stride.
+ *   ph, pw Zero padding on each top/bottom and left/right side.
+ *
+ * Output dimensions: ho = (hi + 2*ph - kh)/sh + 1,
+ *                    wo = (wi + 2*pw - kw)/sw + 1 (integer division).
+ * Width is contiguous in NCHW; weights use output/input channel, row, column.
+ * Dense convolution only (groups=1, dilation=1). Inputs and output must
+ * not overlap. Computes convolution + bias only, with no SiLU or residual.
+ * Returns 0 on success, nonzero on failure.
+ *
+ * First YOLO convolution: ci=3, co=16, kh=kw=3, sh=sw=2, ph=pw=1.
+ * Thus 16 filters, each with 3*3*3=27 weights; other layers differ.
+ */
+
+void conv2d_f32(float *x,float *y,float *w,float *b,int ni,int wi,int hi,int wo,int ho,int ci,int co,int s,int k) {
+    if(k==3) tile_k3(x,y,w,b,ni,wi,hi,wo,ho,ci,co,s,k);
+    else if(k==1) tile_k1(x,y,w,b,ni,wi,hi,wo,ho,ci,co,s,k);
+    else abort();
+}
+
+// k fixed at 3
+void tile_k3 (
+    float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+) {
+    // stride 1, no bias
+    #pragma GCC unroll 1
+    for (int ico = 0; ico < co; ico+=4) {
+        // init 3 * 4 vectors of y to zero
+        __m256 y00 = _mm256_setzero_ps();
+        __m256 y01 = _mm256_setzero_ps();
+        __m256 y02 = _mm256_setzero_ps();
+        __m256 y03 = _mm256_setzero_ps();
+
+        __m256 y10 = _mm256_setzero_ps();
+        __m256 y11 = _mm256_setzero_ps();
+        __m256 y12 = _mm256_setzero_ps();
+        __m256 y13 = _mm256_setzero_ps();
+
+        __m256 y20 = _mm256_setzero_ps();
+        __m256 y21 = _mm256_setzero_ps();
+        __m256 y22 = _mm256_setzero_ps();
+        __m256 y23 = _mm256_setzero_ps();
+        #pragma GCC unroll 1
+        for (int ici = 0; ici < ci; ici++) {
+            #pragma GCC unroll 3
+            for (int ik = 0; ik < 3; ik++) {
+                #pragma GCC unroll 3
+                for (int jk = 0; jk < 3; jk++) {
+
+                    // 3 vectors of a
+                    // TODO: X needs packing s.t. 16 contiguous elements can be loaded?
+                    // maybe dim should be x last, e.g. (ci, hi, wi)
+                    // then index based on ((ici * (hi * wi)) + ((ik) * hi + wi + 0/1/2 * 16))
+                    // TODO: what to do with N?
+                    __m256 x0 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 8);
+                    __m256 x1 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 8);
+                    __m256 x2 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 8);
+
+                    // 4 channels of w
+                    __m256 w0 = _mm256_broadcast_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y00 = _mm256_fmadd_ps(x0, w0, y00);
+                    y10 = _mm256_fmadd_ps(x1, w0, y10);
+                    y20 = _mm256_fmadd_ps(x2, w0, y20);
+                    __m256 w1 = _mm256_broadcast_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y01 = _mm256_fmadd_ps(x0, w1, y01);
+                    y11 = _mm256_fmadd_ps(x1, w1, y11);
+                    y21 = _mm256_fmadd_ps(x2, w1, y21);
+
+                    // FMA
+                    __m256 w2 = _mm256_broadcast_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y02 = _mm256_fmadd_ps(x0, w2, y02);
+                    y12 = _mm256_fmadd_ps(x1, w2, y12);
+                    y22 = _mm256_fmadd_ps(x2, w2, y22);
+                    __m256 w3 = _mm256_broadcast_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y03 = _mm256_fmadd_ps(x0, w3, y03);
+                    y13 = _mm256_fmadd_ps(x1, w3, y13);
+                    y23 = _mm256_fmadd_ps(x2, w3, y23);
+                }
+            }
+        }
+        // store
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 8, y00); // what to do with N?
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 8, y01);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 8, y02);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 8, y03);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 8, y10);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 8, y11);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 8, y12);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 8, y13);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 8, y20);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 8, y21);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 8, y22);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 8, y23);
+    }
+}
+
+// k fixed at 1
+void tile_k1 (
+    float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+) {
+    // stride 1, no bias
+    #pragma GCC unroll 1
+    for (int ico = 0; ico < co; ico+=4) {
+        // init 3 * 4 vectors of y to zero
+        __m256 y00 = _mm256_setzero_ps();
+        __m256 y01 = _mm256_setzero_ps();
+        __m256 y02 = _mm256_setzero_ps();
+        __m256 y03 = _mm256_setzero_ps();
+
+        __m256 y10 = _mm256_setzero_ps();
+        __m256 y11 = _mm256_setzero_ps();
+        __m256 y12 = _mm256_setzero_ps();
+        __m256 y13 = _mm256_setzero_ps();
+
+        __m256 y20 = _mm256_setzero_ps();
+        __m256 y21 = _mm256_setzero_ps();
+        __m256 y22 = _mm256_setzero_ps();
+        __m256 y23 = _mm256_setzero_ps();
+        #pragma GCC unroll 1
+        for (int ici = 0; ici < ci; ici++) {
+            #pragma GCC unroll 1
+            for (int ik = 0; ik < 1; ik++) {
+                #pragma GCC unroll 1
+                for (int jk = 0; jk < 1; jk++) {
+
+                    // 3 vectors of a
+                    // TODO: X needs packing s.t. 16 contiguous elements can be loaded?
+                    // maybe dim should be x last, e.g. (ci, hi, wi)
+                    // then index based on ((ici * (hi * wi)) + ((ik) * hi + wi + 0/1/2 * 16))
+                    // TODO: what to do with N?
+                    __m256 x0 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 8);
+                    __m256 x1 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 8);
+                    __m256 x2 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 8);
+
+                    // 4 channels of w
+                    __m256 w0 = _mm256_broadcast_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y00 = _mm256_fmadd_ps(x0, w0, y00);
+                    y10 = _mm256_fmadd_ps(x1, w0, y10);
+                    y20 = _mm256_fmadd_ps(x2, w0, y20);
+                    __m256 w1 = _mm256_broadcast_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y01 = _mm256_fmadd_ps(x0, w1, y01);
+                    y11 = _mm256_fmadd_ps(x1, w1, y11);
+                    y21 = _mm256_fmadd_ps(x2, w1, y21);
+
+                    // FMA
+                    __m256 w2 = _mm256_broadcast_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y02 = _mm256_fmadd_ps(x0, w2, y02);
+                    y12 = _mm256_fmadd_ps(x1, w2, y12);
+                    y22 = _mm256_fmadd_ps(x2, w2, y22);
+                    __m256 w3 = _mm256_broadcast_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
+                    y03 = _mm256_fmadd_ps(x0, w3, y03);
+                    y13 = _mm256_fmadd_ps(x1, w3, y13);
+                    y23 = _mm256_fmadd_ps(x2, w3, y23);
+                }
+            }
+        }
+        // store
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 8, y00); // what to do with N?
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 8, y01);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 8, y02);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 8, y03);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 8, y10);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 8, y11);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 8, y12);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 8, y13);
+
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 8, y20);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 8, y21);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 8, y22);
+        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 8, y23);
+    }
+}
+
+
+// void conv2d_f32 (
+//     float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+// ) {
+//     // stride 1, no bias
+    
+//     for (int ico = 0; ico < co; ico+=8) {
+//         // init 8 * 3 vectors of y to zero
+//         __m512 y00 = _mm512_setzero_ps();
+//         __m512 y01 = _mm512_setzero_ps();
+//         __m512 y02 = _mm512_setzero_ps();
+//         __m512 y03 = _mm512_setzero_ps();
+//         __m512 y04 = _mm512_setzero_ps();
+//         __m512 y05 = _mm512_setzero_ps();
+//         __m512 y06 = _mm512_setzero_ps();
+//         __m512 y07 = _mm512_setzero_ps();
+
+//         __m512 y10 = _mm512_setzero_ps();
+//         __m512 y11 = _mm512_setzero_ps();
+//         __m512 y12 = _mm512_setzero_ps();
+//         __m512 y13 = _mm512_setzero_ps();
+//         __m512 y14 = _mm512_setzero_ps();
+//         __m512 y15 = _mm512_setzero_ps();
+//         __m512 y16 = _mm512_setzero_ps();
+//         __m512 y17 = _mm512_setzero_ps();
+
+//         __m512 y20 = _mm512_setzero_ps();
+//         __m512 y21 = _mm512_setzero_ps();
+//         __m512 y22 = _mm512_setzero_ps();
+//         __m512 y23 = _mm512_setzero_ps();
+//         __m512 y24 = _mm512_setzero_ps();
+//         __m512 y25 = _mm512_setzero_ps();
+//         __m512 y26 = _mm512_setzero_ps();
+//         __m512 y27 = _mm512_setzero_ps();
+//         for (int ici = 0; ici < ci; ici++) {
+//             for (int ik = 0; ik < k; ik++) {
+//                 for (int jk = 0; jk < k; jk++) {
+
+//                     // 3 vectors of a
+//                     // TODO: X needs packing s.t. 16 contiguous elements can be loaded?
+//                     // maybe dim should be x last, e.g. (ci, hi, wi)
+//                     // then index based on ((ici * (hi * wi)) + ((ik) * hi + wi + 0/1/2 * 16))
+//                     // TODO: what to do with N?
+//                     __m512 x0 = _mm512_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 16);
+//                     __m512 x1 = _mm512_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 16);
+//                     __m512 x2 = _mm512_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 16);
+
+//                     // 8 channels of w
+//                     __m512 w0 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y00 = _mm512_fmadd_ps(x0, w0, y00);
+//                     y10 = _mm512_fmadd_ps(x1, w0, y10);
+//                     y20 = _mm512_fmadd_ps(x2, w0, y20);
+//                     __m512 w1 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y01 = _mm512_fmadd_ps(x0, w1, y01);
+//                     y11 = _mm512_fmadd_ps(x1, w1, y11);
+//                     y21 = _mm512_fmadd_ps(x2, w1, y21);
+
+//                     // FMA
+//                     __m512 w2 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y02 = _mm512_fmadd_ps(x0, w2, y02);
+//                     y12 = _mm512_fmadd_ps(x1, w2, y12);
+//                     y22 = _mm512_fmadd_ps(x2, w2, y22);
+//                     __m512 w3 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y03 = _mm512_fmadd_ps(x0, w3, y03);
+//                     y13 = _mm512_fmadd_ps(x1, w3, y13);
+//                     y23 = _mm512_fmadd_ps(x2, w3, y23);
+
+//                     __m512 w4 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 4) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y04 = _mm512_fmadd_ps(x0, w4, y04);
+//                     y14 = _mm512_fmadd_ps(x1, w4, y14);
+//                     y24 = _mm512_fmadd_ps(x2, w4, y24);
+//                     __m512 w5 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 5) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y05 = _mm512_fmadd_ps(x0, w5, y05);
+//                     y15 = _mm512_fmadd_ps(x1, w5, y15);
+//                     y25 = _mm512_fmadd_ps(x2, w5, y25);
+
+//                     __m512 w6 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 6) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y06 = _mm512_fmadd_ps(x0, w6, y06);
+//                     y16 = _mm512_fmadd_ps(x1, w6, y16);
+//                     y26 = _mm512_fmadd_ps(x2, w6, y26);
+//                     __m512 w7 = _mm512_broadcastss_ps(_mm_load_ss(w + ((ico + 7) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk)));
+//                     y07 = _mm512_fmadd_ps(x0, w7, y07);
+//                     y17 = _mm512_fmadd_ps(x1, w7, y17);
+//                     y27 = _mm512_fmadd_ps(x2, w7, y27);
+//                 }
+//             }
+//         }
+//         // store
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 16, y00); // what to do with N?
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 16, y01);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 16, y02);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 16, y03);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 4) * (wo * ho)) + 0 * 16, y04);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 5) * (wo * ho)) + 0 * 16, y05);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 6) * (wo * ho)) + 0 * 16, y06);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 7) * (wo * ho)) + 0 * 16, y07);
+
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 16, y10);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 16, y11);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 16, y12);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 16, y13);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 4) * (wo * ho)) + 1 * 16, y14);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 5) * (wo * ho)) + 1 * 16, y15);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 6) * (wo * ho)) + 1 * 16, y16);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 7) * (wo * ho)) + 1 * 16, y17);
+
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 16, y20);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 16, y21);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 16, y22);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 16, y23);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 4) * (wo * ho)) + 2 * 16, y24);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 5) * (wo * ho)) + 2 * 16, y25);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 6) * (wo * ho)) + 2 * 16, y26);
+//         _mm512_storeu_ps(y + ni * (co * ho * wo) + ((ico + 7) * (wo * ho)) + 2 * 16, y27);
+//     }
+// }
+
+
+// /* Boundary/remainder path: up to four channels x sixteen output positions.
+//  * Gather indices are relative to a valid row base. Masked-off lanes never
+//  * read padding or cross the allocation boundary. No padded copy is needed. */
+// static AVX512 void tile_4x16(
+//     const float *x, const float *weight, const float *bias, float *y,
+//     int64_t ci, int64_t hi, int64_t wi, int64_t co, int64_t ho, int64_t wo,
+//     int64_t kh, int64_t kw, int64_t sh, int64_t sw, int64_t ph, int64_t pw,
+//     int64_t oc, int64_t oy, int64_t ox)
+// {
+//     /* Limit both spatial lanes and output channels to the remaining outputs.
+//      * output_mask protects the final short vector when wo is not a multiple
+//      * of 16; channels prevents reading nonexistent filters or biases. */
+//     const int count = (int)(wo-ox < 16 ? wo-ox : 16);
+//     const __mmask16 output_mask = (__mmask16)((1u << count)-1u);
+//     const int channels = (int)(co-oc < 4 ? co-oc : 4);
+//     /* Explicit names avoid an addressable array of accumulators on the stack. */
+//     __m512 c0 = _mm512_set1_ps(bias ? bias[oc] : 0.0f);
+//     __m512 c1 = _mm512_set1_ps(bias && channels>1 ? bias[oc+1] : 0.0f);
+//     __m512 c2 = _mm512_set1_ps(bias && channels>2 ? bias[oc+2] : 0.0f);
+//     __m512 c3 = _mm512_set1_ps(bias && channels>3 ? bias[oc+3] : 0.0f);
+//     /* Lane l corresponds to output column ox+l, so its input displacement
+//      * is l*sw. This fallback supports any accepted horizontal stride. */
+//     const __m512i lanes = _mm512_setr_epi32(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
+//     const __m512i step = _mm512_mullo_epi32(lanes, _mm512_set1_epi32((int)sw));
+//     /* Reduce over every input channel and filter row/column. Each lane
+//      * accumulates a separate output; no partial sums are stored in this loop. */
+//     for (int64_t ic=0; ic<ci; ++ic)
+//         for (int64_t ky=0; ky<kh; ++ky) {
+//             /* Entire filter rows outside the image contribute zero. */
+//             const int64_t iy=oy*sh+ky-ph;
+//             if (iy<0 || iy>=hi) continue;
+//             const float *row=x+(ic*hi+iy)*wi;
+//             for (int64_t kx=0; kx<kw; ++kx) {
+//                 /* Compute input columns separately for this filter tap.
+//                  * Intersect valid output lanes with columns inside the input;
+//                  * masked gather leaves padding lanes zero without reading them. */
+//                 const int64_t start=ox*sw+kx-pw;
+//                 __m512i index=_mm512_add_epi32(step,_mm512_set1_epi32((int)start));
+//                 __mmask16 mask=output_mask &
+//                     _mm512_cmp_epi32_mask(index,_mm512_setzero_si512(),_MM_CMPINT_GE) &
+//                     _mm512_cmp_epi32_mask(index,_mm512_set1_epi32((int)wi),_MM_CMPINT_LT);
+//                 __m512 a=_mm512_mask_i32gather_ps(_mm512_setzero_ps(),mask,index,row,4);
+//                 /* Same vector-times-broadcast FMA as the large tiles.
+//                  * Advancing by fs selects the same tap in the next filter. */
+//                 const int64_t offset=((oc*ci+ic)*kh+ky)*kw+kx;
+//                 const int64_t fs=ci*kh*kw;
+//                 c0=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset]),c0);
+//                 if (channels>1) c1=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset+fs]),c1);
+//                 if (channels>2) c2=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset+2*fs]),c2);
+//                 if (channels>3) c3=_mm512_fmadd_ps(a,_mm512_set1_ps(weight[offset+3*fs]),c3);
+//             }
+//         }
+//     /* Store only valid outputs, with ho*wo floats between channel planes.
+//      * Use output_mask, not the per-tap input mask: padded taps still belong
+//      * to valid outputs, which must receive their completed sums. */
+//     float *dst=y+(oc*ho+oy)*wo+ox;
+//     _mm512_mask_storeu_ps(dst,output_mask,c0);
+//     if (channels>1) _mm512_mask_storeu_ps(dst+ho*wo,output_mask,c1);
+//     if (channels>2) _mm512_mask_storeu_ps(dst+2*ho*wo,output_mask,c2);
+//     if (channels>3) _mm512_mask_storeu_ps(dst+3*ho*wo,output_mask,c3);
+// }
+
+// /* Full-operation wrapper: schedule register tiles; no activation or packing. */
+// int conv2d_f32(const float *x, const float *weight, const float *bias,
+//                float *y, int64_t n, int64_t ci, int64_t hi, int64_t wi,
+//                int64_t co, int64_t kh, int64_t kw,
+//                int64_t sh, int64_t sw, int64_t ph, int64_t pw)
+// {
+//     /* Reject missing required buffers and invalid dimensions; bias is optional. */
+//     if (!x || !weight || !y || n<=0 || ci<=0 || hi<=0 || wi<=0 || co<=0 ||
+//         kh<=0 || kw<=0 || sh<=0 || sw<=0 || ph<0 || pw<0)
+//         return 1;
+//     /* Bound dimensions/products for pointer arithmetic and 32-bit gather
+//      * indices. All model/test shapes are far below these limits. */
+//     const int64_t dims[] = {n,ci,hi,wi,co,kh,kw,sh,sw,ph,pw};
+//     for (unsigned i=0; i<sizeof(dims)/sizeof(dims[0]); ++i)
+//         if (dims[i]>1000000) return 1;
+//     /* Standard zero-padded, dilation-1 output shape, using floor division. */
+//     const int64_t nh=hi+2*ph-kh, nw=wi+2*pw-kw;
+//     if (nh<0 || nw<0) return 1;
+//     const int64_t ho=nh/sh+1, wo=nw/sw+1;
+//     /* Check the input, filter, and output allocation sizes without overflowing
+//      * while multiplying dimensions; sizes must fit pointer differences. */
+//     const int64_t shapes[3][4]={{n,ci,hi,wi},{co,ci,kh,kw},{n,co,ho,wo}};
+//     for (int a=0; a<3; ++a) {
+//         size_t elements=1;
+//         for (int b=0; b<4; ++b) {
+//             if ((size_t)shapes[a][b] > (size_t)PTRDIFF_MAX/sizeof(float)/elements)
+//                 return 1;
+//             elements *= (size_t)shapes[a][b];
+//         }
+//     }
+//     /* Return 2 on unsupported CPUs before entering any AVX-512 helper. */
+//     if (!__builtin_cpu_supports("avx512f")) return 2;
+//     /* Process one image at a time, then channel groups, rows, and width tiles.
+//      * Helpers receive a single image base; weights/bias are shared by batches. */
+//     for (int64_t batch=0; batch<n; ++batch) {
+//         const float *input=x+batch*ci*hi*wi;
+//         float *output=y+batch*co*ho*wo;
+//         for (int64_t oc=0; oc<co; oc+=4)
+//             for (int64_t oy=0; oy<ho; ++oy)
+//                 for (int64_t ox=0; ox<wo;) {
+//                     /* Input column for the leftmost output at filter column 0. */
+//                     const int64_t ix=ox*sw-pw;
+//                     /* Fast path requires four channels, 96 output positions,
+//                      * and the entire horizontal receptive field inside input.
+//                      * Its last input column is ix+95*sw+kw-1. Vertical padding
+//                      * is still handled inside the helper by skipping rows. */
+//                     if (oc+4<=co && ox+96<=wo && ix>=0 &&
+//                         ix+95*sw+kw<=wi && (sw==1 || sw==2)) {
+//                         if (sw==1)
+//                             tile_4x96_s1(input,weight,bias,output,ci,hi,wi,ho,wo,
+//                                         kh,kw,sh,ph,oc,oy,ix,ox);
+//                         else
+//                             tile_4x96_s2(input,weight,bias,output,ci,hi,wi,ho,wo,
+//                                         kh,kw,sh,ph,oc,oy,ix,ox);
+//                         ox+=96;
+//                     } else {
+//                         /* Handle padding edges, short channel/spatial tails,
+//                          * or strides other than 1/2 with the masked helper. */
+//                         tile_4x16(input,weight,bias,output,ci,hi,wi,co,ho,wo,
+//                                   kh,kw,sh,sw,ph,pw,oc,oy,ox);
+//                         ox+=16;
+//                     }
+//                 }
+//     }
+//     return 0;
+// }
+
+/*
+ * TODO: Kernel and memory-hierarchy design recap (replaces the old line-27 notes).
+ * A microkernel computes a register-sized output tile, not necessarily a whole
+ * layer. This one uses O=4 output channels and V=6 vectors of 16 spatial
+ * positions: 24 accumulator registers + 6 input vectors + 1 broadcast weight
+ * = 31 conceptual ZMM registers. Stride-2 gather offsets also need a register.
+ * Compiler allocation must be checked in assembly; occupancy alone is not
+ * performance. The same weight is reused across all six spatial vectors;
+ * every input vector is reused across the four output channels.
+ *
+ * Initialize with bias once, accumulate all ci*kh*kw contributions inside
+ * the call, then store completed outputs. Registers need not survive calls.
+ * The conv2d_f32 wrapper repeatedly calls tiles across batch/channels/space.
+ * Only blocking the reduction across calls would require reloading partial
+ * sums (and adding bias only for the first reduction block).
+ *
+ * Spatial tiles count OUTPUT positions, not input elements. Rows need not
+ * be divisible by 96: a smaller masked path handles remainders and padding.
+ * The original input is unpadded NCHW; weights are OIHW, not CIOHW.
+ * There is no SiLU/residual fusion. BN is folded before inference.
+ *
+ * Phase 0: proposal, scope, team, reference baseline.
+ * Phase 1: analyze computations, select independent outputs from hardware
+ * throughput/latency and register limits, design and implement the microkernel.
+ * Phase 2: finish/measure the kernel, inspect assembly and explain departures
+ * from peak; DESIGN memory movement to supply the kernel.
+ * Phase 3: IMPLEMENT memory movement and cross-kernel optimizations, initial
+ * parallelization, and final report/presentation.
+ *
+ * Memory movement (lectures 6-8) means cache-aware call order, spatial/channel
+ * blocking, and optional packed layouts. Reuse input across filters and
+ * weights across spatial tiles before eviction. Account for input halos,
+ * output partial sums, cache lines/sets/ways, and packing cost. Cache-oblivious
+ * recursion is an option, not a requirement. Register tiles and cache tiles
+ * are different levels. Start with direct access, then measure alternate
+ * loop orders/block sizes/packing; do not assume filling 32 registers wins.
+ * On the Silver 4208, one 512-bit FMA/cycle has the same nominal FP32 FLOPs
+ * per cycle as two 256-bit FMAs. Compare elapsed time, including data movement.
+ */
+

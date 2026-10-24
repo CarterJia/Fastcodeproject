@@ -1,0 +1,154 @@
+#include "cycle_counter.h"
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#include "conv.h"
+#ifdef USE_AVX256
+void conv2d_f32_avx256(float*,float*,float*,float*,int,int,int,int,int,int,int,int,int);
+#define conv2d_f32 conv2d_f32_avx256
+#endif
+
+/* Hardware cycles and wall time require no assumed CPU/TSC frequency. */
+static double seconds(void) {
+    struct timespec t;
+    if (clock_gettime(CLOCK_MONOTONIC, &t)) { perror("clock_gettime"); exit(1); }
+    return t.tv_sec + t.tv_nsec * 1e-9;
+}
+static uint32_t rng = 645;
+static float sample(void)
+{
+    rng = rng * 1664525u + 1013904223u;
+    return ((int)(rng >> 16) - 32768) / 32768.0f;
+}
+
+/* Each call computes one 24-position by 4-channel tile. */
+static int run_case(int k, int ci, int co, int ni, int wo, int iterations)
+{
+    const int batches=3, ho=3, hi=ho+k-1, wi=wo+k-1;
+    const size_t nx=(size_t)batches*ci*hi*wi, nw=(size_t)co*ci*k*k;
+    const size_t ny=(size_t)batches*co*ho*wo, guard=32;
+    int offset=atoi(getenv("GAP_OFFSET") ? getenv("GAP_OFFSET") : "0");
+    if(offset<0 || offset>15) { fprintf(stderr,"GAP_OFFSET must be 0..15\n"); exit(1); }
+    void *xb=NULL, *wb=NULL;
+    if(posix_memalign(&xb,64,(nx+16)*sizeof(float)) || posix_memalign(&wb,64,nw*sizeof(float))) exit(1);
+    float *x=(float*)xb+offset, *w=wb;
+    float *storage=malloc((ny+2*guard)*sizeof(float));
+    if (!x || !w || !storage) { fprintf(stderr,"allocation failed\n"); exit(1); }
+    float *y=storage+guard;
+    for (size_t i=0;i<nx;++i) x[i]=sample();
+    for (size_t i=0;i<nw;++i) w[i]=sample()/sqrtf((float)(ci*k*k));
+    /* Optional diagnostic packing preserves the original input values and reference.
+     * Only the tile's three rows and 26 columns per input channel are copied.
+     * Packing is outside timed kernel calls and must be amortized in a real layer. */
+    float *packed=NULL, *run_x=x;
+    int run_wi=wi;
+    if(getenv("GAP_PACK") && atoi(getenv("GAP_PACK"))) {
+        run_wi=32;
+        if(posix_memalign((void**)&packed,64,(size_t)batches*ci*hi*run_wi*sizeof(float))) exit(1);
+        memset(packed,0,(size_t)batches*ci*hi*run_wi*sizeof(float));
+        for(int ic=0;ic<ci;++ic) for(int ky=0;ky<k;++ky)
+            memcpy(packed+((size_t)ni*ci*hi+ic*hi+ky)*run_wi,
+                   x+((size_t)ni*ci*hi+ic*hi+ky)*wi,(24+k-1)*sizeof(float));
+        run_x=packed;
+    }
+    printf("layout original_wi=%d run_wi=%d offset=%d packed=%d\n",wi,run_wi,offset,packed!=NULL);
+    double max_error=0;
+    int failed=0;
+    /* Two calls with different initial contents check overwrite semantics.
+     * NaNs expose missing writes; finite sentinels expose unwanted writes. */
+    for (int pass=0;pass<2;++pass) {
+        float sentinel=pass ? 12345.0f : NAN;
+        for (size_t i=0;i<ny+2*guard;++i) storage[i]=sentinel;
+        conv2d_f32(run_x,y,w,NULL,ni,run_wi,hi,wo,ho,ci,co,1,k);
+        for (int batch=0;batch<batches;++batch)
+            for (int c=0;c<co;++c)
+                for (int yy=0;yy<ho;++yy)
+                    for (int xx=0;xx<wo;++xx) {
+                        float got=y[((size_t)batch*co*ho+c*ho+yy)*wo+xx];
+                        if (batch!=ni || yy!=0 || xx>=24) {
+                            if (pass ? got!=sentinel : !isnan(got)) failed=1;
+                            continue;
+                        }
+                        double ref=0;
+                        for (int ic=0;ic<ci;++ic)
+                            for (int ky=0;ky<k;++ky)
+                                for (int kx=0;kx<k;++kx)
+                                    ref+=(double)x[((size_t)batch*ci*hi+ic*hi+yy+ky)*wi+xx+kx]
+                                        *w[((size_t)c*ci+ic)*k*k+ky*k+kx];
+                        double error=fabs((double)got-ref);
+                        if (!isfinite(got) || error>1e-4+1e-4*fabs(ref)) {
+                            if (!failed) fprintf(stderr,"mismatch batch=%d c=%d y=%d x=%d got=%g ref=%.12g\n",batch,c,yy,xx,got,ref);
+                            failed=1;
+                        }
+                        if (error>max_error) max_error=error;
+                    }
+        for (size_t i=0;i<guard;++i)
+            if (pass ? (storage[i]!=sentinel || storage[guard+ny+i]!=sentinel)
+                     : (!isnan(storage[i]) || !isnan(storage[guard+ny+i]))) failed=1;
+    }
+    printf("%s tile=24x4 co=%d ci=%d k=%d reduction=%d ni=%d wo=%d max_error=%.3g",
+           failed ? "FAIL" : "PASS",co,ci,k,ci*k*k,ni,wo,max_error);
+    if (!failed && iterations) {
+        double times[7], cycle_counts[7];
+        const double ops=2.0*co*24*ci*k*k;
+        for (int i=0;i<iterations;++i) conv2d_f32(run_x,y,w,NULL,ni,run_wi,hi,wo,ho,ci,co,1,k);
+        putchar('\n');
+        for (int trial=0;trial<7;++trial) {
+            start_cycles();
+            double start=seconds();
+            for (int i=0;i<iterations;++i)
+                conv2d_f32(run_x,y,w,NULL,ni,run_wi,hi,wo,ho,ci,co,1,k);
+            double elapsed=seconds()-start;
+            uint64_t actual=stop_cycles();
+            times[trial]=elapsed/iterations;
+            cycle_counts[trial]=(double)actual/iterations;
+            printf("TRIAL %d ns=%.3f cycles=%.3f FLOPs/cycle=%.6f GFLOP/s=%.6f effective_GHz=%.6f\n",
+                   trial, times[trial]*1e9,cycle_counts[trial],ops/cycle_counts[trial],
+                   ops/times[trial]/1e9,cycle_counts[trial]/times[trial]/1e9);
+        }
+        /* Sort both independently: summaries are medians of each metric. */
+        for (int i=1;i<7;++i)
+            for (int j=i;j>0;--j) {
+                if (times[j]<times[j-1]) { double t=times[j]; times[j]=times[j-1]; times[j-1]=t; }
+                if (cycle_counts[j]<cycle_counts[j-1]) { double t=cycle_counts[j]; cycle_counts[j]=cycle_counts[j-1]; cycle_counts[j-1]=t; }
+            }
+        printf("SUMMARY FLOPs/cycle=%.6f GFLOP/s=%.6f ns=%.3f",
+               ops/cycle_counts[3],ops/times[3]/1e9,times[3]*1e9);
+    }
+    putchar('\n');
+    free(packed); free(xb); free(wb); free(storage);
+    return failed;
+}
+
+int main(int argc, char **argv)
+{
+    long iterations=1000;
+    if (argc>2) { fprintf(stderr,"usage: %s [iterations; 0=correctness only]\n",argv[0]); return 1; }
+    if (argc==2) {
+        char *end;
+        iterations=strtol(argv[1],&end,10);
+        if (!*argv[1] || *end || iterations<0 || iterations>10000000) {
+            fprintf(stderr,"invalid iteration count\n"); return 1;
+        }
+    }
+#ifdef USE_AVX256
+    if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma")) {
+        fprintf(stderr,"AVX2 and FMA required\n"); return 2;
+    }
+#else
+    if (!__builtin_cpu_supports("avx512f")) {
+        fprintf(stderr,"AVX-512F required\n"); return 2;
+    }
+#endif
+    printf("iterations=%ld per trial; warmup=%ld; trials=7\n",iterations,iterations);
+    /* One tile with a large, 4608-term reduction. */
+    int ci=atoi(getenv("GAP_CI") ? getenv("GAP_CI") : "512");
+    int wo=atoi(getenv("GAP_WO") ? getenv("GAP_WO") : "53");
+    if(ci<1 || ci>4096 || wo<24 || wo>512) return 1;
+    int failed=run_case(atoi(getenv("TEST_K") ? getenv("TEST_K") : "3"),ci,atoi(getenv("TEST_CO") ? getenv("TEST_CO") : "4"),atoi(getenv("TEST_NI") ? getenv("TEST_NI") : "1"),wo,(int)iterations);
+    printf("%d/1 microkernel cases passed\n", !failed);
+    return failed ? 1 : 0;
+}

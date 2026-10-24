@@ -1,0 +1,16 @@
+# Cache/alignment diagnostic. Production kernels and other targets unchanged.
+ROOT := ../../..
+CC = cc
+CFLAGS ?= -O3 -std=c11 -Wall -Wextra -mavx2 -mfma -mtune=skylake
+CPPFLAGS += -I$(ROOT)/csrc/include -DUSE_AVX256
+BUILD ?= $(ROOT)/build/avx2-gap
+ITERATIONS ?= 10000
+.PHONY: all test bench FORCE
+all: $(BUILD)/direct
+$(BUILD)/direct: driver_avx256_gap.c conv_avx256_unrolled.c cycle_counter.h FORCE
+	@mkdir -p $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) driver_avx256_gap.c conv_avx256_unrolled.c $(LDFLAGS) -lm -o $@
+test: all
+	$(BUILD)/direct 0
+bench: all
+	$(BUILD)/direct $(ITERATIONS)
