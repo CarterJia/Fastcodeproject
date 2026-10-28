@@ -8,8 +8,8 @@ import sys
 
 def summarize_tiles(groups, medians, mode):
     """One row per model shape; compare tiles without an absent baseline."""
-    variants = ('5x16', '6x16', '10x8') if mode == 'vanilla' else ('5x16', '6x16')
-    method = 'baseline' if mode == 'vanilla' else 'both_packed'
+    variants = ('5x16', '6x16', '10x8') if mode in ('vanilla', 'input') else ('5x16', '6x16')
+    method = {'vanilla': 'baseline', 'input': 'input_packed', 'both': 'both_packed'}[mode]
     shapes = {}
     for key, rows in groups.items():
         if key[-1] != method:
@@ -39,13 +39,15 @@ def summarize_tiles(groups, medians, mode):
         print(','.join(fields))
     if mode == 'vanilla':
         print('# Vanilla microkernels only: no input/weight packing. Each tile uses its own Nr and FLOPs=2*Mr*Nr*Cin; no full-layer traversal.')
+    elif mode == 'input':
+        print('# Input packing only, excluded from timing; original weights, NCHW output stride unchanged; input stride=Nr (16/16/8). One tile/call, FLOPs=2*Mr*Nr*Cin.')
     else:
         print('# Both input and weights prepacked; packing excluded; one warm 16-position microkernel tile/call, not full-layer throughput.')
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('both', 'vanilla')):
-        raise SystemExit('Usage: summarize.py raw.csv [both|vanilla]')
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('both', 'vanilla', 'input')):
+        raise SystemExit('Usage: summarize.py raw.csv [both|vanilla|input]')
     summary_mode = sys.argv[2] if len(sys.argv) == 3 else None
     lines = Path(sys.argv[1]).read_text().splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith('layer,layout,h,w,model_cout,variant,method,scope,')), None)
@@ -64,12 +66,12 @@ def main():
         mr, nr, cin = int(row['mr']), int(row['nr']), int(row['cin'])
         if (mr, nr) not in ((5, 16), (6, 16), (10, 8)) or cin <= 0 or row['variant'] != '{}x{}'.format(mr, nr):
             raise ValueError('Unexpected tile shape')
-        if mr == 10 and method != 'baseline':
-            raise ValueError('10x8 is vanilla only')
+        if mr == 10 and method not in ('baseline', 'input_packed'):
+            raise ValueError('10x8 supports original weights only')
         expected_stride = 16 if layout == 'compact' else h*w
         if layout not in ('compact', 'nchw') or h <= 0 or w <= 0 or expected_stride < nr:
             raise ValueError('Unexpected layout or H/W')
-        input_stride = 16 if method in ('input_packed', 'both_packed') else expected_stride
+        input_stride = nr if method in ('input_packed', 'both_packed') else expected_stride
         if (int(row['spatial_stride']) != expected_stride or
                 int(row['output_stride']) != expected_stride or
                 int(row['input_stride']) != input_stride or

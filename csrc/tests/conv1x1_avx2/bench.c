@@ -25,7 +25,8 @@ static const struct variant variants[] = {
     {5,"both_packed","microkernel_packing_excluded",conv1x1_tile_5x16_both_packed,1,16},
     {6,"input_packed","microkernel_packing_excluded",conv1x1_tile_6x16_input_packed,1,16},
     {6,"both_packed","microkernel_packing_excluded",conv1x1_tile_6x16_both_packed,1,16},
-    {10,"baseline","microkernel_packing_excluded",conv1x1_tile_10x8,0,8}
+    {10,"baseline","microkernel_packing_excluded",conv1x1_tile_10x8,0,8},
+    {10,"input_packed","microkernel_packing_excluded",conv1x1_tile_10x8_input_packed,1,8}
 };
 struct shape {
     size_t ci, spatial;
@@ -135,7 +136,7 @@ static void measure(int fd, const struct variant *v, const struct shape *s,
     double ns=(double)elapsed/reps;
     double flops=2.0*v->mr*v->nr*s->ci;
     printf("%s,%s,%zu,%zu,%zu,%dx%d,%s,%s,%u,%zu,%d,%d,%zu,%zu,%zu,%u,%.0f,%.3f,%.3f,%.6f,%.3f,%" PRIu64 ",%" PRIu64 "\n",
-           s->name,s->layout,s->h,s->width,s->model_cout,v->mr,v->nr,v->method,v->scope,trial,s->ci,v->mr,v->nr,s->spatial,v->packed_input ? (size_t)16 : s->spatial,s->spatial,reps,flops,cycles,ns,
+           s->name,s->layout,s->h,s->width,s->model_cout,v->mr,v->nr,v->method,v->scope,trial,s->ci,v->mr,v->nr,s->spatial,v->packed_input ? (size_t)v->nr : s->spatial,s->spatial,reps,flops,cycles,ns,
            flops/cycles,100.0*flops/cycles/32.0,enabled,running);
     fflush(stdout);
 }
@@ -147,16 +148,18 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
     if (physical<16) die("spatial extent must contain a full tile");
     s.layout=use_nchw ? "nchw" : "compact";
     s.spatial=use_nchw ? physical : 16;
-    size_t max_mr=suite==2 ? 10 : 6;
+    size_t max_mr=suite>=2 ? 10 : 6;
     size_t nx=product(s.ci,s.spatial), nw=product(s.ci,max_mr), ny=product(max_mr,s.spatial);
     float *x=allocate(nx), *weights=allocate(nw), *y=allocate(ny);
     for (size_t i=0;i<nx;++i) x[i]=value();
     for (size_t i=0;i<nw;++i) weights[i]=value()/sqrtf((float)s.ci);
-    float *packed5=NULL, *packed6=NULL, *packed_input=NULL;
-    if (suite!=2) {
+    float *packed5=NULL, *packed6=NULL, *packed_input=NULL, *packed_input8=NULL;
+    if (suite<2) {
         packed5=allocate(product(s.ci,5)); packed6=allocate(product(s.ci,6));
         conv1x1_pack_weights_5(weights,packed5,s.ci);
         conv1x1_pack_weights_6(weights,packed6,s.ci);
+    }
+    if (suite!=2) {
         packed_input=allocate(product(s.ci,16));
         conv1x1_pack_input_16(x,packed_input,s.ci,s.spatial);
         for (size_t ic=0;ic<s.ci;++ic)
@@ -164,13 +167,22 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
                 if (packed_input[ic*16+p] != x[ic*s.spatial+p])
                     die("input packing index mismatch");
     }
-    const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6,weights};
-    const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input,x};
-    const unsigned both_indices[]={5,7}, vanilla_indices[]={0,2,8};
-    unsigned cases=suite==2 ? 3 : suite==1 ? 2 : 8;
+    if (suite==3) {
+        packed_input8=allocate(product(s.ci,8));
+        conv1x1_pack_input_8(x,packed_input8,s.ci,s.spatial);
+        for (size_t ic=0;ic<s.ci;++ic)
+            for (size_t p=0;p<8;++p)
+                if (packed_input8[ic*8+p] != x[ic*s.spatial+p])
+                    die("8-position input packing index mismatch");
+    }
+    const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6,weights,weights};
+    const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input,x,packed_input8};
+    const unsigned both_indices[]={5,7}, vanilla_indices[]={0,2,8}, input_indices[]={4,6,9};
+    const unsigned *selection=suite==3 ? input_indices : suite==2 ? vanilla_indices : suite==1 ? both_indices : NULL;
+    unsigned cases=suite>=2 ? 3 : suite==1 ? 2 : 8;
     unsigned reps=1;
     for (unsigned i=0;i<cases;++i) {
-        unsigned v=suite==2 ? vanilla_indices[i] : suite==1 ? both_indices[i] : i;
+        unsigned v=selection ? selection[i] : i;
         check_tile(&variants[v],&s,x,case_inputs[v],weights,case_weights[v],y);
         unsigned required=calibrate(&variants[v],&s,case_inputs[v],case_weights[v],y);
         if (required>reps) reps=required;
@@ -180,18 +192,18 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
     for (unsigned trial=0;trial<trials;++trial) {
         for (unsigned i=0;i<cases;++i) {
             unsigned entry=(trial+i)%cases;
-            unsigned v=suite==2 ? vanilla_indices[entry] : suite==1 ? both_indices[entry] : entry;
+            unsigned v=selection ? selection[entry] : entry;
             measure(fd,&variants[v],&s,case_inputs[v],case_weights[v],y,reps,trial);
         }
     }
-    free(x); free(weights); free(y); free(packed5); free(packed6); free(packed_input);
+    free(x); free(weights); free(y); free(packed5); free(packed6); free(packed_input); free(packed_input8);
 }
 
 int main(int argc, char **argv) {
-    if (argc>4 || (argc==4 && strcmp(argv[3],"both") && strcmp(argv[3],"vanilla"))) {
-        fprintf(stderr,"Usage: %s [trials=7] [workloads.tsv [both|vanilla]]\n",argv[0]); return 2;
+    if (argc>4 || (argc==4 && strcmp(argv[3],"both") && strcmp(argv[3],"vanilla") && strcmp(argv[3],"input"))) {
+        fprintf(stderr,"Usage: %s [trials=7] [workloads.tsv [both|vanilla|input]]\n",argv[0]); return 2;
     }
-    int suite=argc==4 ? (!strcmp(argv[3],"vanilla") ? 2 : 1) : 0;
+    int suite=argc==4 ? (!strcmp(argv[3],"input") ? 3 : !strcmp(argv[3],"vanilla") ? 2 : 1) : 0;
     unsigned trials=7;
     if (argc>=2) {
         char *end;
@@ -212,9 +224,9 @@ int main(int argc, char **argv) {
     int fd=open_cycles();
     const size_t channels[]={32,48,64,96,128,192,256,384};
     printf("# scope=microkernel_packing_excluded; baseline=none; prepacked=weights only; input_packed=input only; both_packed=input+weights\n");
-    printf("# suite=%s; one full tile/call; Nr is 8 for 10x8 and 16 otherwise\n",suite==2 ? "vanilla (no packing)" : suite==1 ? "both-packed" : "all packing methods");
+    printf("# suite=%s; one full tile/call; Nr is 8 for 10x8 and 16 otherwise\n",suite==3 ? "input-only packing" : suite==2 ? "vanilla (no packing)" : suite==1 ? "both-packed" : "all packing methods");
     printf("# all cases include zero/init+loads+broadcasts+FMA+stores+call/harness overhead; no outer Conv loops or tails\n");
-    printf("# source/output stride=16 or H*W; packed input stride=16; IDENTICAL input values; all packing/allocation EXCLUDED\n");
+    printf("# source/output stride=16 or H*W; packed input stride=Nr; IDENTICAL input values; all packing/allocation EXCLUDED\n");
     printf("# timer=PERF_USER_CPU_CYCLES; warm repeated buffers, not an all-L1 guarantee; cpu=%d\n",sched_getcpu());
     puts("layer,layout,h,w,model_cout,variant,method,scope,trial,cin,mr,nr,spatial_stride,input_stride,output_stride,repetitions,useful_flops,core_cycles_per_call,ns_per_call,flops_per_core_cycle,percent_of_32,enabled_ns,running_ns");
     if (argc>=3) {
@@ -224,7 +236,7 @@ int main(int argc, char **argv) {
         int n,ci,co,h,width,rc;
         unsigned count=0;
         while ((rc=fscanf(file,"%63s %d %d %d %d %d",s.name,&n,&ci,&co,&h,&width))==6) {
-            if (n!=1 || ci<1 || co<(suite==2 ? 10 : 6) || h<1 || width<1)
+            if (n!=1 || ci<1 || co<(suite>=2 ? 10 : 6) || h<1 || width<1)
                 die("unsupported model workload");
             s.ci=(size_t)ci; s.h=(size_t)h; s.width=(size_t)width; s.model_cout=(size_t)co;
             run_shape(fd,s,trials,1,suite);

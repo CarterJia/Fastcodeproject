@@ -51,4 +51,10 @@ void conv1x1_tile_6x16_both_packed(const float *x, const float *w, float *y,
  * Computes exactly ten channels x eight positions and overwrites output. */
 void conv1x1_tile_10x8(const float *x, const float *weights, float *y,
                       size_t cin, size_t spatial);
+/* Same contracts as the compact16 helpers, but packed input is [cin][8]
+ * and source_stride>=8 (output spatial>=8).
+ * _10x8_input_packed uses original [10][cin] weights and spatial OUTPUT stride. */
+void conv1x1_pack_input_8(const float *x, float *packed, size_t cin, size_t source_stride);
+void conv1x1_tile_10x8_input_packed(const float *x, const float *weights, float *y,
+                                   size_t cin, size_t spatial);
 #endif

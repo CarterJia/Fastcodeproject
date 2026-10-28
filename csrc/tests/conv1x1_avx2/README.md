@@ -265,3 +265,30 @@ Raw samples go to the result directory; terminal summary gives each shape one
 row with cycles, FLOPs/core-cycle and percent32 for all three vanilla tiles.
 Inspect the new function in `kernels.disassembly.txt` for loads, broadcasts,
 FMAs and spills. Local source review only; target execution is still required.
+
+## Input-only packing: three microkernels
+
+```bash
+bash csrc/tests/conv1x1_avx2/run.sh bench-input
+```
+
+Compare only `input_packed` 5x16, 6x16 and 10x8 on the 19 YOLOv8n shapes.
+Weights remain original `[Mr][Cin]`; no weight packing is performed by this
+benchmark mode. All three keep real NCHW output channel stride H*W. Input
+preparation is once before checking/calibration/warmup/timing, excluded from the
+reported times. The selected kernels alone are calibrated and timed, with
+identical source values and equal repetition counts.
+
+5x16 and 6x16 use compact `[Cin][16]` input; 10x8 uses `[Cin][8]`, prepared with
+`conv1x1_pack_input_8`. The new `conv1x1_tile_10x8_input_packed` changes only the
+input stride from H*W to 8, preserving original weight addressing, FMA order and
+output stores. It adds no channel-axis transpose, weight packing or K unroll.
+The existing 252 10x8 guarded positions now check both original and input-packed
+paths, exact panel mapping and panel immutability. The real-shape harness also
+checks its exact buffers against original source values before timing.
+
+Each call still computes one full tile, not a layer. Work is 160*Cin FLOPs for
+5x16/10x8 and 192*Cin for 6x16. Input strides are explicitly 16/16/8 in raw CSV,
+with output H*W unchanged. Terminal output is one row per shape with cycles,
+FLOPs/core-cycle and percent32 for all three; raw trials remain saved. No new
+runtime result is claimed until target execution; no local compile/tests run.
