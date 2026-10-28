@@ -1,8 +1,7 @@
 # Conv1x1 AVX2: explicit 5x16 and 6x16 candidates
 
 Standalone pure FP32 Conv1x1 experiment for ECE006 (Broadwell, AVX2/FMA).
-No bias, SiLU, or integration into the existing Conv/C2f implementation.
-Includes a tile-local weight packing comparison; the original Conv API stays unpacked.
+No bias, SiLU, packing, or integration into the existing Conv/C2f implementation.
 `artifacts/conv1by1.md` remains a local, Git-ignored design record.
 
 ## First step: target correctness and assembly
@@ -112,55 +111,27 @@ bash csrc/tests/conv1x1_avx2/run.sh bench
 CPU=0 TRIALS=11 bash csrc/tests/conv1x1_avx2/run.sh bench
 ```
 
-Each call computes one complete tile: Mr=5 or 6, Nr=16, K=Cin.
+`bench` directly calls `conv1x1_tile_5x16` and `conv1x1_tile_6x16`.
+Each call computes exactly one full tile: Mr=5 or 6, Nr=16, K=Cin.
 Cin sweeps 32, 48, 64, 96, 128, 192, 256 and 384. Input is a compact
-`[Cin][16]` array (channel stride 16 floats), original weights `[Mr][Cin]`, output
-`[Mr][16]`. Input/output layout and FMA order are identical between methods.
-This is a compact tile experiment, not a full NCHW layer's channel stride.
+`[Cin][16]` array (channel stride 16 floats), weights `[Mr][Cin]`, output
+`[Mr][16]`. Buffers are populated outside timing; no packing operation is timed.
+This measures a compact tile, not the original full NCHW layer's channel stride.
+Repeated buffers are warm, but larger Cin working sets need not fit entirely in L1.
 
-Four cases are reported: 5x16/6x16, each with `baseline` and `pack_each_call`:
+Measured work includes accumulator initialization, input loads, memory weight
+broadcasts, all Cin FMA steps, final stores and function-call/harness overhead.
+It excludes Conv outer loops and scalar tails. Useful FLOPs/call are exactly
+`2*Mr*16*Cin`: 160*Cin for 5x16 and 192*Cin for 6x16.
+The comparison denominator is 32 FP32 FLOPs/core-cycle, the hardware FMA peak.
+Loads, broadcasts and control instructions consume measured cycles, not FLOPs.
 
-| Method | Timed operation on EVERY repetition | Raw scope |
-|---|---|---|
-| baseline | Original-weight tile | microkernel |
-| pack_each_call | Repack original weights into scratch, then packed-weight tile | packing_plus_microkernel |
-
-The complete weight packing operation is **inside** timing on every packed
-repetition. Scratch is allocated once outside timing; prepacked values are never
-reused in place of packing. Each packed panel serves exactly one tile invocation.
-The test intentionally does not assume reuse over multiple spatial tiles.
-
-The layout transformation is `packed[ic*Mr+oc] = weights[oc*Cin+ic]`. Two visible
-`noinline` helpers (`conv1x1_pack_weights_5/6`) perform scalar copies under the
-existing no-auto-vectorization flags. Two new tile helpers
-(`conv1x1_tile_5x16_packed/6x16_packed`) broadcast weights at fixed offsets from
-one pointer, then advance it by Mr floats. They keep the same accumulators,
-input loads, FMA order and final stores as the baseline. No input packing, K
-unrolling, permutes, SIMD packing optimization or packed-weight reuse is added.
-External helper calls in a separate object with no LTO prevent packing from
-being hoisted out of the timed repetition loop. Inspect the target disassembly.
-
-Both cases include initialization, input loads, broadcasts, all Cin FMA steps,
-final stores and call/harness overhead. The packed case also includes original
-weight reads, scratch stores, and subsequent scratch reads during computation.
-No Conv outer loops or scalar tails are timed. Useful FLOPs/call remain exactly
-`2*Mr*16*Cin`: 160*Cin for 5x16 and 192*Cin for 6x16. Packing adds elapsed cycles,
-not useful FLOPs. Compare with the hardware FMA peak of 32 FP32 FLOPs/core-cycle.
-
-Before timing, `check --tiles` checks 144 tile configurations across both Mr,
-12 Cin values, strides 16/17/33, and aligned/4-byte-offset buffers. It checks
-packing indices exactly, both tile outputs against a double reference, guard
-regions, untouched stride gaps, and input/weight immutability. Each case changes
-weights and repacks before a second call with different old output contents.
-The benchmark also checks its own exact buffers and all four timed paths outside
-timing. `run.sh check` still runs the broader original Conv correctness suite,
-plus these new tile checks. No target pass is claimed until execution on ECE006.
-
-All four cases share input/original weights/output/scratch allocations and a
-common repetition count per Cin. Calibration runs the complete respective path,
-targeting 10 ms or a cap of 1,048,576 calls. Seven trials rotate the four cases
-through the measurement order, with warmup before every sample. Buffers are warm;
-packing increases working-set size, so L1 residency is not guaranteed.
+`bench` checks only the exact compact tile buffers against double accumulation,
+twice with different initial output values, outside timing. The broader correctness suite remains available via `run.sh check`.
+Both variants share
+input/weights and repetitions for each Cin. Repetitions are calibrated to at least
+10 ms or capped at 1,048,576. Seven trials alternate variant order by default,
+with warmup before every sample.
 
 Timing uses a pinned per-thread Linux CPU_CYCLES event, excluding kernel/hypervisor
 execution. Samples with unavailable/multiplexed counters are rejected. No TSC or
@@ -168,15 +139,9 @@ frequency scaling is used. Allocation, reference checks, calibration and warmup
 are outside timing. A little counter/timer/harness overhead remains; wall time
 also includes enable/disable syscalls.
 
-`raw.csv` preserves method and scope on every row. `summary.csv` groups by Cin,
-tile and method, reporting median total core cycles/call, median ns/call, useful
-FLOPs/core-cycle, percent of 32, and `speedup_vs_baseline`. Speedup is the same
-Mr/Cin baseline median cycles divided by this method's median total cycles:
-**greater than 1 means faster; less than 1 means slower**. Compare cases from the
-same run; the harness now dispatches four paths, so do not assume historical
-baseline cycle counts are identical. Conclusions apply to this scalar packer,
-one-use panel, and warm compact-tile setup, not every possible packing design.
-Historical `full_conv` and earlier two-case CSV schemas are intentionally rejected
-by the new summarizer. Kernel bodies, pack helpers and the timing harness are
-saved in the result disassembly for inspection. No local compilation or execution
-was performed for this change; run on ECE006.
+`raw.csv` and `summary.csv` explicitly label the scope `microkernel` (raw) and group
+by Cin and variant. Metrics are cycles/call, ns/call, FLOPs/core-cycle and percent
+of 32. Historical results labelled `full_conv` measured the full layer and must
+not be interpreted as isolated microkernel throughput. The summary script rejects
+that old scope. No local target compilation or execution was performed for this
+benchmark correction; validate on ECE006.
