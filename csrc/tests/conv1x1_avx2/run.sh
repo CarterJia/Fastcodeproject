@@ -3,8 +3,8 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd -- "$here/../../.." && pwd)
 mode=${1:-check}
-if [[ "$mode" != check && "$mode" != bench ]]; then
-    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench]' >&2
+if [[ "$mode" != check && "$mode" != bench && "$mode" != bench-real ]]; then
+    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench|bench-real]' >&2
     exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
@@ -31,9 +31,14 @@ cp "$root/build/conv1x1_avx2/kernels.s" "$result_dir/kernels.s"
 objdump -d -Mintel "$root/build/conv1x1_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
 objdump -d -Mintel "$root/build/conv1x1_avx2/bench" > "$result_dir/bench.disassembly.txt"
 echo "Results directory: $result_dir"
-if [[ "$mode" == bench ]]; then
+if [[ "$mode" == bench || "$mode" == bench-real ]]; then
     taskset -c "$cpu" "$root/build/conv1x1_avx2/check" --tiles | tee "$result_dir/checks.txt"
-    taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" | tee "$result_dir/raw.csv"
+    if [[ "$mode" == bench-real ]]; then
+        python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv"
+        taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" "$result_dir/workloads.tsv" | tee "$result_dir/raw.csv"
+    else
+        taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" | tee "$result_dir/raw.csv"
+    fi
     python3 "$here/summarize.py" "$result_dir/raw.csv" | tee "$result_dir/summary.csv"
 else
     python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv"

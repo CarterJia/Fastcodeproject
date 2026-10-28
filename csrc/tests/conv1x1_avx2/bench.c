@@ -22,7 +22,12 @@ static const struct variant variants[] = {
     {6,"baseline","microkernel_packing_excluded",conv1x1_tile_6x16},
     {6,"prepacked","microkernel_packing_excluded",conv1x1_tile_6x16_packed}
 };
-struct shape { size_t ci, spatial; };
+struct shape {
+    size_t ci, spatial;
+    char name[64];
+    size_t h, width, model_cout;
+    const char *layout;
+};
 struct counter { uint64_t cycles,enabled,running; };
 static volatile float sink;
 static uint32_t seed = 0x19ab342u;
@@ -87,6 +92,9 @@ static void check_tile(const struct variant *v, const struct shape *s,
                 if (!isfinite(got) || fabs((double)got-ref)>1e-4+1e-4*fabs(ref))
                     die("microkernel correctness check failed");
             }
+            for (size_t p=16;p<s->spatial;++p)
+                if (y[(size_t)oc*s->spatial+p] != (repeat ? -123.0f : 123.0f))
+                    die("tile wrote outside its 16 spatial positions");
         }
     }
 }
@@ -121,16 +129,48 @@ static void measure(int fd, const struct variant *v, const struct shape *s,
     double cycles=(double)after.cycles/reps;
     double ns=(double)elapsed/reps;
     double flops=2.0*v->mr*16*s->ci;
-    printf("%dx16,%s,%s,%u,%zu,%d,16,%zu,%u,%.0f,%.3f,%.3f,%.6f,%.3f,%" PRIu64 ",%" PRIu64 "\n",
-           v->mr,v->method,v->scope,trial,s->ci,v->mr,s->spatial,reps,flops,cycles,ns,
+    printf("%s,%s,%zu,%zu,%zu,%dx16,%s,%s,%u,%zu,%d,16,%zu,%u,%.0f,%.3f,%.3f,%.6f,%.3f,%" PRIu64 ",%" PRIu64 "\n",
+           s->name,s->layout,s->h,s->width,s->model_cout,v->mr,v->method,v->scope,trial,s->ci,v->mr,s->spatial,reps,flops,cycles,ns,
            flops/cycles,100.0*flops/cycles/32.0,enabled,running);
     fflush(stdout);
 }
 
+/* Compute only the first 16 positions, retaining the real NCHW channel stride
+ * when requested. Full input/output buffers are allocated outside timing. */
+static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw) {
+    size_t physical=product(s.h,s.width);
+    if (physical<16) die("spatial extent must contain a full tile");
+    s.layout=use_nchw ? "nchw" : "compact";
+    s.spatial=use_nchw ? physical : 16;
+    size_t nx=product(s.ci,s.spatial), nw=product(s.ci,6), ny=product(6,s.spatial);
+    float *x=allocate(nx), *weights=allocate(nw), *y=allocate(ny);
+    for (size_t i=0;i<nx;++i) x[i]=value();
+    for (size_t i=0;i<nw;++i) weights[i]=value()/sqrtf((float)s.ci);
+    float *packed5=allocate(product(s.ci,5)), *packed6=allocate(nw);
+    conv1x1_pack_weights_5(weights,packed5,s.ci);
+    conv1x1_pack_weights_6(weights,packed6,s.ci);
+    const float *case_weights[]={weights,packed5,weights,packed6};
+    unsigned reps=1;
+    for (size_t v=0;v<4;++v) {
+        check_tile(&variants[v],&s,x,weights,case_weights[v],y);
+        unsigned required=calibrate(&variants[v],&s,x,case_weights[v],y);
+        if (required>reps) reps=required;
+    }
+    printf("# tile checks PASS: layer=%s Cin=%zu H=%zu W=%zu stride=%zu; four cases; overwrite and stride gaps\n",
+           s.name,s.ci,s.h,s.width,s.spatial);
+    for (unsigned trial=0;trial<trials;++trial) {
+        for (unsigned i=0;i<4;++i) {
+            unsigned v=(trial+i)%4;
+            measure(fd,&variants[v],&s,x,case_weights[v],y,reps,trial);
+        }
+    }
+    free(x); free(weights); free(y); free(packed5); free(packed6);
+}
+
 int main(int argc, char **argv) {
-    if (argc>2) { fprintf(stderr,"Usage: %s [trials=7]\n",argv[0]); return 2; }
+    if (argc>3) { fprintf(stderr,"Usage: %s [trials=7] [workloads.tsv]\n",argv[0]); return 2; }
     unsigned trials=7;
-    if (argc==2) {
+    if (argc>=2) {
         char *end;
         errno=0;
         unsigned long t=strtoul(argv[1],&end,10);
@@ -150,39 +190,29 @@ int main(int argc, char **argv) {
     const size_t channels[]={32,48,64,96,128,192,256,384};
     printf("# scope=microkernel_packing_excluded; baseline=original weights; prepacked=packed weights prepared ONCE before checks/calibration/warmup/timing\n");
     printf("# both include zero/init+loads+broadcasts+FMA+stores+call/harness overhead; no outer Conv loops or tails\n");
-    printf("# compact input/output spatial_stride=16; packing and allocation EXCLUDED; timed repetitions only call the tile\n");
+    printf("# compact stride=16; nchw stride=H*W; both methods share the same input; weights packing/allocation EXCLUDED\n");
     printf("# timer=PERF_USER_CPU_CYCLES; warm repeated buffers, not an all-L1 guarantee; cpu=%d\n",sched_getcpu());
-    puts("variant,method,scope,trial,cin,mr,nr,spatial_stride,repetitions,useful_flops,core_cycles_per_call,ns_per_call,flops_per_core_cycle,percent_of_32,enabled_ns,running_ns");
-    for (size_t c=0;c<sizeof(channels)/sizeof(channels[0]);++c) {
-        struct shape s={channels[c],16};
-        size_t nx=product(s.ci,s.spatial);
-        size_t nw=product(s.ci,6);
-        size_t ny=product(6,s.spatial);
-        float *x=allocate(nx), *weights=allocate(nw), *y=allocate(ny);
-        for (size_t i=0;i<nx;++i) x[i]=value();
-        for (size_t i=0;i<nw;++i) weights[i]=value()/sqrtf((float)s.ci);
-        float *packed5=allocate(product(s.ci,5));
-        float *packed6=allocate(nw);
-        /* Pack once per Cin, before ANY calibration, warmup or measured sample.
-         * Separate buffers are essential: Mr=5 and Mr=6 layouts differ. */
-        conv1x1_pack_weights_5(weights,packed5,s.ci);
-        conv1x1_pack_weights_6(weights,packed6,s.ci);
-        const float *case_weights[]={weights,packed5,weights,packed6};
-        unsigned reps=1;
-        for (size_t v=0;v<4;++v) {
-            check_tile(&variants[v],&s,x,weights,case_weights[v],y);
-            unsigned required=calibrate(&variants[v],&s,x,case_weights[v],y);
-            if (required>reps) reps=required;
+    puts("layer,layout,h,w,model_cout,variant,method,scope,trial,cin,mr,nr,spatial_stride,repetitions,useful_flops,core_cycles_per_call,ns_per_call,flops_per_core_cycle,percent_of_32,enabled_ns,running_ns");
+    if (argc==3) {
+        FILE *file=fopen(argv[2],"r");
+        if (!file) { perror(argv[2]); return 1; }
+        struct shape s={0};
+        int n,ci,co,h,width,rc;
+        unsigned count=0;
+        while ((rc=fscanf(file,"%63s %d %d %d %d %d",s.name,&n,&ci,&co,&h,&width))==6) {
+            if (n!=1 || ci<1 || co<6 || h<1 || width<1)
+                die("unsupported model workload");
+            s.ci=(size_t)ci; s.h=(size_t)h; s.width=(size_t)width; s.model_cout=(size_t)co;
+            run_shape(fd,s,trials,1);
+            ++count;
         }
-        printf("# tile checks PASS: Cin=%zu, four cases, two output initializations\n",s.ci);
-        for (unsigned trial=0;trial<trials;++trial) {
-            /* Rotate all four cases through each sample position. */
-            for (unsigned i=0;i<4;++i) {
-                unsigned v=(trial+i)%4;
-                measure(fd,&variants[v],&s,x,case_weights[v],y,reps,trial);
-            }
+        if (rc!=EOF || ferror(file) || !count) die("malformed or empty model workloads");
+        fclose(file);
+    } else {
+        for (size_t c=0;c<sizeof(channels)/sizeof(channels[0]);++c) {
+            struct shape s={channels[c],16,"synthetic",1,16,0,"compact"};
+            run_shape(fd,s,trials,0);
         }
-        free(x); free(weights); free(y); free(packed5); free(packed6);
     }
     close(fd);
     return 0;

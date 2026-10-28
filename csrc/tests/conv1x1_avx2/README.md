@@ -134,8 +134,10 @@ accumulators and final stores match the baseline. The packers are scalar copies;
 their speed does not contribute to these microkernel timing results. No K
 unrolling, input packing or change to the original full-Conv API is introduced.
 
-Cin sweeps 32, 48, 64, 96, 128, 192, 256 and 384. Input is compact `[Cin][16]`,
-output `[Mr][16]`, both with channel stride 16 floats. Both methods compute the
+In `bench` mode, Cin sweeps 32, 48, 64, 96, 128, 192, 256 and 384. Input is
+compact `[Cin][16]`, output `[Mr][16]`, both with channel stride 16 floats.
+In `bench-real`, the channel stride is the selected model layer's actual H*W.
+Both methods compute the
 same outputs from identical original input/weight values. Useful FLOPs/call are
 `2*Mr*16*Cin` (160*Cin or 192*Cin). Included work is initialization, input and
 weight loads/broadcasts, FMA reduction, final stores and function-call/harness
@@ -157,15 +159,46 @@ excluding kernel/hypervisor execution. Unavailable/multiplexed samples fail. No
 TSC conversion or fixed frequency scaling is used. Wall time includes timer and
 enable/disable syscall overhead; small user-space harness overhead also remains.
 
-Raw rows explicitly label `scope=microkernel_packing_excluded` and method
+Raw rows include layer identity, layout, H/W and model Cout, and explicitly label `scope=microkernel_packing_excluded` and method
 `baseline` or `prepacked`. The summary reports median kernel cycles, ns,
 FLOPs/core-cycle, percent of 32 and `speedup_vs_baseline` (baseline median cycles
-/ this method's median cycles). Greater than 1 means faster. Previous CSVs with
-packing-inclusive or full-Conv scopes are rejected, so they cannot be silently
-mixed with this experiment. Compare baseline/prepacked from the same run.
+/ this method's median cycles). Greater than 1 means faster. Previous CSV schemas and packing-inclusive or full-Conv scopes are rejected,
+so they cannot be silently mixed with this experiment. Compare baseline/prepacked from the same run.
 
 Results include `checks.txt`, `raw.csv`, `summary.csv`, environment/build logs,
 `kernels.s`, `kernels.disassembly.txt`, and `bench.disassembly.txt`. Inspect both
 tile bodies and the harness to confirm no packing in the timed loop, no unexpected
 spills and the intended 256-bit memory operations. No local compilation/tests
 were run for this change; validate on ECE006.
+
+## Real YOLOv8 NCHW strides: original versus prepacked weights
+
+```bash
+bash csrc/tests/conv1x1_avx2/run.sh bench-real
+```
+
+The existing workload extractor supplies all 16 C2f cv1/cv2 identities from the
+repo's YOLOv8n CSV (12 distinct shapes): actual Cin and H/W of 160x160, 80x80,
+40x40 and 20x20. Values remain synthetic. Original and prepacked weight kernels
+share exactly the same input values and physical NCHW layout. Only weights are
+packed. There is no input packing or layout conversion in this mode.
+
+Each measured invocation computes only the first spatial tile p=0..15 of the
+first Mr output channels. `spatial=H*W` is passed to both input and output:
+input buffers have Cin*H*W floats and output buffers have 6*H*W floats (enough
+for either tile). Original/packed weights cover only those first 5/6 filters.
+`model_cout` records the source layer, not the number of channels computed per
+call. Useful FLOPs stay 2*Mr*16*Cin; multiplying by full H/W or model Cout would
+miscount the measured work.
+
+Checks compare all 96/80 computed values with a double reference and ensure
+unused spatial positions between output channels retain their sentinels. These
+checks and all allocations/initialization/packing remain outside timing. For each
+layer all four cases use the same repetition count; variant order rotates.
+The summary keeps layer identities separate even when shapes repeat.
+
+This is a **warm repeated single-tile test with real channel spacing**. It is
+not a full Conv traversal, cold-cache experiment, real-image benchmark or a sweep
+of different spatial positions. It can expose the cost of real spacing while
+preserving the microkernel timing scope. `run.sh bench` remains available for
+the compact stride-16 control; compare original/prepacked from the same run.
