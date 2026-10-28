@@ -240,6 +240,52 @@ static void input_packed_checks(void) {
     printf("PASS: %u input-panel tile positions; exact input map, both weight layouts, double reference, changed inputs, overwrite, guards and unchanged output gaps\n",count);
 }
 
+static void vanilla_10x8_checks(void) {
+    const size_t channels[]={1,3,7,16,32,48,64,80,96,128,192,256,384,512};
+    const size_t strides[]={8,9,16,33,400};
+    unsigned count=0;
+    for (size_t k=0;k<sizeof(channels)/sizeof(channels[0]);++k)
+        for (size_t t=0;t<sizeof(strides)/sizeof(strides[0]);++t)
+            for (size_t off=0;off<2;++off) {
+                size_t ci=channels[k], stride=strides[t];
+                struct buffer x=buffer(ci*stride,off), w=buffer(10*ci,off), y=buffer(10*stride,off);
+                int pattern=(int)((k+t)%3);
+                for (size_t i=0;i<x.n;++i)
+                    x.data[i]=pattern==1 ? 0.0f : pattern==2 ? 1.0f : random_value();
+                for (size_t i=0;i<w.n;++i)
+                    w.data[i]=pattern==2 ? 1.0f : random_value()/sqrtf((float)ci);
+                uint64_t hx=hash(&x), hw=hash(&w);
+                for (size_t start=0;;start=stride-8) {
+                    for (unsigned repeat=0;repeat<2;++repeat) {
+                        for (size_t i=0;i<y.n;++i) y.data[i]=sentinel;
+                        for (size_t oc=0;oc<10;++oc)
+                            for (size_t p=0;p<8;++p)
+                                y.data[oc*stride+start+p]=repeat ? -777.0f : NAN;
+                        conv1x1_tile_10x8(x.data+start,w.data,y.data+start,ci,stride);
+                        for (size_t oc=0;oc<10;++oc)
+                            for (size_t p=0;p<stride;++p) {
+                                float got=y.data[oc*stride+p];
+                                if (p<start || p>=start+8) {
+                                    if (got!=sentinel) fail("10x8 changed output gaps");
+                                } else {
+                                    double ref=0;
+                                    for (size_t ic=0;ic<ci;++ic)
+                                        ref+=(double)x.data[ic*stride+p]*w.data[oc*ci+ic];
+                                    if (!isfinite(got) || fabs((double)got-ref)>1e-4+1e-4*fabs(ref))
+                                        fail("10x8 numerical mismatch");
+                                }
+                            }
+                        guards(x); guards(w); guards(y);
+                        if (hash(&x)!=hx || hash(&w)!=hw) fail("10x8 changed input/weights");
+                    }
+                    ++count;
+                    if (start==stride-8) break;
+                }
+                free(x.allocation); free(w.allocation); free(y.allocation);
+            }
+    printf("PASS: %u vanilla 10x8 tile positions; double reference, random/zero/ones, offsets, overwrite, guards, stride gaps and input immutability\n",count);
+}
+
 int main(int argc, char **argv) {
     if (argc > 2) { fprintf(stderr, "Usage: %s [workloads.tsv|--tiles]\n", argv[0]); return 2; }
     __builtin_cpu_init();
@@ -248,6 +294,7 @@ int main(int argc, char **argv) {
     }
     packed_tile_checks();
     input_packed_checks();
+    vanilla_10x8_checks();
     if (argc == 2 && !strcmp(argv[1],"--tiles")) return 0;
     invalid_cases();
     const int channels[] = {1,4,5,6,7,10,11,12,13,15,18};

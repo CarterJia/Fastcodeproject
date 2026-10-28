@@ -6,38 +6,47 @@ import statistics
 import sys
 
 
-def summarize_both(groups, medians):
-    """One row per model shape, two tile columns; no absent-baseline speedup."""
+def summarize_tiles(groups, medians, mode):
+    """One row per model shape; compare tiles without an absent baseline."""
+    variants = ('5x16', '6x16', '10x8') if mode == 'vanilla' else ('5x16', '6x16')
+    method = 'baseline' if mode == 'vanilla' else 'both_packed'
     shapes = {}
     for key, rows in groups.items():
-        if key[-1] != 'both_packed':
-            raise ValueError('Both-only summary received another method')
+        if key[-1] != method:
+            raise ValueError('Unexpected method for ' + mode)
         shapes.setdefault(key[:-2], {})[key[-2]] = rows
-    print('layers,cin,model_cout,h,w,5x16_core_cycles,5x16_flops_per_cycle,5x16_percent32,6x16_core_cycles,6x16_flops_per_cycle,6x16_percent32')
+    header = ['layers', 'cin', 'model_cout', 'h', 'w']
+    for variant in variants:
+        header.extend(variant+suffix for suffix in ('_core_cycles', '_flops_per_cycle', '_percent32'))
+    print(','.join(header))
     for context, tiles in sorted(shapes.items(), key=lambda item: (-item[0][2], -item[0][3], item[0][5], item[0][4])):
-        if set(tiles) != {'5x16', '6x16'}:
-            raise ValueError('Missing both-packed tile')
-        if {r['trial'] for r in tiles['5x16']} != {r['trial'] for r in tiles['6x16']}:
-            raise ValueError('Unpaired both-packed trials')
-        if tiles['5x16'][0]['repetitions'] != tiles['6x16'][0]['repetitions']:
-            raise ValueError('Unmatched both-packed repetitions')
+        if set(tiles) != set(variants):
+            raise ValueError('Missing tile in ' + mode)
+        first = tiles[variants[0]]
+        for variant in variants[1:]:
+            if {r['trial'] for r in first} != {r['trial'] for r in tiles[variant]}:
+                raise ValueError('Unpaired tile trials')
+            if first[0]['repetitions'] != tiles[variant][0]['repetitions']:
+                raise ValueError('Unmatched tile repetitions')
         layer, layout, h, w, co, ci = context
         if layout != 'nchw':
-            raise ValueError('Both-only shape suite requires real NCHW output stride')
-        metrics = []
-        for variant in ('5x16', '6x16'):
-            cycles = medians[context+(variant, 'both_packed')]
+            raise ValueError('Shape suite requires real NCHW strides')
+        fields = [layer, str(ci), str(co), str(h), str(w)]
+        for variant in variants:
+            cycles = medians[context+(variant, method)]
             fpc = float(tiles[variant][0]['useful_flops'])/cycles
-            metrics.extend((cycles, fpc, 100*fpc/32))
-        print('{},{},{},{},{},{:.3f},{:.3f},{:.2f},{:.3f},{:.3f},{:.2f}'.format(
-            layer, ci, co, h, w, *metrics))
-    print('# Both input and weights prepacked; packing excluded; one warm 16-position microkernel tile/call, not full-layer throughput.')
+            fields.extend(('{:.3f}'.format(cycles), '{:.3f}'.format(fpc), '{:.2f}'.format(100*fpc/32)))
+        print(','.join(fields))
+    if mode == 'vanilla':
+        print('# Vanilla microkernels only: no input/weight packing. Each tile uses its own Nr and FLOPs=2*Mr*Nr*Cin; no full-layer traversal.')
+    else:
+        print('# Both input and weights prepacked; packing excluded; one warm 16-position microkernel tile/call, not full-layer throughput.')
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != 'both'):
-        raise SystemExit('Usage: summarize.py raw.csv [both]')
-    both_only = len(sys.argv) == 3
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('both', 'vanilla')):
+        raise SystemExit('Usage: summarize.py raw.csv [both|vanilla]')
+    summary_mode = sys.argv[2] if len(sys.argv) == 3 else None
     lines = Path(sys.argv[1]).read_text().splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith('layer,layout,h,w,model_cout,variant,method,scope,')), None)
     if start is None:
@@ -53,10 +62,12 @@ def main():
         if method not in scopes or row['scope'] != scopes[method]:
             raise ValueError('Unexpected timing scope/method')
         mr, nr, cin = int(row['mr']), int(row['nr']), int(row['cin'])
-        if mr not in (5, 6) or nr != 16 or cin <= 0 or row['variant'] != '{}x16'.format(mr):
+        if (mr, nr) not in ((5, 16), (6, 16), (10, 8)) or cin <= 0 or row['variant'] != '{}x{}'.format(mr, nr):
             raise ValueError('Unexpected tile shape')
+        if mr == 10 and method != 'baseline':
+            raise ValueError('10x8 is vanilla only')
         expected_stride = 16 if layout == 'compact' else h*w
-        if layout not in ('compact', 'nchw') or h <= 0 or w <= 0 or expected_stride < 16:
+        if layout not in ('compact', 'nchw') or h <= 0 or w <= 0 or expected_stride < nr:
             raise ValueError('Unexpected layout or H/W')
         input_stride = 16 if method in ('input_packed', 'both_packed') else expected_stride
         if (int(row['spatial_stride']) != expected_stride or
@@ -79,8 +90,8 @@ def main():
         raise ValueError('No rows')
     medians = {key: statistics.median(float(r['core_cycles_per_call']) for r in rows)
                for key, rows in groups.items()}
-    if both_only:
-        summarize_both(groups, medians)
+    if summary_mode:
+        summarize_tiles(groups, medians, summary_mode)
         return
     for key, rows in groups.items():
         for method in methods:

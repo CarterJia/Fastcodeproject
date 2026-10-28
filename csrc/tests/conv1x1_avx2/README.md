@@ -233,3 +233,35 @@ both tile sizes side by side. No baseline speedup is reported because that
 baseline is not timed in this mode. Benchmark errors are printed before exit;
 stderr is also saved. Existing `bench`, `bench-real` and `check` modes remain.
 This addition was source-reviewed only locally; run it on ECE006.
+
+## Vanilla tile comparison: 5x16, 6x16 and 10x8
+
+```bash
+bash csrc/tests/conv1x1_avx2/run.sh bench-vanilla
+```
+
+This mode measures only the original-layout microkernels on the same 19 distinct
+YOLOv8n shapes. No input or weight packing is performed in the benchmark path.
+Input and output channel spacing remain H*W. Every call computes one full tile;
+this is not full-layer or PyTorch benchmarking. Input/weights and repetition
+counts are shared, and three-case order rotates between trials.
+
+The new `conv1x1_tile_10x8` keeps ten output accumulators, loads one input YMM per
+Cin, broadcasts ten original-layout weights, performs ten FMAs and stores ten
+YMMs at the end. It computes ten output channels x eight spatial positions.
+Compared with 5x16 it trades five additional broadcasts for one fewer vector
+input load at the same 80 scalar outputs and 160*Cin FLOPs. The 6x16 has 96
+outputs and 192*Cin FLOPs. Compare FLOPs/core-cycle, not raw cycles alone across
+different work sizes. No packing, K unrolling, bias or activation is introduced.
+
+The harness records Nr per case, checks only the computed 8 or 16 positions and
+verifies untouched output gaps. `check --tiles` additionally tests 252 10x8 tile
+positions over fourteen Cin values through 512, strides 8/9/16/33/400, aligned and
+4-byte-offset buffers, first/last valid tiles, random/zero/all-ones inputs, two
+output initializations, double reference, guards and input immutability. Existing
+kernel functions and mode selections remain unchanged.
+
+Raw samples go to the result directory; terminal summary gives each shape one
+row with cycles, FLOPs/core-cycle and percent32 for all three vanilla tiles.
+Inspect the new function in `kernels.disassembly.txt` for loads, broadcasts,
+FMAs and spills. Local source review only; target execution is still required.

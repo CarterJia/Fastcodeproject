@@ -46,4 +46,9 @@ void conv1x1_tile_5x16_both_packed(const float *x, const float *w, float *y,
                                  size_t cin, size_t spatial);
 void conv1x1_tile_6x16_both_packed(const float *x, const float *w, float *y,
                                  size_t cin, size_t spatial);
+/* Vanilla 10x8: original [10][cin] weights, no packing. Input/output channel
+ * stride spatial>=8; cin>0; adequately sized nonoverlapping finite buffers.
+ * Computes exactly ten channels x eight positions and overwrites output. */
+void conv1x1_tile_10x8(const float *x, const float *weights, float *y,
+                      size_t cin, size_t spatial);
 #endif

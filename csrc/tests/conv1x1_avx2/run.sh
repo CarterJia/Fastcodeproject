@@ -3,8 +3,8 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd -- "$here/../../.." && pwd)
 mode=${1:-check}
-if [[ "$mode" != check && "$mode" != bench && "$mode" != bench-real && "$mode" != bench-both ]]; then
-    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench|bench-real|bench-both]' >&2
+if [[ "$mode" != check && "$mode" != bench && "$mode" != bench-real && "$mode" != bench-both && "$mode" != bench-vanilla ]]; then
+    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench|bench-real|bench-both|bench-vanilla]' >&2
     exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
@@ -31,16 +31,17 @@ cp "$root/build/conv1x1_avx2/kernels.s" "$result_dir/kernels.s"
 objdump -d -Mintel "$root/build/conv1x1_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
 objdump -d -Mintel "$root/build/conv1x1_avx2/bench" > "$result_dir/bench.disassembly.txt"
 echo "Results directory: $result_dir"
-if [[ "$mode" == bench-both ]]; then
+if [[ "$mode" == bench-both || "$mode" == bench-vanilla ]]; then
+    suite=${mode#bench-}
     taskset -c "$cpu" "$root/build/conv1x1_avx2/check" --tiles | tee "$result_dir/checks.txt"
     python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv" all-1x1
     # Full trial output stays in the result directory; show only a compact summary.
-    if ! taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" "$result_dir/workloads.tsv" both > "$result_dir/raw.csv" 2> "$result_dir/bench.stderr.txt"; then
+    if ! taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" "$result_dir/workloads.tsv" "$suite" > "$result_dir/raw.csv" 2> "$result_dir/bench.stderr.txt"; then
         cat "$result_dir/bench.stderr.txt" >&2
         tail -n 10 "$result_dir/raw.csv" >&2
         exit 1
     fi
-    python3 "$here/summarize.py" "$result_dir/raw.csv" both | tee "$result_dir/summary.csv"
+    python3 "$here/summarize.py" "$result_dir/raw.csv" "$suite" | tee "$result_dir/summary.csv"
 elif [[ "$mode" == bench || "$mode" == bench-real ]]; then
     taskset -c "$cpu" "$root/build/conv1x1_avx2/check" --tiles | tee "$result_dir/checks.txt"
     if [[ "$mode" == bench-real ]]; then

@@ -463,6 +463,66 @@ void conv1x1_pack_input_16(const float *restrict x, float *restrict packed,
     }
 }
 
+/* Vanilla original-weight tile: ten output channels, eight spatial positions. */
+__attribute__((noinline))
+void conv1x1_tile_10x8(const float *restrict x, const float *restrict weights,
+                      float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0 = _mm256_setzero_ps();
+    __m256 acc1 = _mm256_setzero_ps();
+    __m256 acc2 = _mm256_setzero_ps();
+    __m256 acc3 = _mm256_setzero_ps();
+    __m256 acc4 = _mm256_setzero_ps();
+    __m256 acc5 = _mm256_setzero_ps();
+    __m256 acc6 = _mm256_setzero_ps();
+    __m256 acc7 = _mm256_setzero_ps();
+    __m256 acc8 = _mm256_setzero_ps();
+    __m256 acc9 = _mm256_setzero_ps();
+    const float *w0 = weights + 0 * cin;
+    const float *w1 = weights + 1 * cin;
+    const float *w2 = weights + 2 * cin;
+    const float *w3 = weights + 3 * cin;
+    const float *w4 = weights + 4 * cin;
+    const float *w5 = weights + 5 * cin;
+    const float *w6 = weights + 6 * cin;
+    const float *w7 = weights + 7 * cin;
+    const float *w8 = weights + 8 * cin;
+    const float *w9 = weights + 9 * cin;
+    for (size_t ic = 0; ic < cin; ++ic) {
+        __m256 input = _mm256_loadu_ps(x + ic * spatial);
+        __m256 w;
+        w = _mm256_broadcast_ss(w0 + ic);
+        acc0 = _mm256_fmadd_ps(input, w, acc0);
+        w = _mm256_broadcast_ss(w1 + ic);
+        acc1 = _mm256_fmadd_ps(input, w, acc1);
+        w = _mm256_broadcast_ss(w2 + ic);
+        acc2 = _mm256_fmadd_ps(input, w, acc2);
+        w = _mm256_broadcast_ss(w3 + ic);
+        acc3 = _mm256_fmadd_ps(input, w, acc3);
+        w = _mm256_broadcast_ss(w4 + ic);
+        acc4 = _mm256_fmadd_ps(input, w, acc4);
+        w = _mm256_broadcast_ss(w5 + ic);
+        acc5 = _mm256_fmadd_ps(input, w, acc5);
+        w = _mm256_broadcast_ss(w6 + ic);
+        acc6 = _mm256_fmadd_ps(input, w, acc6);
+        w = _mm256_broadcast_ss(w7 + ic);
+        acc7 = _mm256_fmadd_ps(input, w, acc7);
+        w = _mm256_broadcast_ss(w8 + ic);
+        acc8 = _mm256_fmadd_ps(input, w, acc8);
+        w = _mm256_broadcast_ss(w9 + ic);
+        acc9 = _mm256_fmadd_ps(input, w, acc9);
+    }
+    _mm256_storeu_ps(y + 0 * spatial, acc0);
+    _mm256_storeu_ps(y + 1 * spatial, acc1);
+    _mm256_storeu_ps(y + 2 * spatial, acc2);
+    _mm256_storeu_ps(y + 3 * spatial, acc3);
+    _mm256_storeu_ps(y + 4 * spatial, acc4);
+    _mm256_storeu_ps(y + 5 * spatial, acc5);
+    _mm256_storeu_ps(y + 6 * spatial, acc6);
+    _mm256_storeu_ps(y + 7 * spatial, acc7);
+    _mm256_storeu_ps(y + 8 * spatial, acc8);
+    _mm256_storeu_ps(y + 9 * spatial, acc9);
+}
+
 /* Check float-buffer index/byte products before forming pointers. This API
  * cannot validate the sizes of caller allocations or detect buffer overlap. */
 static int dimensions(int batch, int cin, int cout, int h, int w, size_t *spatial) {
