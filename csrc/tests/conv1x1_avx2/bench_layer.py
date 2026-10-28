@@ -1,5 +1,6 @@
 """Complete Conv1x1 operator comparison, not a C2f/network benchmark. Python 3.11 + CPU PyTorch."""
 import argparse
+from contextlib import nullcontext
 import ctypes
 import csv
 import json
@@ -13,6 +14,7 @@ import sys
 import torch
 import torch.nn.functional as F
 from torch.utils.benchmark import Timer
+from cycle_counter import CoreCycles
 
 PTR = ctypes.POINTER(ctypes.c_float)
 SIZE = ctypes.c_size_t
@@ -101,7 +103,10 @@ def main():
     parser.add_argument('library', type=Path)
     parser.add_argument('workloads', type=Path)
     parser.add_argument('results', type=Path)
-    parser.add_argument('--all-shapes', action='store_true', help='Run all 19 distinct shapes instead of the two C2f examples')
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--all-shapes', action='store_true', help='Run every shape in workloads.tsv')
+    selection.add_argument('--c2f', action='store_true', help='Run all C2f cv1/cv2 call identities in workloads.tsv')
+    parser.add_argument('--core-cycles', action='store_true', help='Require pinned Linux user CPU_CYCLES; report FLOPs/core-cycle')
     parser.add_argument('--trials', type=int, default=5)
     parser.add_argument('--min-run-time', type=float, default=0.1)
     args = parser.parse_args()
@@ -111,7 +116,9 @@ def main():
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     torch.manual_seed(123)
-    lib = ctypes.CDLL(str(args.library.resolve()))
+    if len(os.sched_getaffinity(0)) != 1:
+        parser.error('Pin to one CPU with taskset before benchmarking')
+    lib = ctypes.CDLL(str(args.library.resolve()), use_errno=True)
     lib.conv1x1_layer_pack.argtypes = [PTR, PTR, SIZE, SIZE, ctypes.c_int]
     lib.conv1x1_layer_pack.restype = ctypes.c_int
     lib.conv1x1_layer_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int, SIZE]
@@ -123,25 +130,41 @@ def main():
                     config=torch.__config__.show(), timer='wall time; torch.utils.benchmark.Timer',
                     dtype='float32', layout='contiguous NCHW', bias=False, activation=False,
                     batch=1, stride=1, groups=1, trials=args.trials,
-                    min_run_time=args.min_run_time, all_shapes=args.all_shapes)
+                    min_run_time=args.min_run_time, all_shapes=args.all_shapes, c2f=args.c2f,
+                    cycle_timer='pinned per-thread PERF_COUNT_HW_CPU_CYCLES, user only' if args.core_cycles else None,
+                    cycle_scope='separate ~10ms batch; complete calls plus Python/ctypes/loop overhead; no overhead subtraction',
+                    useful_flops='2*N*Cin*Cout*H*W; FMA=2; excludes padded operations',
+                    c_allocations='output/scratch/packed weights preallocated',
+                    torch_allocations='returned output allocated per F.conv2d call')
     (args.results / 'torch_environment.json').write_text(json.dumps(metadata, indent=2))
     print('# Complete Conv1x1 operator, FP32 NCHW, 1 thread, no bias/activation; input packing ALWAYS timed', flush=True)
     print('# weight_once: weights prepared outside timing; weight_each_call: weight packing also timed', flush=True)
     print('# C output/scratch allocation excluded; torch F.conv2d includes returned output allocation; Python/ctypes overhead included', flush=True)
     fieldnames = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc',
                   'trial', 'seconds', 'iqr_seconds', 'number_per_run', 'gflops', 'speedup_vs_torch']
+    cycle_fields = ['core_cycles_per_call', 'flops_per_core_cycle', 'cycle_speedup_vs_torch',
+                    'cycle_repetitions', 'enabled_ns', 'running_ns'] if args.core_cycles else []
+    fieldnames += cycle_fields
     with (args.results / 'layer_raw.csv').open('w', newline='') as rawfile, \
-            (args.results / 'layer_summary.csv').open('w', newline='') as summaryfile, torch.inference_mode():
+            (args.results / 'layer_summary.csv').open('w', newline='') as summaryfile, \
+            torch.inference_mode(), (CoreCycles(lib) if args.core_cycles else nullcontext()) as counter:
+        if counter is not None:
+            print('# Core cycles: pinned per-thread hardware event, user only; separate repeated-call batches, no assumed GHz', flush=True)
         check_edges(lib)
         raw = csv.DictWriter(rawfile, fieldnames=fieldnames)
         raw.writeheader()
         summary = csv.writer(summaryfile)
         header = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc', 'median_ms', 'gflops', 'speedup_vs_torch']
+        if args.core_cycles:
+            header += ['median_core_cycles', 'flops_per_core_cycle', 'cycle_speedup_vs_torch']
         summary.writerow(header)
         print(','.join(header), flush=True)
         for line in args.workloads.read_text().splitlines():
             label, n, ci, co, h, w = line.split()
-            if not args.all_shapes and label not in ('6.cv1', '12.cv1'):
+            c2f_names = {str(i) + '.' + op for i in (2, 4, 6, 8, 12, 15, 18, 21) for op in ('cv1', 'cv2')}
+            if args.c2f and not any(name in c2f_names for name in label.split('+')):
+                continue
+            if not args.all_shapes and not args.c2f and label not in ('6.cv1', '12.cv1'):
                 continue
             n, ci, co, h, w = map(int, (n, ci, co, h, w))
             if n != 1:
@@ -165,6 +188,7 @@ def main():
                             raise RuntimeError('C layer mismatch: ' + str((label, method, mr, kc)))
                         cases.append((method, mr, kc, fn))
             times = {case[:3]: [] for case in cases}
+            cycle_times = {case[:3]: [] for case in cases}
             records = []
             # Rotate order so thermal/frequency drift does not always favor one method.
             random.Random(123).shuffle(cases)
@@ -174,18 +198,31 @@ def main():
                     measurement = Timer('fn()', globals={'fn': fn}, num_threads=1).blocked_autorange(min_run_time=args.min_run_time)
                     seconds = measurement.median
                     times[(method, mr, kc)].append(seconds)
-                    records.append(dict(layers=label, cin=ci, cout=co, h=h, w=w, method=method,
+                    record = dict(layers=label, cin=ci, cout=co, h=h, w=w, method=method,
                                         mr=mr, kc=kc, trial=trial, seconds=seconds,
                                         iqr_seconds=measurement.iqr, number_per_run=measurement.number_per_run,
-                                        gflops=flops/seconds/1e9))
+                                        gflops=flops/seconds/1e9)
+                    if counter is not None:
+                        sample = counter.measure(fn, seconds)
+                        record.update(sample)
+                        record['flops_per_core_cycle'] = flops / sample['core_cycles_per_call']
+                        cycle_times[(method, mr, kc)].append(sample['core_cycles_per_call'])
+                    records.append(record)
             torch_median = statistics.median(times[('pytorch', 0, 0)])
+            torch_cycles = statistics.median(cycle_times[('pytorch', 0, 0)]) if counter is not None else None
             for record in records:
                 record['speedup_vs_torch'] = torch_median / record['seconds']
+                if counter is not None:
+                    record['cycle_speedup_vs_torch'] = torch_cycles / record['core_cycles_per_call']
                 raw.writerow(record)
             for key, samples in sorted(times.items()):
                 seconds = statistics.median(samples)
                 row = [label, ci, co, h, w, *key, '{:.4f}'.format(seconds*1e3),
                        '{:.3f}'.format(flops/seconds/1e9), '{:.4f}'.format(torch_median/seconds)]
+                if counter is not None:
+                    cycles = statistics.median(cycle_times[key])
+                    row += ['{:.3f}'.format(cycles), '{:.6f}'.format(flops/cycles),
+                            '{:.4f}'.format(torch_cycles/cycles)]
                 summary.writerow(row)
                 print(','.join(map(str, row)), flush=True)
             rawfile.flush()

@@ -371,3 +371,52 @@ Existing microkernel benchmark modes remain unchanged. Target compilation and
 runtime verification are required; no local compilation/tests were run.
 
 PyTorch timer reference: https://docs.pytorch.org/docs/stable/benchmark_utils.html
+
+## All C2f Conv1x1 calls: FLOPs/core-cycle versus PyTorch
+
+```bash
+# Reuse the existing environment; install only CPU Torch if absent.
+"$HOME/.venvs/fastcode-bench/bin/python" -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-c2f
+```
+
+This mode extracts all 16 C2f cv1/cv2 identities (12 distinct dimensions), preserving
+repeated layer identities. It compares complete FP32 NCHW Conv1x1 operators,
+not an entire C2f block and not isolated microkernel tiles. Existing full-layer
+5x16/6x16 implementations run with KC=0/128/256. The standalone 10x8 tile is
+not part of the existing full-layer driver. All methods use identical input/weights,
+single-thread affinity, no bias/activation and correctness checks before timing.
+
+Input packing is included in every C invocation. `weight_once` prepares weights
+outside timing, appropriate for reused inference weights; `weight_each_call`
+also packs weights each invocation. C buffers are preallocated while F.conv2d
+allocates its returned output. Both include Python dispatch and the C path also
+includes ctypes dispatch. Useful FLOPs are `2*N*Cin*Cout*H*W` (FMA counts as two),
+excluding padded-channel arithmetic and packing operations from useful work.
+
+In addition to wall-time/GFLOP/s, each trial measures a separate repeated-call
+batch, calibrated to approximately 10 ms using the wall-time result. A pinned,
+per-thread Linux hardware `CPU_CYCLES` event counts user core cycles including
+packing and Python/ctypes/loop overhead; kernel/hypervisor cycles are excluded.
+Timer/control overhead is not subtracted. Enabled/running times are differenced
+because perf RESET resets the count but not these cumulative times. Unavailable,
+unscheduled or multiplexed counters fail; no TSC/assumed-GHz conversion or scaling
+is used. A perf permission error needs a host configuration change by whoever
+administers the machine; it cannot be resolved by installing a Python package.
+
+`layer_summary.csv` adds `median_core_cycles`, `flops_per_core_cycle` and
+`cycle_speedup_vs_torch` (PyTorch cycles / C cycles; >1 means C uses fewer cycles).
+The original `speedup_vs_torch` remains a wall-time comparison. Raw CSV retains
+cycles, cycle repetition counts, enabled/running times and per-trial FLOPs/cycle.
+Cycle batches and wall-time batches are separate; do not combine their numbers
+to infer CPU frequency. Environment metadata and logs are saved with results.
+Default five trials rotate measurement order; override CPU/TRIALS/MIN_RUN_TIME
+as for bench-layer. Avoid competing work on the selected core and its SMT sibling.
+
+Local verification covers Python reporting tests, syntax and workload selection.
+Linux compilation, hardware counter availability and target performance require
+execution on ECE006. Reporting tests (no Torch or perf needed):
+
+```bash
+python3 -m unittest discover -s csrc/tests/conv1x1_avx2 -p test_cycle_counter.py
+```
