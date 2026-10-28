@@ -10,7 +10,9 @@ BUILD = ROOT / 'build' / 'instruction_bench'
 
 
 def run(*args):
-    return subprocess.run(args, cwd=HERE, text=True, capture_output=True)
+    # Python 3.6 on the ECE hosts predates text= and capture_output=.
+    return subprocess.run(args, cwd=str(HERE), universal_newlines=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
 def main():

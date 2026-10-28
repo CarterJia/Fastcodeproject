@@ -14,7 +14,7 @@ git pull --ff-only
 bash csrc/tests/instruction_bench/run.sh
 ```
 
-Requirements: GCC (AVX2-capable), make, Python 3, binutils/objdump. No pip packages.
+Requirements: GCC (AVX2-capable), make, Python 3.6+, binutils/objdump. No pip packages.
 Default: 25,000 blocks (1,600,000 steps), 11 trials, one warmup before each sample.
 Order rotates between trials. The process pins itself to the first allowed logical
 CPU before first-touching/warming the test data. To choose another allowed CPU:
