@@ -1,6 +1,6 @@
 # Broadwell exp and SiLU Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Deliver an independent, reproducible AVX2 exp experiment and composed SiLU kernel, with u1/u2/u4/u5 comparisons and target-side verification commands.
 
@@ -34,11 +34,11 @@
 
 **Interfaces:** `typedef void (*kernel_fn)(const float *, float *, size_t);` baseline and model exp/SiLU entries; native entries `exp_avx2_u1/u2/u4/u5` and `silu_avx2_u1/u2/u4/u5` use the same signature. `math_core.h` owns coefficients and safe scalar fallbacks; test references are independent double expressions.
 
-- [ ] Write numerical/array contract tests first, including the three numerical/buffer review-focus classes above and reports of worst errors.
-- [ ] Compile against temporary identity-function stubs in the ignored build directory; run and observe failure on exp(0), demonstrating the numerical assertions fail on a wrong kernel.
-- [ ] Implement shared constants, FP32/fmaf scalar approximation, expf/SiLU fallback and portable model entries. Models are labeled scalar and cannot be mistaken for SIMD measurements.
-- [ ] Run `make -C csrc/tests/exp_silu_avx2 model-check`; expected all modeled variants satisfy the full harness. Run portable sanitizers where available.
-- [ ] Commit the task's files and record local-only validation in the ledger.
+- [x] Write numerical/array contract tests first, including the three numerical/buffer review-focus classes above and reports of worst errors.
+- [x] Compile against temporary identity-function stubs in the ignored build directory; run and observe failure on exp(0), demonstrating the numerical assertions fail on a wrong kernel.
+- [x] Implement shared constants, FP32/fmaf scalar approximation, expf/SiLU fallback and portable model entries. Models are labeled scalar and cannot be mistaken for SIMD measurements.
+- [x] Run `make -C csrc/tests/exp_silu_avx2 model-check`; expected all modeled variants satisfy the full harness. Run portable sanitizers where available.
+- [x] Commit the task's files and record local-only validation in the ledger.
 
 ## Task 2: AVX2 tiles and composed SiLU wrappers
 
@@ -46,12 +46,12 @@
 
 **Interfaces:** Eight inspectable noinline tile functions `exp_tile_uN`/`silu_tile_uN` (N=1,2,4,5), each consumes exactly 8*N finite values in [-80,80]. Public `exp_avx2_uN`/`silu_avx2_uN` do range checks, whole-vector fallback and scalar tails. No separate exp output buffer for SiLU.
 
-- [ ] First run the cross-compilation target before tile files exist; expected missing implementation failure, while numerical behavior is covered by Task 1's existing harness.
-- [ ] Implement explicit named r/n/scale/p vectors via small stage macros, not runtime-sized vector arrays. Interleave by stage, share coefficients, initialize all p from c5 before loading c4. Use normal unsigned SIMD shifts and bit casts.
-- [ ] For SiLU release original x before Horner; use a compiler memory fence before reload to discourage keeping x alive across Horner. Record any resulting copies/spills as assembly evidence, not source promises.
-- [ ] Implement guarded wrappers and u1/scalar tails. Use zero-count early return; select fallback before unsafe range reduction.
-- [ ] Run local x86-64 Apple Clang `cross-assembly` compilation with warnings as errors. Run `model-check` to preserve numerical evidence; true native `check`/`sanitize` remain ECE006 commands.
-- [ ] Commit the task and ledger the limit that x86 SIMD tests have not executed locally.
+- [x] First run the cross-compilation target before tile files exist; expected missing implementation failure, while numerical behavior is covered by Task 1's existing harness.
+- [x] Implement explicit named r/n/scale/p vectors via small stage macros, not runtime-sized vector arrays. Interleave by stage, share coefficients, initialize all p from c5 before loading c4. Use normal unsigned SIMD shifts and bit casts.
+- [x] For SiLU release original x before Horner; use a compiler memory fence before reload to discourage keeping x alive across Horner. Record any resulting copies/spills as assembly evidence, not source promises.
+- [x] Implement guarded wrappers and u1/scalar tails. Use zero-count early return; select fallback before unsafe range reduction.
+- [x] Run local x86-64 Apple Clang `cross-assembly` compilation with warnings as errors. Run `model-check` to preserve numerical evidence; true native `check`/`sanitize` remain ECE006 commands.
+- [x] Commit the task and ledger the limit that x86 SIMD tests have not executed locally.
 
 ## Task 3: Benchmark, reproducible runner and analysis documentation
 
@@ -59,14 +59,24 @@
 
 **Interfaces:** runner modes `env|check|sanitize|bench`; benchmark CLI `bench [--require-cycles] [--quick]`; CSV rows include function/variant/count/trial/repetitions/wall_ns/core_cycles/enabled_ns/running_ns/checksum. Summary reports medians in ns/element, optional cycles/element and outputs/cycle from actual counters only.
 
-- [ ] Write tests for CSV summaries (known medians, missing cycles, invalid counters/schema) and runner non-x86 refusal; run failing tests before implementing tools.
-- [ ] Implement single-CPU requirement, runtime ISA check, FP environment reporting and perf pinned user core-cycle counting. Perf failure degrades visibly to wall-only unless require-cycles; reject unscheduled/partially scheduled counts. No TSC or fixed GHz conversion.
-- [ ] Validate all variants before timing. Warm up, calibrate repetitions, collect trials for 256/1024/16384/262144/4194304 elements, avoid overwritten inputs, use output checksums and aligned allocated buffers. Scalar baseline auto-vectorization remains disabled.
-- [ ] Runner saves environment, compiler flags/build log, tests, assembly/disassembly, benchmark raw and summary CSVs. Expose counter status/reasons and MXCSR; range-check overhead stays inside public-wrapper timing.
-- [ ] Document exp DAG, stage liveness, actual intrinsic list, ideal core-only port table, scalar-vs-SIMD proof limits, cross-iteration renaming, ECE006 commands and pending measurements.
-- [ ] Run `python3 -m unittest discover -s csrc/tests/exp_silu_avx2 -p 'test_tools.py'`, `bash -n .../run.sh`, `make ... model-check model-sanitize cross-assembly`, native benchmark syntax cross-compilation where supported, and `git diff --check`. Expected local checks pass; native target runtime remains unclaimed.
-- [ ] Commit and request one whole-change independent code review; address important findings with a regression test and rerun local checks.
+- [x] Write tests for CSV summaries (known medians, missing cycles, invalid counters/schema) and runner non-x86 refusal; run failing tests before implementing tools.
+- [x] Implement single-CPU requirement, runtime ISA check, FP environment reporting and perf pinned user core-cycle counting. Perf failure degrades visibly to wall-only unless require-cycles; reject unscheduled/partially scheduled counts. No TSC or fixed GHz conversion.
+- [x] Validate all variants before timing. Warm up, calibrate repetitions, collect trials for 256/1024/16384/262144/4194304 elements, avoid overwritten inputs, use output checksums and aligned allocated buffers. Scalar baseline auto-vectorization remains disabled.
+- [x] Runner saves environment, compiler flags/build log, tests, assembly/disassembly, benchmark raw and summary CSVs. Expose counter status/reasons and MXCSR; range-check overhead stays inside public-wrapper timing.
+- [x] Document exp DAG, stage liveness, actual intrinsic list, ideal core-only port table, scalar-vs-SIMD proof limits, cross-iteration renaming, ECE006 commands and pending measurements.
+- [x] Run `python3 -m unittest discover -s csrc/tests/exp_silu_avx2 -p 'test_tools.py'`, `bash -n .../run.sh`, `make ... model-check model-sanitize cross-assembly`, native benchmark syntax cross-compilation where supported, and `git diff --check`. Expected local checks pass; native target runtime remains unclaimed.
+- [x] Commit and request one whole-change independent code review; address important findings with a regression test and rerun local checks.
 
 ## Execution and acceptance
 
 The user authorized continuing the proposed design and its implementation; use native inline execution without another permission round for the same work. All three tasks share the numerical/header contract and must run sequentially. Keep target validation pending until the user supplies ECE006 output. Do not merge, push, or claim production integration.
+
+## Execution record (2026-10-28)
+
+- Implemented directly on dev-from-main per user instruction. No push/merge performed.
+- Task 1: 99c4377, scalar numerical model, references and correctness harness.
+- Task 2: c9d8331, shared AVX2 exp tiles and SiLU composition, u1/u2/u4/u5.
+- Task 3: 8684ffe, benchmark, runner, reporting tests and analysis.
+- Independent whole-change review: no Critical/Important/Minor findings.
+- Local validation: 8,146,416 scalar-model checks, ASan/UBSan, eight Python tooling tests, bash syntax and Apple Clang x86 cross-compilation.
+- Native GCC 8.5 build, SIMD execution/sanitizers, Linux perf and target timings are pending ECE006 execution; no target result is claimed.
