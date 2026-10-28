@@ -15,6 +15,13 @@
 #include <unistd.h>
 
 typedef void (*tile_fn)(const float *, const float *, float *, size_t, size_t);
+struct variant { int mr; const char *method, *scope; tile_fn tile; };
+static const struct variant variants[] = {
+    {5,"baseline","microkernel_packing_excluded",conv1x1_tile_5x16},
+    {5,"prepacked","microkernel_packing_excluded",conv1x1_tile_5x16_packed},
+    {6,"baseline","microkernel_packing_excluded",conv1x1_tile_6x16},
+    {6,"prepacked","microkernel_packing_excluded",conv1x1_tile_6x16_packed}
+};
 struct shape { size_t ci, spatial; };
 struct counter { uint64_t cycles,enabled,running; };
 static volatile float sink;
@@ -59,15 +66,18 @@ static int open_cycles(void) {
     if (fd<0) { perror("perf_event_open CPU_CYCLES"); die("no timing results; core cycles required (no TSC conversion)"); }
     return fd;
 }
-static void call(tile_fn fn, const struct shape *s, const float *x, const float *w, float *y) {
-    fn(x,w,y,s->ci,s->spatial);
+static void call(const struct variant *v, const struct shape *s,
+                 const float *x, const float *kernel_weights, float *y) {
+    /* No packing here: select the appropriate buffer before timing. */
+    v->tile(x,kernel_weights,y,s->ci,s->spatial);
 }
 /* Outside timing: check exactly the buffers and tile entry points being measured. */
-static void check_tile(tile_fn fn, int mr, const struct shape *s,
-                       const float *x, const float *w, float *y) {
+static void check_tile(const struct variant *v, const struct shape *s,
+                       const float *x, const float *w, const float *kernel_weights, float *y) {
+    int mr=v->mr;
     for (int repeat=0;repeat<2;++repeat) {
         for (size_t i=0;i<(size_t)mr*s->spatial;++i) y[i]=repeat ? -123.0f : 123.0f;
-        call(fn,s,x,w,y);
+        call(v,s,x,kernel_weights,y);
         for (int oc=0;oc<mr;++oc) {
             for (size_t p=0;p<16;++p) {
                 double ref=0;
@@ -80,26 +90,27 @@ static void check_tile(tile_fn fn, int mr, const struct shape *s,
         }
     }
 }
-static unsigned calibrate(tile_fn fn, const struct shape *s,
+static unsigned calibrate(const struct variant *v, const struct shape *s,
                           const float *x, const float *w, float *y) {
     unsigned reps=1;
     for (;;) {
         uint64_t begin=now_ns();
-        for (unsigned i=0;i<reps;++i) call(fn,s,x,w,y);
+        for (unsigned i=0;i<reps;++i) call(v,s,x,w,y);
         uint64_t elapsed=now_ns()-begin;
         sink=y[0];
         if (elapsed>=UINT64_C(10000000) || reps==1048576) return reps;
         reps*=2;
     }
 }
-static void measure(int fd, tile_fn fn, int mr, const struct shape *s,
-                    const float *x, const float *w, float *y, unsigned reps, unsigned trial) {
-    call(fn,s,x,w,y); call(fn,s,x,w,y);
+static void measure(int fd, const struct variant *v, const struct shape *s,
+                    const float *x, const float *w, float *y,
+                    unsigned reps, unsigned trial) {
+    call(v,s,x,w,y); call(v,s,x,w,y);
     struct counter before=read_cycles(fd);
     event(fd,PERF_EVENT_IOC_RESET);
     uint64_t t0=now_ns();
     event(fd,PERF_EVENT_IOC_ENABLE);
-    for (unsigned i=0;i<reps;++i) call(fn,s,x,w,y);
+    for (unsigned i=0;i<reps;++i) call(v,s,x,w,y);
     event(fd,PERF_EVENT_IOC_DISABLE);
     uint64_t elapsed=now_ns()-t0;
     struct counter after=read_cycles(fd);
@@ -109,9 +120,9 @@ static void measure(int fd, tile_fn fn, int mr, const struct shape *s,
         die("counter sample rejected: event unscheduled/multiplexed");
     double cycles=(double)after.cycles/reps;
     double ns=(double)elapsed/reps;
-    double flops=2.0*mr*16*s->ci;
-    printf("%dx16,microkernel,%u,%zu,%d,16,%zu,%u,%.0f,%.3f,%.3f,%.6f,%.3f,%" PRIu64 ",%" PRIu64 "\n",
-           mr,trial,s->ci,mr,s->spatial,reps,flops,cycles,ns,
+    double flops=2.0*v->mr*16*s->ci;
+    printf("%dx16,%s,%s,%u,%zu,%d,16,%zu,%u,%.0f,%.3f,%.3f,%.6f,%.3f,%" PRIu64 ",%" PRIu64 "\n",
+           v->mr,v->method,v->scope,trial,s->ci,v->mr,s->spatial,reps,flops,cycles,ns,
            flops/cycles,100.0*flops/cycles/32.0,enabled,running);
     fflush(stdout);
 }
@@ -137,10 +148,11 @@ int main(int argc, char **argv) {
     if (CPU_COUNT(&allowed)!=1) die("pin to one logical CPU using taskset or run.sh");
     int fd=open_cycles();
     const size_t channels[]={32,48,64,96,128,192,256,384};
-    printf("# scope=microkernel; one full tile/call; zero/init+Cin reduction+stores+call/harness overhead; no outer Conv loops or tails\n");
-    printf("# layout=compact tile; x[Cin][16], w[Mr][Cin], y[Mr][16]; spatial_stride=16; no packing timed\n");
-    printf("# timer=PERF_USER_CPU_CYCLES; warm repeated same tile, not an all-L1 guarantee; cpu=%d\n",sched_getcpu());
-    puts("variant,scope,trial,cin,mr,nr,spatial_stride,repetitions,useful_flops,core_cycles_per_call,ns_per_call,flops_per_core_cycle,percent_of_32,enabled_ns,running_ns");
+    printf("# scope=microkernel_packing_excluded; baseline=original weights; prepacked=packed weights prepared ONCE before checks/calibration/warmup/timing\n");
+    printf("# both include zero/init+loads+broadcasts+FMA+stores+call/harness overhead; no outer Conv loops or tails\n");
+    printf("# compact input/output spatial_stride=16; packing and allocation EXCLUDED; timed repetitions only call the tile\n");
+    printf("# timer=PERF_USER_CPU_CYCLES; warm repeated buffers, not an all-L1 guarantee; cpu=%d\n",sched_getcpu());
+    puts("variant,method,scope,trial,cin,mr,nr,spatial_stride,repetitions,useful_flops,core_cycles_per_call,ns_per_call,flops_per_core_cycle,percent_of_32,enabled_ns,running_ns");
     for (size_t c=0;c<sizeof(channels)/sizeof(channels[0]);++c) {
         struct shape s={channels[c],16};
         size_t nx=product(s.ci,s.spatial);
@@ -149,22 +161,28 @@ int main(int argc, char **argv) {
         float *x=allocate(nx), *weights=allocate(nw), *y=allocate(ny);
         for (size_t i=0;i<nx;++i) x[i]=value();
         for (size_t i=0;i<nw;++i) weights[i]=value()/sqrtf((float)s.ci);
-        check_tile(conv1x1_tile_5x16,5,&s,x,weights,y);
-        check_tile(conv1x1_tile_6x16,6,&s,x,weights,y);
-        printf("# tile checks PASS: Cin=%zu, both variants, two output initializations\n",s.ci);
-        unsigned a=calibrate(conv1x1_tile_5x16,&s,x,weights,y);
-        unsigned b=calibrate(conv1x1_tile_6x16,&s,x,weights,y);
-        unsigned reps=a>b?a:b;
+        float *packed5=allocate(product(s.ci,5));
+        float *packed6=allocate(nw);
+        /* Pack once per Cin, before ANY calibration, warmup or measured sample.
+         * Separate buffers are essential: Mr=5 and Mr=6 layouts differ. */
+        conv1x1_pack_weights_5(weights,packed5,s.ci);
+        conv1x1_pack_weights_6(weights,packed6,s.ci);
+        const float *case_weights[]={weights,packed5,weights,packed6};
+        unsigned reps=1;
+        for (size_t v=0;v<4;++v) {
+            check_tile(&variants[v],&s,x,weights,case_weights[v],y);
+            unsigned required=calibrate(&variants[v],&s,x,case_weights[v],y);
+            if (required>reps) reps=required;
+        }
+        printf("# tile checks PASS: Cin=%zu, four cases, two output initializations\n",s.ci);
         for (unsigned trial=0;trial<trials;++trial) {
-            if (!(trial%2)) {
-                measure(fd,conv1x1_tile_5x16,5,&s,x,weights,y,reps,trial);
-                measure(fd,conv1x1_tile_6x16,6,&s,x,weights,y,reps,trial);
-            } else {
-                measure(fd,conv1x1_tile_6x16,6,&s,x,weights,y,reps,trial);
-                measure(fd,conv1x1_tile_5x16,5,&s,x,weights,y,reps,trial);
+            /* Rotate all four cases through each sample position. */
+            for (unsigned i=0;i<4;++i) {
+                unsigned v=(trial+i)%4;
+                measure(fd,&variants[v],&s,x,case_weights[v],y,reps,trial);
             }
         }
-        free(x); free(weights); free(y);
+        free(x); free(weights); free(y); free(packed5); free(packed6);
     }
     close(fd);
     return 0;

@@ -29,8 +29,10 @@ mkdir -p "$result_dir"
 make -C "$here" -B CC="${CC:-gcc}" all assembly | tee "$result_dir/build.txt"
 cp "$root/build/conv1x1_avx2/kernels.s" "$result_dir/kernels.s"
 objdump -d -Mintel "$root/build/conv1x1_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
+objdump -d -Mintel "$root/build/conv1x1_avx2/bench" > "$result_dir/bench.disassembly.txt"
 echo "Results directory: $result_dir"
 if [[ "$mode" == bench ]]; then
+    taskset -c "$cpu" "$root/build/conv1x1_avx2/check" --tiles | tee "$result_dir/checks.txt"
     taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" | tee "$result_dir/raw.csv"
     python3 "$here/summarize.py" "$result_dir/raw.csv" | tee "$result_dir/summary.csv"
 else

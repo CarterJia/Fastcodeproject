@@ -1,7 +1,8 @@
 # Conv1x1 AVX2: explicit 5x16 and 6x16 candidates
 
 Standalone pure FP32 Conv1x1 experiment for ECE006 (Broadwell, AVX2/FMA).
-No bias, SiLU, packing, or integration into the existing Conv/C2f implementation.
+No bias, SiLU, or integration into the existing Conv/C2f implementation.
+The benchmark compares original and prepacked weights, excluding packing time.
 `artifacts/conv1by1.md` remains a local, Git-ignored design record.
 
 ## First step: target correctness and assembly
@@ -111,37 +112,60 @@ bash csrc/tests/conv1x1_avx2/run.sh bench
 CPU=0 TRIALS=11 bash csrc/tests/conv1x1_avx2/run.sh bench
 ```
 
-`bench` directly calls `conv1x1_tile_5x16` and `conv1x1_tile_6x16`.
-Each call computes exactly one full tile: Mr=5 or 6, Nr=16, K=Cin.
-Cin sweeps 32, 48, 64, 96, 128, 192, 256 and 384. Input is a compact
-`[Cin][16]` array (channel stride 16 floats), weights `[Mr][Cin]`, output
-`[Mr][16]`. Buffers are populated outside timing; no packing operation is timed.
-This measures a compact tile, not the original full NCHW layer's channel stride.
-Repeated buffers are warm, but larger Cin working sets need not fit entirely in L1.
+The benchmark compares four complete-tile cases, Mr=5/6 and Nr=16:
 
-Measured work includes accumulator initialization, input loads, memory weight
-broadcasts, all Cin FMA steps, final stores and function-call/harness overhead.
-It excludes Conv outer loops and scalar tails. Useful FLOPs/call are exactly
-`2*Mr*16*Cin`: 160*Cin for 5x16 and 192*Cin for 6x16.
-The comparison denominator is 32 FP32 FLOPs/core-cycle, the hardware FMA peak.
-Loads, broadcasts and control instructions consume measured cycles, not FLOPs.
+| Method | Weight layout | Timed operation |
+|---|---|---|
+| baseline | Original [Mr][Cin] | Original microkernel |
+| prepacked | Packed [Cin][Mr] | Packed-weight microkernel |
 
-`bench` checks only the exact compact tile buffers against double accumulation,
-twice with different initial output values, outside timing. The broader correctness suite remains available via `run.sh check`.
-Both variants share
-input/weights and repetitions for each Cin. Repetitions are calibrated to at least
-10 ms or capped at 1,048,576. Seven trials alternate variant order by default,
-with warmup before every sample.
+**Packing is excluded from all reported microkernel times.** For every Cin, the
+runner's benchmark allocates two separate buffers and calls
+`conv1x1_pack_weights_5/6` once, before correctness checks, calibration, warmup and
+measurement. All later repetitions reuse the corresponding immutable packed
+buffer. The timed call path contains no pack operation and no allocation.
+This follows the HW3 microkernel timing convention. It measures kernel efficiency,
+not the complete Conv operation's packing-inclusive performance.
 
-Timing uses a pinned per-thread Linux CPU_CYCLES event, excluding kernel/hypervisor
-execution. Samples with unavailable/multiplexed counters are rejected. No TSC or
-frequency scaling is used. Allocation, reference checks, calibration and warmup
-are outside timing. A little counter/timer/harness overhead remains; wall time
-also includes enable/disable syscalls.
+The exact transformation is `packed[ic*Mr+oc] = original[oc*Cin+ic]`.
+`conv1x1_tile_5x16_packed/6x16_packed` broadcast weights from fixed offsets and
+advance the packed pointer by Mr floats per Cin step. Input loads, FMA order,
+accumulators and final stores match the baseline. The packers are scalar copies;
+their speed does not contribute to these microkernel timing results. No K
+unrolling, input packing or change to the original full-Conv API is introduced.
 
-`raw.csv` and `summary.csv` explicitly label the scope `microkernel` (raw) and group
-by Cin and variant. Metrics are cycles/call, ns/call, FLOPs/core-cycle and percent
-of 32. Historical results labelled `full_conv` measured the full layer and must
-not be interpreted as isolated microkernel throughput. The summary script rejects
-that old scope. No local target compilation or execution was performed for this
-benchmark correction; validate on ECE006.
+Cin sweeps 32, 48, 64, 96, 128, 192, 256 and 384. Input is compact `[Cin][16]`,
+output `[Mr][16]`, both with channel stride 16 floats. Both methods compute the
+same outputs from identical original input/weight values. Useful FLOPs/call are
+`2*Mr*16*Cin` (160*Cin or 192*Cin). Included work is initialization, input and
+weight loads/broadcasts, FMA reduction, final stores and function-call/harness
+overhead. Conv outer loops and tails are excluded. The reference peak remains
+32 FP32 FLOPs/core-cycle. Warm repeated buffers are not an all-L1 guarantee.
+
+Before timing, `check --tiles` exercises 144 tile configurations: Mr=5/6, twelve
+Cin values, strides 16/17/33, and aligned/4-byte-offset buffers. It verifies exact
+packing indices, baseline/packed outputs against double reference, guards, stride
+gaps, input/weight immutability, fresh packing after changed weights, and output
+overwrite. The benchmark also checks all four exact buffers before timing.
+`run.sh check` runs both these tests and the original full-Conv correctness suite.
+No target correctness pass is claimed until execution on ECE006.
+
+All four cases use a common repetition count per Cin (calibrated to 10 ms or
+capped at 1,048,576 calls). Seven trials rotate measurement order, with warmup
+before every sample. Timing uses a pinned per-thread Linux CPU_CYCLES event,
+excluding kernel/hypervisor execution. Unavailable/multiplexed samples fail. No
+TSC conversion or fixed frequency scaling is used. Wall time includes timer and
+enable/disable syscall overhead; small user-space harness overhead also remains.
+
+Raw rows explicitly label `scope=microkernel_packing_excluded` and method
+`baseline` or `prepacked`. The summary reports median kernel cycles, ns,
+FLOPs/core-cycle, percent of 32 and `speedup_vs_baseline` (baseline median cycles
+/ this method's median cycles). Greater than 1 means faster. Previous CSVs with
+packing-inclusive or full-Conv scopes are rejected, so they cannot be silently
+mixed with this experiment. Compare baseline/prepacked from the same run.
+
+Results include `checks.txt`, `raw.csv`, `summary.csv`, environment/build logs,
+`kernels.s`, `kernels.disassembly.txt`, and `bench.disassembly.txt`. Inspect both
+tile bodies and the harness to confirm no packing in the timed loop, no unexpected
+spills and the intended 256-bit memory operations. No local compilation/tests
+were run for this change; validate on ECE006.

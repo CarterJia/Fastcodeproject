@@ -103,12 +103,83 @@ static void invalid_cases(void) {
     }
 }
 
+/* Independent checks for the new memory layout and its full-tile consumers. */
+static void packed_tile_checks(void) {
+    typedef void (*tile_fn)(const float *, const float *, float *, size_t, size_t);
+    typedef void (*pack_fn)(const float *, float *, size_t);
+    const tile_fn baseline[] = {conv1x1_tile_5x16, conv1x1_tile_6x16};
+    const tile_fn packed[] = {conv1x1_tile_5x16_packed, conv1x1_tile_6x16_packed};
+    const pack_fn pack[] = {conv1x1_pack_weights_5, conv1x1_pack_weights_6};
+    const size_t channels[] = {1,3,7,16,32,48,64,96,128,192,256,384};
+    const size_t strides[] = {16,17,33};
+    unsigned count = 0;
+    for (unsigned v = 0; v < 2; ++v)
+        for (size_t k = 0; k < sizeof(channels)/sizeof(channels[0]); ++k)
+            for (size_t t = 0; t < sizeof(strides)/sizeof(strides[0]); ++t)
+                for (size_t off = 0; off < 2; ++off) {
+                    size_t mr = v+5, ci = channels[k], stride = strides[t];
+                    struct buffer x = buffer(ci*stride,off), w = buffer(mr*ci,off);
+                    struct buffer pw = buffer(mr*ci,off), y = buffer(mr*stride,off);
+                    struct buffer yb = buffer(mr*stride,off);
+                    for (size_t i = 0; i < x.n; ++i) x.data[i] = random_value();
+                    uint64_t hx = hash(&x);
+                    for (unsigned repeat = 0; repeat < 2; ++repeat) {
+                        /* Changed weights require genuinely fresh packing each time. */
+                        for (size_t i = 0; i < w.n; ++i)
+                            w.data[i] = random_value()/sqrtf((float)ci);
+                        uint64_t hw = hash(&w);
+                        for (size_t i = 0; i < pw.n; ++i) pw.data[i] = NAN;
+                        pack[v](w.data,pw.data,ci);
+                        for (size_t ic = 0; ic < ci; ++ic)
+                            for (size_t oc = 0; oc < mr; ++oc)
+                                if (pw.data[ic*mr+oc] != w.data[oc*ci+ic])
+                                    fail("packed weight index mismatch");
+                        uint64_t hp = hash(&pw);
+                        for (size_t i = 0; i < y.n; ++i) {
+                            y.data[i] = sentinel;
+                            yb.data[i] = sentinel;
+                        }
+                        for (size_t oc = 0; oc < mr; ++oc)
+                            for (size_t p = 0; p < 16; ++p) {
+                                y.data[oc*stride+p] = repeat ? -777.0f : NAN;
+                                yb.data[oc*stride+p] = repeat ? -777.0f : NAN;
+                            }
+                        baseline[v](x.data,w.data,yb.data,ci,stride);
+                        packed[v](x.data,pw.data,y.data,ci,stride);
+                        for (size_t oc = 0; oc < mr; ++oc) {
+                            for (size_t p = 0; p < 16; ++p) {
+                                double ref = 0;
+                                for (size_t ic = 0; ic < ci; ++ic)
+                                    ref += (double)x.data[ic*stride+p]*w.data[oc*ci+ic];
+                                float got = y.data[oc*stride+p], base = yb.data[oc*stride+p];
+                                if (!isfinite(got) || !isfinite(base) ||
+                                    fabs((double)got-ref)>1e-4+1e-4*fabs(ref) ||
+                                    fabs((double)base-ref)>1e-4+1e-4*fabs(ref))
+                                    fail("packed/baseline tile numerical mismatch");
+                            }
+                            for (size_t p = 16; p < stride; ++p)
+                                if (y.data[oc*stride+p] != sentinel || yb.data[oc*stride+p] != sentinel)
+                                    fail("tile changed output outside 16 positions");
+                        }
+                        guards(x); guards(w); guards(pw); guards(y); guards(yb);
+                        if (hash(&x)!=hx || hash(&w)!=hw || hash(&pw)!=hp)
+                            fail("tile changed input or weights");
+                    }
+                    free(x.allocation); free(w.allocation); free(pw.allocation);
+                    free(y.allocation); free(yb.allocation);
+                    ++count;
+                }
+    printf("PASS: %u tile cases; baseline/packed, exact packing map, double reference, changed weights, overwrite, guards, stride gaps and input immutability\n",count);
+}
+
 int main(int argc, char **argv) {
-    if (argc > 2) { fprintf(stderr, "Usage: %s [workloads.tsv]\n", argv[0]); return 2; }
+    if (argc > 2) { fprintf(stderr, "Usage: %s [workloads.tsv|--tiles]\n", argv[0]); return 2; }
     __builtin_cpu_init();
     if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma")) {
         fprintf(stderr, "SKIP: requires AVX2/FMA\n"); return 77;
     }
+    packed_tile_checks();
+    if (argc == 2 && !strcmp(argv[1],"--tiles")) return 0;
     invalid_cases();
     const int channels[] = {1,4,5,6,7,10,11,12,13,15,18};
     const int spaces[] = {1,7,8,15,16,17,31,32,33};

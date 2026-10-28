@@ -21,4 +21,14 @@ void conv1x1_tile_5x16(const float *x, const float *w, float *y,
                      size_t cin, size_t spatial);
 void conv1x1_tile_6x16(const float *x, const float *w, float *y,
                      size_t cin, size_t spatial);
+/* Packed helpers share the full-tile preconditions above. Each pack helper
+ * reads exactly Mr*cin floats in [Mr][cin] order and writes Mr*cin floats in
+ * [cin][Mr] order. Source and scratch must not overlap; caller allocates scratch.
+ * Packed tiles read this scratch layout. Helpers do not allocate or validate. */
+void conv1x1_pack_weights_5(const float *weights, float *packed, size_t cin);
+void conv1x1_pack_weights_6(const float *weights, float *packed, size_t cin);
+void conv1x1_tile_5x16_packed(const float *x, const float *packed, float *y,
+                            size_t cin, size_t spatial);
+void conv1x1_tile_6x16_packed(const float *x, const float *packed, float *y,
+                            size_t cin, size_t spatial);
 #endif
