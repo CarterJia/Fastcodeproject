@@ -31,6 +31,16 @@ FMA/load/broadcast instructions, register allocation, loop form and spills.
 Counts from the source are a design intention, not an assertion about GCC output.
 The runner does not automatically claim that the tiles are spill-free.
 
+Default compilation explicitly targets Broadwell with `-march=broadwell
+-mtune=broadwell`. It also uses `-mno-avx256-split-unaligned-load` and
+`-mno-avx256-split-unaligned-store` to keep the intended 32-byte memory operations.
+The initial target build without these settings split each 256-bit input into
+two 128-bit loads plus `vinsertf128`, and split each output store into two pieces.
+That was correct but did not match our resource model. Recheck the new assembly;
+do not infer its instruction stream just from the intrinsic spelling. These flags
+do not require aligned input pointers and do not change the kernel's contract.
+See [GCC x86 options](https://gcc.gnu.org/onlinedocs/gcc-7.3.0/gcc/x86-Options.html).
+
 ### Correctness coverage
 
 - Independent scalar mathematical reference, using double accumulation and

@@ -1,18 +1,18 @@
 ROOT := ../../..
 BUILD := $(ROOT)/build/conv1x1_avx2
 CC = gcc
-CFLAGS ?= -O3 -std=c11 -Wall -Wextra -Werror -mavx2 -mfma -ffp-contract=off -fno-tree-vectorize -fno-tree-slp-vectorize -fno-lto
+CFLAGS ?= -O3 -std=c11 -Wall -Wextra -Werror -march=broadwell -mtune=broadwell -mavx2 -mfma -mno-avx256-split-unaligned-load -mno-avx256-split-unaligned-store -ffp-contract=off -fno-tree-vectorize -fno-tree-slp-vectorize -fno-lto
 LDLIBS := -lm
 
 .PHONY: all assembly check sanitize
 all: $(BUILD)/check $(BUILD)/bench
 $(BUILD):
 	mkdir -p $@
-$(BUILD)/kernels.o: kernels.c kernels.h | $(BUILD)
+$(BUILD)/kernels.o: kernels.c kernels.h Makefile | $(BUILD)
 	$(CC) $(CFLAGS) -c kernels.c -o $@
-$(BUILD)/check: test.c kernels.h $(BUILD)/kernels.o
+$(BUILD)/check: test.c kernels.h Makefile $(BUILD)/kernels.o
 	$(CC) $(CFLAGS) test.c $(BUILD)/kernels.o $(LDLIBS) -o $@
-$(BUILD)/bench: bench.c kernels.h $(BUILD)/kernels.o
+$(BUILD)/bench: bench.c kernels.h Makefile $(BUILD)/kernels.o
 	$(CC) $(CFLAGS) bench.c $(BUILD)/kernels.o $(LDLIBS) -o $@
 assembly: | $(BUILD)
 	$(CC) $(CFLAGS) -S -masm=intel kernels.c -o $(BUILD)/kernels.s
