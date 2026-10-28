@@ -27,12 +27,13 @@ mkdir -p "$result_dir"
     cat /proc/sys/kernel/perf_event_paranoid
 } > "$result_dir/environment.txt" 2>&1
 make -C "$here" -B CC="${CC:-gcc}" all assembly | tee "$result_dir/build.txt"
-python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv"
 cp "$root/build/conv1x1_avx2/kernels.s" "$result_dir/kernels.s"
 objdump -d -Mintel "$root/build/conv1x1_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
 echo "Results directory: $result_dir"
-taskset -c "$cpu" "$root/build/conv1x1_avx2/check" "$result_dir/workloads.tsv" | tee "$result_dir/checks.txt"
 if [[ "$mode" == bench ]]; then
-    taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "$result_dir/workloads.tsv" "${TRIALS:-7}" | tee "$result_dir/raw.csv"
+    taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "${TRIALS:-7}" | tee "$result_dir/raw.csv"
     python3 "$here/summarize.py" "$result_dir/raw.csv" | tee "$result_dir/summary.csv"
+else
+    python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv"
+    taskset -c "$cpu" "$root/build/conv1x1_avx2/check" "$result_dir/workloads.tsv" | tee "$result_dir/checks.txt"
 fi
