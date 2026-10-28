@@ -1,4 +1,5 @@
 ROOT := ../../..
+.DEFAULT_GOAL := all
 BUILD := $(ROOT)/build/exp_silu_avx2
 CC = gcc
 MODEL_CC = cc
@@ -22,11 +23,13 @@ model-sanitize: | $(BUILD)
 	$(BUILD)/check-model-sanitize
 
 .PHONY: all check sanitize assembly cross-assembly
-all: $(BUILD)/check
+all: $(BUILD)/check $(BUILD)/bench
 $(BUILD)/%.o: %.c kernels.h math_core.h tiles.h Makefile | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 $(BUILD)/check: test.c $(NATIVE_OBJECTS) Makefile
 	$(CC) $(CFLAGS) test.c $(NATIVE_OBJECTS) $(LDLIBS) -o $@
+$(BUILD)/bench: bench.c $(NATIVE_OBJECTS) Makefile
+	$(CC) $(CFLAGS) bench.c $(NATIVE_OBJECTS) $(LDLIBS) -o $@
 check: $(BUILD)/check
 	$(BUILD)/check
 sanitize: | $(BUILD)
@@ -38,4 +41,4 @@ assembly: | $(BUILD)
 cross-assembly: | $(BUILD)
 	$(CLANG) $(CROSS_FLAGS) -S -masm=intel tiles.c -o $(BUILD)/tiles-cross.s
 	$(CLANG) $(CROSS_FLAGS) -S -masm=intel kernels.c -o $(BUILD)/kernels-cross.s
-	$(CLANG) $(CROSS_FLAGS) -fsyntax-only test.c scalar.c
+	$(CLANG) $(CROSS_FLAGS) -fsyntax-only test.c scalar.c bench.c
