@@ -6,9 +6,38 @@ import statistics
 import sys
 
 
+def summarize_both(groups, medians):
+    """One row per model shape, two tile columns; no absent-baseline speedup."""
+    shapes = {}
+    for key, rows in groups.items():
+        if key[-1] != 'both_packed':
+            raise ValueError('Both-only summary received another method')
+        shapes.setdefault(key[:-2], {})[key[-2]] = rows
+    print('layers,cin,model_cout,h,w,5x16_core_cycles,5x16_flops_per_cycle,5x16_percent32,6x16_core_cycles,6x16_flops_per_cycle,6x16_percent32')
+    for context, tiles in sorted(shapes.items(), key=lambda item: (-item[0][2], -item[0][3], item[0][5], item[0][4])):
+        if set(tiles) != {'5x16', '6x16'}:
+            raise ValueError('Missing both-packed tile')
+        if {r['trial'] for r in tiles['5x16']} != {r['trial'] for r in tiles['6x16']}:
+            raise ValueError('Unpaired both-packed trials')
+        if tiles['5x16'][0]['repetitions'] != tiles['6x16'][0]['repetitions']:
+            raise ValueError('Unmatched both-packed repetitions')
+        layer, layout, h, w, co, ci = context
+        if layout != 'nchw':
+            raise ValueError('Both-only shape suite requires real NCHW output stride')
+        metrics = []
+        for variant in ('5x16', '6x16'):
+            cycles = medians[context+(variant, 'both_packed')]
+            fpc = float(tiles[variant][0]['useful_flops'])/cycles
+            metrics.extend((cycles, fpc, 100*fpc/32))
+        print('{},{},{},{},{},{:.3f},{:.3f},{:.2f},{:.3f},{:.3f},{:.2f}'.format(
+            layer, ci, co, h, w, *metrics))
+    print('# Both input and weights prepacked; packing excluded; one warm 16-position microkernel tile/call, not full-layer throughput.')
+
+
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit('Usage: summarize.py raw.csv')
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != 'both'):
+        raise SystemExit('Usage: summarize.py raw.csv [both]')
+    both_only = len(sys.argv) == 3
     lines = Path(sys.argv[1]).read_text().splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith('layer,layout,h,w,model_cout,variant,method,scope,')), None)
     if start is None:
@@ -50,6 +79,9 @@ def main():
         raise ValueError('No rows')
     medians = {key: statistics.median(float(r['core_cycles_per_call']) for r in rows)
                for key, rows in groups.items()}
+    if both_only:
+        summarize_both(groups, medians)
+        return
     for key, rows in groups.items():
         for method in methods:
             other = key[:-1] + (method,)

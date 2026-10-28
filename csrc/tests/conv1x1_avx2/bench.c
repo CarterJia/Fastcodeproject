@@ -141,7 +141,7 @@ static void measure(int fd, const struct variant *v, const struct shape *s,
 
 /* Compute only the first 16 positions, retaining the real NCHW channel stride
  * when requested. Full input/output buffers are allocated outside timing. */
-static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw) {
+static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int both_only) {
     size_t physical=product(s.h,s.width);
     if (physical<16) die("spatial extent must contain a full tile");
     s.layout=use_nchw ? "nchw" : "compact";
@@ -161,17 +161,21 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw) {
                 die("input packing index mismatch");
     const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6};
     const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input};
+    const unsigned both_indices[]={5,7};
+    unsigned cases=both_only ? 2 : 8;
     unsigned reps=1;
-    for (size_t v=0;v<8;++v) {
+    for (unsigned i=0;i<cases;++i) {
+        unsigned v=both_only ? both_indices[i] : i;
         check_tile(&variants[v],&s,x,case_inputs[v],weights,case_weights[v],y);
         unsigned required=calibrate(&variants[v],&s,case_inputs[v],case_weights[v],y);
         if (required>reps) reps=required;
     }
-    printf("# tile checks PASS: layer=%s Cin=%zu H=%zu W=%zu stride=%zu; eight cases; input/weight packing maps, overwrite and output stride gaps\n",
-           s.name,s.ci,s.h,s.width,s.spatial);
+    printf("# tile checks PASS: layer=%s Cin=%zu H=%zu W=%zu stride=%zu cases=%u; input/weight packing maps, overwrite and output stride gaps\n",
+           s.name,s.ci,s.h,s.width,s.spatial,cases);
     for (unsigned trial=0;trial<trials;++trial) {
-        for (unsigned i=0;i<8;++i) {
-            unsigned v=(trial+i)%8;
+        for (unsigned i=0;i<cases;++i) {
+            unsigned entry=(trial+i)%cases;
+            unsigned v=both_only ? both_indices[entry] : entry;
             measure(fd,&variants[v],&s,case_inputs[v],case_weights[v],y,reps,trial);
         }
     }
@@ -179,7 +183,10 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw) {
 }
 
 int main(int argc, char **argv) {
-    if (argc>3) { fprintf(stderr,"Usage: %s [trials=7] [workloads.tsv]\n",argv[0]); return 2; }
+    if (argc>4 || (argc==4 && strcmp(argv[3],"both"))) {
+        fprintf(stderr,"Usage: %s [trials=7] [workloads.tsv [both]]\n",argv[0]); return 2;
+    }
+    int both_only=argc==4;
     unsigned trials=7;
     if (argc>=2) {
         char *end;
@@ -204,7 +211,7 @@ int main(int argc, char **argv) {
     printf("# source/output stride=16 or H*W; packed input stride=16; IDENTICAL input values; all packing/allocation EXCLUDED\n");
     printf("# timer=PERF_USER_CPU_CYCLES; warm repeated buffers, not an all-L1 guarantee; cpu=%d\n",sched_getcpu());
     puts("layer,layout,h,w,model_cout,variant,method,scope,trial,cin,mr,nr,spatial_stride,input_stride,output_stride,repetitions,useful_flops,core_cycles_per_call,ns_per_call,flops_per_core_cycle,percent_of_32,enabled_ns,running_ns");
-    if (argc==3) {
+    if (argc>=3) {
         FILE *file=fopen(argv[2],"r");
         if (!file) { perror(argv[2]); return 1; }
         struct shape s={0};
@@ -214,7 +221,7 @@ int main(int argc, char **argv) {
             if (n!=1 || ci<1 || co<6 || h<1 || width<1)
                 die("unsupported model workload");
             s.ci=(size_t)ci; s.h=(size_t)h; s.width=(size_t)width; s.model_cout=(size_t)co;
-            run_shape(fd,s,trials,1);
+            run_shape(fd,s,trials,1,both_only);
             ++count;
         }
         if (rc!=EOF || ferror(file) || !count) die("malformed or empty model workloads");
@@ -222,7 +229,7 @@ int main(int argc, char **argv) {
     } else {
         for (size_t c=0;c<sizeof(channels)/sizeof(channels[0]);++c) {
             struct shape s={channels[c],16,"synthetic",1,16,0,"compact"};
-            run_shape(fd,s,trials,0);
+            run_shape(fd,s,trials,0,0);
         }
     }
     close(fd);

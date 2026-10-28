@@ -205,3 +205,31 @@ whether whole-layer input packing is profitable after conversion cost.
 Results retain checks/raw/summary/environment/build logs plus kernel and harness
 disassembly. Inspect input stride 16 versus original stride H*W, output stores
 unchanged, and spills before interpreting performance.
+
+## Both-packed shape suite with compact terminal output
+
+```bash
+bash csrc/tests/conv1x1_avx2/run.sh bench-both
+```
+
+This mode benchmarks ONLY the two both-packed tile functions (5x16 and 6x16).
+It extracts all stride-1 dense Conv1x1 shapes from the workload CSV, including
+C2f, SPPF and detection-head calls, then groups identical full model dimensions.
+The current file has 24 call identities and 19 distinct shapes, covering the
+slide's shapes, including Cin80 and Cin512. Repeated layer names are joined with
+`+` in the result label. Rows are ordered by descending H/W then Cin/Cout.
+No handwritten shape list or model download is used.
+
+Packing stays before calibration/warmup/timing. Input channel stride is16 and
+output channel stride remains real H*W. Each sample is still ONE warm complete
+16-position microkernel tile, not the entire model layer. Model Cout is metadata;
+useful FLOPs remain 2*Mr*16*Cin. Only the selected two functions are calibrated
+and timed, with equal repetitions and alternating order. Boundary checks and
+exact-buffer double reference checks run before timing.
+
+All trials are saved to `raw.csv`; terminal output shows checks and one compact
+`summary.csv` row per shape, with cycles, FLOPs/core-cycle and percent32 for
+both tile sizes side by side. No baseline speedup is reported because that
+baseline is not timed in this mode. Benchmark errors are printed before exit;
+stderr is also saved. Existing `bench`, `bench-real` and `check` modes remain.
+This addition was source-reviewed only locally; run it on ECE006.
