@@ -1,6 +1,7 @@
 #ifndef CONV1X1_LAYER_EXPERIMENT_H
 #define CONV1X1_LAYER_EXPERIMENT_H
 #include <stddef.h>
+#include <stdint.h>
 /* Experimental batch=1 FP32 NCHW Conv1x1, no bias/activation.
  * mr is 4/5/6/10 (Nr=24/16/16/8); kc=0 means full Cin. Positive dimensions, finite inputs,
  * nonoverlapping adequately sized buffers required. No allocations inside.
@@ -19,4 +20,12 @@ int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scrat
  * channel tails use a 1x16 AVX2 reduction, spatial tails a bounded temp tile. */
 int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
                               size_t cin, size_t cout, size_t spatial, int mr);
+/* Separate diagnostic full-Cin traversal, timers in thread CPU nanoseconds.
+ * stats[6]: weight/input/compute/total/empty timer-pair ns, spatial tile count.
+ * Same buffer sizes as packed KC=0; raw intervals include timer overhead.
+ * Diagnostic Mr5/6 use the existing both-packed tile entry points, whereas the
+ * ordinary layer uses chunk5/6. This is not an additive exact decomposition. */
+int conv1x1_layer_profile(const float *x, const float *w, float *pw, float *y,
+                         float *scratch, size_t cin, size_t cout, size_t spatial,
+                         int mr, uint64_t *stats);
 #endif

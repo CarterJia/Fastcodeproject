@@ -15,6 +15,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.benchmark import Timer
 from cycle_counter import CoreCycles
+from layer_diagnostics import sample_spread
 
 PTR = ctypes.POINTER(ctypes.c_float)
 SIZE = ctypes.c_size_t
@@ -49,6 +50,18 @@ class PackedLayer:
         return status or self.forward()
 
 
+    def profile(self):
+        stats = (ctypes.c_uint64 * 6)()
+        status = self.lib.conv1x1_layer_profile(
+            pointer(self.x), pointer(self.w), pointer(self.pw), pointer(self.y),
+            pointer(self.scratch), self.ci, self.co, self.spatial, self.mr, stats)
+        if status:
+            raise RuntimeError('Profile traversal or thread CPU clock failed')
+        names = ('weight_cpu_ns', 'input_cpu_ns', 'compute_cpu_ns', 'total_cpu_ns',
+                 'empty_timer_pair_cpu_ns', 'spatial_tiles')
+        return dict(zip(names, stats))
+
+
 class InputPackedLayer:
     """Original [Cout][Cin] weights; no weight packing or weight scratch."""
     def __init__(self, lib, x, w, mr):
@@ -74,7 +87,7 @@ def guard_ok(allocation):
                 torch.all(allocation[-16:] == 12345.0))
 
 
-def check_edges(lib, all_tiles=False):
+def check_edges(lib, all_tiles=False, profile=False):
     # Independent double reduction checks KC boundaries, all channel/spatial tails,
     # overwrite semantics and guards. Nonzero initial outputs expose bad kb logic.
     for ci in (1, 127, 128, 129, 255, 256, 257, 384, 512):
@@ -107,6 +120,11 @@ def check_edges(lib, all_tiles=False):
                             raise RuntimeError('Forward edge case rejected')
                         if not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
                             raise RuntimeError('Double reference mismatch: ' + str((ci, co, spatial, mr, kc)))
+                        if profile and kc == 0:
+                            y.fill_(initial)
+                            runner.profile()
+                            if not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                                raise RuntimeError('Profile double reference mismatch')
                         width = runner.nr
                         start = ((spatial - 1) // width) * width
                         chunk = min(kc or ci, ci)
@@ -158,6 +176,34 @@ def check_input_edges(lib):
     print('# PASS: input-only double reference, channel/spatial tails, packing map, overwrite, guards and immutability', flush=True)
 
 
+def profile_shape(runners, reference, trials, label, raw, summary):
+    records = []
+    for trial in range(trials):
+        for runner in runners[trial % len(runners):] + runners[:trial % len(runners)]:
+            runner.y.fill_(float('nan'))
+            sample = runner.profile()
+            if not torch.allclose(runner.y.double(), reference, atol=1e-4, rtol=1e-4):
+                raise RuntimeError('Profile model-shape mismatch: ' + label)
+            sample.update(layers=label, mr=runner.mr, trial=trial)
+            # Empty intervals estimate clock cost only; never subtract it or
+            # assert that stage sums equal the uninstrumented operator timing.
+            sample['estimated_interval_overhead_cpu_ns'] = (
+                sample['empty_timer_pair_cpu_ns'] * (1 + 2*sample['spatial_tiles']))
+            records.append(sample)
+    raw.writerows(records)
+    for mr in (5, 6, 10, 4):
+        samples = [r for r in records if r['mr'] == mr]
+        row = dict(layers=label, mr=mr)
+        for name in ('weight_cpu_ns', 'input_cpu_ns', 'compute_cpu_ns', 'total_cpu_ns',
+                     'empty_timer_pair_cpu_ns', 'estimated_interval_overhead_cpu_ns'):
+            row[name] = statistics.median(r[name] for r in samples)
+        summary.writerow(row)
+        print('# PROFILE {} mr={} thread CPU ms: weight={:.4f} input={:.4f} compute={:.4f} instrumented_total={:.4f}; estimated interval clock cost={:.4f} ms'.format(
+            label, mr, row['weight_cpu_ns']/1e6, row['input_cpu_ns']/1e6,
+            row['compute_cpu_ns']/1e6, row['total_cpu_ns']/1e6,
+            row['estimated_interval_overhead_cpu_ns']/1e6), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('library', type=Path)
@@ -169,6 +215,7 @@ def main():
     parser.add_argument('--core-cycles', action='store_true', help='Require pinned Linux user CPU_CYCLES; report FLOPs/core-cycle')
     parser.add_argument('--input-only', action='store_true', help='Compare input-only against both-packed/PyTorch; fix KC=0 for every C case')
     parser.add_argument('--all-tiles', action='store_true', help='Compare 5x16/6x16/10x8/4x24, full Cin, weight AND input packing timed each call')
+    parser.add_argument('--profile', action='store_true', help='Separate thread-CPU stage diagnostics; requires --all-tiles')
     parser.add_argument('--trials', type=int, default=5)
     parser.add_argument('--min-run-time', type=float, default=0.1)
     args = parser.parse_args()
@@ -176,6 +223,8 @@ def main():
         parser.error('Require >=3 trials and positive min-run-time')
     if args.all_tiles and args.input_only:
         parser.error('--all-tiles compares both-packed operators; incompatible with --input-only')
+    if args.profile and not (args.all_tiles and args.core_cycles):
+        parser.error('--profile requires --all-tiles --core-cycles (KC=0)')
     args.results.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
@@ -187,6 +236,10 @@ def main():
     lib.conv1x1_layer_pack.restype = ctypes.c_int
     lib.conv1x1_layer_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int, SIZE]
     lib.conv1x1_layer_packed.restype = ctypes.c_int
+    if args.profile:
+        lib.conv1x1_layer_profile.argtypes = [PTR, PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE,
+                                              ctypes.c_int, ctypes.POINTER(ctypes.c_uint64)]
+        lib.conv1x1_layer_profile.restype = ctypes.c_int
     if args.input_only:
         lib.conv1x1_layer_input_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int]
         lib.conv1x1_layer_input_packed.restype = ctypes.c_int
@@ -203,6 +256,9 @@ def main():
                     useful_flops='2*N*Cin*Cout*H*W; FMA=2; excludes padded operations',
                     c_allocations='output/scratch/packed weights preallocated',
                     torch_allocations='returned output allocated per F.conv2d call',
+                    stage_profile=args.profile,
+                    profile_timer="CLOCK_THREAD_CPUTIME_ID, includes kernel, excludes descheduled time; raw intervals include clock overhead",
+                    profile_scope="separate full-Cin traversal; Mr5/6 use microkernel entrypoints rather than layer chunk5/6; stage sums are not an exact decomposition of ordinary timing",
                     all_tiles=args.all_tiles,
                     tiles={4: "4x24", 5: "5x16", 6: "6x16", 10: "10x8"},
                     weight_packing_each_call=args.all_tiles,
@@ -221,14 +277,33 @@ def main():
     fieldnames = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc',
                   'trial', 'seconds', 'iqr_seconds', 'number_per_run', 'gflops', 'speedup_vs_torch']
     cycle_fields = ['core_cycles_per_call', 'flops_per_core_cycle', 'cycle_speedup_vs_torch',
-                    'cycle_repetitions', 'enabled_ns', 'running_ns'] if args.core_cycles else []
+                    'cycle_repetitions', 'enabled_ns', 'running_ns',
+                    'batch_wall_seconds_per_call', 'batch_thread_cpu_seconds_per_call',
+                    'batch_thread_cpu_fraction'] if args.core_cycles else []
     fieldnames += cycle_fields
-    with (args.results / 'layer_raw.csv').open('w', newline='') as rawfile, \
+    profile_fields = ['layers', 'mr', 'trial', 'weight_cpu_ns', 'input_cpu_ns',
+                      'compute_cpu_ns', 'total_cpu_ns', 'empty_timer_pair_cpu_ns',
+                      'spatial_tiles', 'estimated_interval_overhead_cpu_ns']
+    profile_summary_fields = [f for f in profile_fields if f not in ('trial', 'spatial_tiles')]
+    stability_fields = ['layers', 'method', 'mr', 'kc', 'wall_min_ms', 'wall_max_ms',
+                        'wall_relative_range', 'cycles_min', 'cycles_max', 'cycles_relative_range',
+                        'batch_wall_ms', 'batch_thread_cpu_ms', 'batch_thread_cpu_fraction']
+    with (args.results / 'layer_stability.csv').open('w', newline='') as stabilityfile, \
+            ((args.results / 'layer_profile_raw.csv').open('w', newline='') if args.profile else nullcontext()) as profilefile, \
+            ((args.results / 'layer_profile_summary.csv').open('w', newline='') if args.profile else nullcontext()) as profilesummaryfile, \
+            (args.results / 'layer_raw.csv').open('w', newline='') as rawfile, \
             (args.results / 'layer_summary.csv').open('w', newline='') as summaryfile, \
             torch.inference_mode(), (CoreCycles(lib) if args.core_cycles else nullcontext()) as counter:
         if counter is not None:
             print('# Core cycles: pinned per-thread hardware event, user only; separate repeated-call batches, no assumed GHz', flush=True)
-        check_edges(lib, args.all_tiles)
+        check_edges(lib, args.all_tiles, args.profile)
+        stability = csv.DictWriter(stabilityfile, fieldnames=stability_fields)
+        stability.writeheader()
+        if args.profile:
+            profile_raw = csv.DictWriter(profilefile, fieldnames=profile_fields)
+            profile_summary = csv.DictWriter(profilesummaryfile, fieldnames=profile_summary_fields)
+            profile_raw.writeheader()
+            profile_summary.writeheader()
         if args.input_only:
             check_input_edges(lib)
         raw = csv.DictWriter(rawfile, fieldnames=fieldnames)
@@ -237,6 +312,8 @@ def main():
         header = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc', 'median_ms', 'gflops', 'speedup_vs_torch']
         if args.core_cycles:
             header += ['median_core_cycles', 'flops_per_core_cycle', 'cycle_speedup_vs_torch']
+        if args.profile:
+            header += ['wall_range_pct', 'cycles_range_pct', 'batch_cpu_pct']
         summary.writerow(header)
         print(','.join(header), flush=True)
         for line in args.workloads.read_text().splitlines():
@@ -311,8 +388,30 @@ def main():
                     cycles = statistics.median(cycle_times[key])
                     row += ['{:.3f}'.format(cycles), '{:.6f}'.format(flops/cycles),
                             '{:.4f}'.format(torch_cycles/cycles)]
+                spread = sample_spread(samples)
+                stable = dict(layers=label, method=key[0], mr=key[1], kc=key[2],
+                              wall_min_ms=spread['minimum']*1e3, wall_max_ms=spread['maximum']*1e3,
+                              wall_relative_range=spread['relative_range'])
+                if counter is not None:
+                    cycle_spread = sample_spread(cycle_times[key])
+                    paired = [r for r in records if (r['method'], r['mr'], r['kc']) == key]
+                    stable.update(cycles_min=cycle_spread['minimum'], cycles_max=cycle_spread['maximum'],
+                                  cycles_relative_range=cycle_spread['relative_range'],
+                                  batch_wall_ms=statistics.median(r['batch_wall_seconds_per_call'] for r in paired)*1e3,
+                                  batch_thread_cpu_ms=statistics.median(r['batch_thread_cpu_seconds_per_call'] for r in paired)*1e3,
+                                  batch_thread_cpu_fraction=statistics.median(r['batch_thread_cpu_fraction'] for r in paired))
+                if args.profile:
+                    row += ['{:.2f}'.format(100*stable['wall_relative_range']),
+                            '{:.2f}'.format(100*stable['cycles_relative_range']),
+                            '{:.2f}'.format(100*stable['batch_thread_cpu_fraction'])]
+                stability.writerow(stable)
                 summary.writerow(row)
                 print(','.join(map(str, row)), flush=True)
+            if args.profile:
+                profile_shape(runners, ref, args.trials, label, profile_raw, profile_summary)
+                profilefile.flush()
+                profilesummaryfile.flush()
+            stabilityfile.flush()
             rawfile.flush()
             summaryfile.flush()
     print('# Complete Conv1x1 operator timings include all tiles/tails and per-call input packing; KC=0 is unblocked.', flush=True)

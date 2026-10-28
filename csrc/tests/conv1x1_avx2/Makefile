@@ -24,5 +24,5 @@ sanitize: | $(BUILD)
 
 .PHONY: layer-library
 layer-library: $(BUILD)/libconv1x1_layer.so
-$(BUILD)/libconv1x1_layer.so: layer.c layer.h kernels.c kernels.h cycle_counter.c Makefile | $(BUILD)
-	$(CC) $(CFLAGS) -fPIC -shared layer.c kernels.c cycle_counter.c $(LDLIBS) -o $@
+$(BUILD)/libconv1x1_layer.so: layer.c layer_profile.c layer.h kernels.c kernels.h cycle_counter.c Makefile | $(BUILD)
+	$(CC) $(CFLAGS) -fPIC -shared layer.c layer_profile.c kernels.c cycle_counter.c $(LDLIBS) -o $@

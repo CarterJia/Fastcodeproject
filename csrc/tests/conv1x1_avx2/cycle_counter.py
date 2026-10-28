@@ -2,6 +2,8 @@
 import ctypes
 import math
 import os
+import time
+from layer_diagnostics import batch_timing
 from typing import NamedTuple
 
 
@@ -49,6 +51,8 @@ class CoreCycles:
         repetitions = max(1, min(1048576, math.ceil(0.01 / seconds)))
         before = (ctypes.c_uint64 * 3)()
         after = (ctypes.c_uint64 * 3)()
+        wall_start = time.perf_counter_ns()
+        cpu_start = time.thread_time_ns()
         if self.lib.conv1x1_cycles_begin(self.fd, before):
             raise OSError(ctypes.get_errno(), 'CPU_CYCLES begin failed')
         try:
@@ -57,4 +61,8 @@ class CoreCycles:
         finally:
             if self.lib.conv1x1_cycles_end(self.fd, after):
                 raise OSError(ctypes.get_errno(), 'CPU_CYCLES end/read failed')
-        return checked_sample(CounterValue(*before), CounterValue(*after), repetitions)
+        cpu_elapsed = time.thread_time_ns() - cpu_start
+        wall_elapsed = time.perf_counter_ns() - wall_start
+        sample = checked_sample(CounterValue(*before), CounterValue(*after), repetitions)
+        sample.update(batch_timing(wall_elapsed, cpu_elapsed, repetitions))
+        return sample

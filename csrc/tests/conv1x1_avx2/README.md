@@ -520,3 +520,54 @@ references; every model shape is checked against a double matrix product too.
 Local C x86 cross-compilation, Python syntax, six reporting tests and 19-shape
 extraction pass. Complete AVX2 numerical/performance verification requires this
 command on ECE006 with the existing CPU Torch environment.
+
+
+## Packing/compute diagnostics and scheduling variability
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" TRIALS=7 bash csrc/tests/conv1x1_avx2/run.sh bench-layer-profile
+```
+
+Use `CPU=<idle allowed logical CPU>` to pin to an idle core; keep its SMT sibling
+idle too. The runner records affinity, siblings and machine details but does not
+reserve a core or prove it is idle. Existing CPU Torch environment is sufficient;
+NumPy is not used by this benchmark.
+
+This repeats the ordinary 19-shape/four-tile/PyTorch comparison, including input
+and weight packing every C call. The ordinary operator has no stage timers.
+Raw core-cycle batches additionally record paired wall time and thread CPU time
+per call. `batch_cpu_pct` is 100*thread CPU elapsed/wall elapsed in that same batch,
+including counter-control overhead. A low fraction indicates time not executing
+on this thread (such as descheduling); it does not identify a competing process,
+SMT contention or frequency changes. The raw thread CPU clock includes kernel
+time; the perf cycle counter retains user-only cycles. Do not derive GHz from
+separately measured medians. Tiny clock-window differences may give slightly
+more than 100%; values are retained without clamping.
+
+Terminal summary adds `wall_range_pct`, `cycles_range_pct` (100*(max-min)/median
+across trial samples), and `batch_cpu_pct`. `layer_stability.csv` retains min/max
+and the paired batch times/fraction for each method; ordinary `layer_raw.csv`
+retains per-trial IQR, repetitions and paired timing fields.
+
+Separate diagnostic calls print `# PROFILE` lines and write
+`layer_profile_raw.csv`/`layer_profile_summary.csv`. They time weight packing,
+input packing summed over all spatial panels, and compute plus output/tail
+handling summed over those panels. The input panel is reused across Cout, with
+the same original H*W spacing; no entire prepacked image is substituted.
+Every profiled result and the guarded boundary cases must match the independent
+double reference before publishing the shape's component samples.
+
+Component intervals use CLOCK_THREAD_CPUTIME_ID (CPU nanoseconds, including
+kernel time and excluding descheduled time). Timer-pair overhead is calibrated
+with 101 empty pairs, reported with an estimated total interval overhead; no
+subtraction is applied. Timers perturb execution, especially for small tiles.
+Mr5/6 diagnostics call the existing both-packed microkernels while their ordinary
+operator uses chunk5/6. These component times are diagnostic estimates, not an
+exact additive decomposition or replacement for the ordinary operator timing.
+`instrumented_total` and the component sum need not match the uninstrumented
+operator or each other. Profiling takes place after ordinary timing for a shape.
+
+Local verification: nine reporting tests, Python/shell syntax and x86-64 C
+cross-compilation. AVX2 execution, clock availability, guards and real-shape
+correctness/performance must still be verified on ECE006.
