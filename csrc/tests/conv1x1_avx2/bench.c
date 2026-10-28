@@ -28,7 +28,8 @@ static const struct variant variants[] = {
     {10,"baseline","microkernel_packing_excluded",conv1x1_tile_10x8,0,8},
     {10,"input_packed","microkernel_packing_excluded",conv1x1_tile_10x8_input_packed,1,8},
     {10,"both_packed","microkernel_packing_excluded",conv1x1_tile_10x8_both_packed,1,8},
-    {4,"baseline","microkernel_packing_excluded",conv1x1_tile_4x24,0,24}
+    {4,"baseline","microkernel_packing_excluded",conv1x1_tile_4x24,0,24},
+    {4,"both_packed","microkernel_packing_excluded",conv1x1_tile_4x24_both_packed,1,24}
 };
 struct shape {
     size_t ci, spatial;
@@ -147,7 +148,7 @@ static void measure(int fd, const struct variant *v, const struct shape *s,
  * when requested. Full input/output buffers are allocated outside timing. */
 static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int suite) {
     size_t physical=product(s.h,s.width);
-    if (physical<(suite==2 ? 24u : 16u)) die("spatial extent must contain a full tile");
+    if (physical<((suite==1 || suite==2) ? 24u : 16u)) die("spatial extent must contain a full tile");
     s.layout=use_nchw ? "nchw" : "compact";
     s.spatial=use_nchw ? physical : 16;
     size_t max_mr=suite ? 10 : 6;
@@ -155,6 +156,7 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
     float *x=allocate(nx), *weights=allocate(nw), *y=allocate(ny);
     for (size_t i=0;i<nx;++i) x[i]=value();
     for (size_t i=0;i<nw;++i) weights[i]=value()/sqrtf((float)s.ci);
+    float *packed4=NULL, *packed_input24=NULL;
     float *packed5=NULL, *packed6=NULL, *packed10=NULL, *packed_input=NULL, *packed_input8=NULL;
     if (suite<2) {
         packed5=allocate(product(s.ci,5)); packed6=allocate(product(s.ci,6));
@@ -164,6 +166,14 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
     if (suite==1) {
         packed10=allocate(product(s.ci,10));
         conv1x1_pack_weights_10(weights,packed10,s.ci);
+        packed4=allocate(product(s.ci,4));
+        packed_input24=allocate(product(s.ci,24));
+        conv1x1_pack_weights_4(weights,packed4,s.ci);
+        conv1x1_pack_input_24(x,packed_input24,s.ci,s.spatial);
+        for (size_t ic=0;ic<s.ci;++ic)
+            for (size_t p=0;p<24;++p)
+                if (packed_input24[ic*24+p] != x[ic*s.spatial+p])
+                    die("24-position input packing index mismatch");
     }
     if (suite!=2) {
         packed_input=allocate(product(s.ci,16));
@@ -181,11 +191,11 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
                 if (packed_input8[ic*8+p] != x[ic*s.spatial+p])
                     die("8-position input packing index mismatch");
     }
-    const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6,weights,weights,packed10,weights};
-    const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input,x,packed_input8,packed_input8,x};
-    const unsigned both_indices[]={5,7,10}, vanilla_indices[]={0,2,8,11}, input_indices[]={4,6,9};
+    const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6,weights,weights,packed10,weights,packed4};
+    const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input,x,packed_input8,packed_input8,x,packed_input24};
+    const unsigned both_indices[]={5,7,10,12}, vanilla_indices[]={0,2,8,11}, input_indices[]={4,6,9};
     const unsigned *selection=suite==3 ? input_indices : suite==2 ? vanilla_indices : suite==1 ? both_indices : NULL;
-    unsigned cases=suite==2 ? 4 : suite ? 3 : 8;
+    unsigned cases=(suite==1 || suite==2) ? 4 : suite ? 3 : 8;
     unsigned reps=1;
     for (unsigned i=0;i<cases;++i) {
         unsigned v=selection ? selection[i] : i;
@@ -202,6 +212,7 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
             measure(fd,&variants[v],&s,case_inputs[v],case_weights[v],y,reps,trial);
         }
     }
+    free(packed4); free(packed_input24);
     free(x); free(weights); free(y); free(packed5); free(packed6); free(packed10); free(packed_input); free(packed_input8);
 }
 

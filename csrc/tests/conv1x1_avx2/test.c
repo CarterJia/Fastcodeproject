@@ -307,7 +307,7 @@ static void vanilla_10x8_checks(void) {
 
 
 /* Exact-sized channel buffers catch a fourth-channel/24-position overrun. */
-static void vanilla_4x24_checks(void) {
+static void tile_4x24_checks(void) {
     const size_t channels[]={1,3,7,16,32,48,64,80,96,128,192,256,384,512};
     const size_t strides[]={24,25,33,400};
     unsigned count=0;
@@ -316,19 +316,33 @@ static void vanilla_4x24_checks(void) {
             for (size_t off=0;off<2;++off) {
                 size_t ci=channels[k], stride=strides[t];
                 struct buffer x=buffer(ci*stride,off), w=buffer(4*ci,off), y=buffer(4*stride,off);
+                struct buffer px=buffer(ci*24,off), pw=buffer(ci*4,off);
                 for (unsigned pattern=0;pattern<3;++pattern) {
                     for (size_t i=0;i<x.n;++i)
                         x.data[i]=pattern==1 ? 0.0f : pattern==2 ? 1.0f : random_value();
                     for (size_t i=0;i<w.n;++i)
                         w.data[i]=pattern==2 ? 1.0f : random_value()/sqrtf((float)ci);
                     uint64_t hx=hash(&x), hw=hash(&w);
+                    conv1x1_pack_weights_4(w.data,pw.data,ci);
+                    for (size_t ic=0;ic<ci;++ic)
+                        for (size_t oc=0;oc<4;++oc)
+                            if (pw.data[ic*4+oc]!=w.data[oc*ci+ic]) fail("4x24 weight packing map");
+                    uint64_t hpw=hash(&pw);
                     for (size_t start=0;;start=stride-24) {
+                        for (size_t i=0;i<px.n;++i) px.data[i]=NAN;
+                        conv1x1_pack_input_24(x.data+start,px.data,ci,stride);
+                        for (size_t ic=0;ic<ci;++ic)
+                            for (size_t p=0;p<24;++p)
+                                if (px.data[ic*24+p]!=x.data[ic*stride+start+p]) fail("4x24 input packing map");
+                        uint64_t hpx=hash(&px);
+                        for (unsigned method=0;method<2;++method)
                         for (unsigned repeat=0;repeat<2;++repeat) {
                             for (size_t i=0;i<y.n;++i) y.data[i]=sentinel;
                             for (size_t oc=0;oc<4;++oc)
                                 for (size_t p=0;p<24;++p)
                                     y.data[oc*stride+start+p]=repeat ? -777.0f : NAN;
-                            conv1x1_tile_4x24(x.data+start,w.data,y.data+start,ci,stride);
+                            if (method) conv1x1_tile_4x24_both_packed(px.data,pw.data,y.data+start,ci,stride);
+                            else conv1x1_tile_4x24(x.data+start,w.data,y.data+start,ci,stride);
                             for (size_t oc=0;oc<4;++oc)
                                 for (size_t p=0;p<stride;++p) {
                                     float got=y.data[oc*stride+p];
@@ -343,15 +357,17 @@ static void vanilla_4x24_checks(void) {
                                     }
                                 }
                             guards(x); guards(w); guards(y);
-                            if (hash(&x)!=hx || hash(&w)!=hw) fail("4x24 changed input/weights");
+                            guards(px); guards(pw);
+                            if (hash(&x)!=hx || hash(&w)!=hw || hash(&px)!=hpx || hash(&pw)!=hpw)
+                                fail("4x24 changed input/weights/panels");
                         }
                         ++count;
                         if (start==stride-24) break;
                     }
                 }
-                free(x.allocation); free(w.allocation); free(y.allocation);
+                free(x.allocation); free(w.allocation); free(y.allocation); free(px.allocation); free(pw.allocation);
             }
-    printf("PASS: %u 4x24 vanilla tile positions; double reference, random/zero/ones, offsets, overwrite, guards, stride gaps and immutability\n",count);
+    printf("PASS: %u 4x24 vanilla/both-packed tile positions; exact packing maps, double reference, random/zero/ones, offsets, overwrite, guards, stride gaps and immutability\n",count);
 }
 
 int main(int argc, char **argv) {
@@ -363,7 +379,7 @@ int main(int argc, char **argv) {
     packed_tile_checks();
     input_packed_checks();
     vanilla_10x8_checks();
-    vanilla_4x24_checks();
+    tile_4x24_checks();
     if (argc == 2 && !strcmp(argv[1],"--tiles")) return 0;
     invalid_cases();
     const int channels[] = {1,4,5,6,7,10,11,12,13,15,18};

@@ -21,6 +21,16 @@ int conv1x1_6x16(const float *x, const float *w, float *y,
 void conv1x1_tile_4x24(const float *x, const float *w, float *y,
                      size_t cin, size_t spatial);
 
+/* 4x24 panels: input packed[ic*24+p]=x[ic*source_stride+p] (p<24),
+ * weights packed[ic*4+oc]=weights[oc*cin+ic] (oc<4).
+ * cin>0, source_stride>=24, adequate nonoverlapping buffers are required.
+ * Source may start at any valid 24-position tile. No allocation or validation.
+ * Consumer uses spatial ONLY for output channel pitch; input pitch is 24. */
+void conv1x1_pack_input_24(const float *x, float *packed, size_t cin, size_t source_stride);
+void conv1x1_pack_weights_4(const float *weights, float *packed, size_t cin);
+void conv1x1_tile_4x24_both_packed(const float *x, const float *weights, float *y,
+                                 size_t cin, size_t spatial);
+
 /* Full-tile helpers exposed for assembly inspection. No validation/tail handling.
  * x/y point at spatial p of the first input/output channel; w at filter oc.
  * x/y channel stride is spatial floats. cin>0 and spatial>=16 are preconditions. */
