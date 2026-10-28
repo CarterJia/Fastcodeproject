@@ -571,3 +571,36 @@ operator or each other. Profiling takes place after ordinary timing for a shape.
 Local verification: nine reporting tests, Python/shell syntax and x86-64 C
 cross-compilation. AVX2 execution, clock availability, guards and real-shape
 correctness/performance must still be verified on ECE006.
+
+
+## Complete weight-only Conv1x1: four tiles versus PyTorch
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-weight
+```
+
+This mode uses the same 19 distinct model shapes and compares complete 5x16,
+6x16, 10x8 and 4x24 operators with single-thread FP32 PyTorch F.conv2d.
+Input stays in original NCHW layout for every operation, including tails. There
+is no input packing/copy, no input scratch allocation and no stage timing.
+Weights use `[output_group][Cin][Mr]` with zero-padded last output group.
+Each timed C invocation packs weights again and computes all Cout and H*W;
+`weight_only_each_call` names these rows. KC=0/full Cin, no bias/activation,
+convolution stride=1. The loop order remains spatial tile -> output group.
+Full tiles call the weight-packed microkernels; spatial/output-channel tails
+use bounded scalar fmaf reductions reading original NCHW input and packed weights.
+Consequently whole-layer differences include tail efficiency as well as tile size.
+
+C packed-weight/output buffers are preallocated; PyTorch includes returned output
+allocation. Python/ctypes dispatch and per-call weight packing are included.
+Summary reports total ms, GFLOP/s, hardware user core cycles, useful FLOPs/cycle
+and wall/cycle speedup versus PyTorch. Useful work is 2*Cin*Cout*H*W. No component
+profile calls or PROFILE lines run in this mode. CPU/TRIALS/MIN_RUN_TIME overrides
+and existing result directory files remain available.
+
+Before timing, weight-only guarded tests cover all four tiles, exact padded
+weight maps, spatial/channel boundaries, output overwrite and source immutability,
+using independent double references. Every real shape is also checked. Local
+x86 cross-compilation/linking, nine reporting tests and Python/shell syntax pass;
+target AVX2 numerical and performance checks must run on ECE006.

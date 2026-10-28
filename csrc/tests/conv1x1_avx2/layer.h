@@ -28,4 +28,9 @@ int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *
 int conv1x1_layer_profile(const float *x, const float *w, float *pw, float *y,
                          float *scratch, size_t cin, size_t cout, size_t spatial,
                          int mr, uint64_t *stats);
+/* Weight-only full-Cin operator. Original NCHW input; no input copying or
+ * scratch allocation. pw uses the same padded layout as conv1x1_layer_pack.
+ * Scalar reductions handle spatial/output-channel tails; output overwritten. */
+int conv1x1_layer_weight_packed(const float *x, const float *pw, float *y,
+                               size_t cin, size_t cout, size_t spatial, int mr);
 #endif

@@ -2,6 +2,7 @@
 #include "kernels.h"
 #include <immintrin.h>
 #include <stdint.h>
+#include <math.h>
 #include <string.h>
 
 static int valid(size_t ci, size_t co, size_t spatial, int mr) {
@@ -241,6 +242,38 @@ int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *
                 _mm256_storeu_ps(tile,a);
                 _mm256_storeu_ps(tile+8,b);
                 memcpy(y+ob*spatial+p,tile,nr*sizeof(float));
+            }
+        }
+    }
+    return 0;
+}
+
+
+int conv1x1_layer_weight_packed(const float *x, const float *pw, float *y,
+                               size_t ci, size_t co, size_t spatial, int mr) {
+    if (!x || !pw || !y || !valid(ci,co,spatial,mr)) return 1;
+    size_t m=(size_t)mr, width=mr==4 ? 24 : mr==10 ? 8 : 16;
+    /* Keep spatial tile -> output group ordering, matching both-packed reuse. */
+    for (size_t p=0; p<spatial; p+=width) {
+        size_t count=spatial-p<width ? spatial-p : width;
+        for (size_t ob=0; ob<co; ob+=m) {
+            const float *panel=pw+(ob/m)*ci*m;
+            size_t rows=co-ob<m ? co-ob : m;
+            if (rows==m && count==width) {
+                float *out=y+ob*spatial+p;
+                if (mr==4) conv1x1_tile_4x24_packed(x+p,panel,out,ci,spatial);
+                else if (mr==5) conv1x1_tile_5x16_packed(x+p,panel,out,ci,spatial);
+                else if (mr==6) conv1x1_tile_6x16_packed(x+p,panel,out,ci,spatial);
+                else conv1x1_tile_10x8_packed(x+p,panel,out,ci,spatial);
+            } else {
+                /* No input packing, including tails; no nonexistent rows read. */
+                for (size_t r=0; r<rows; ++r)
+                    for (size_t q=p; q<p+count; ++q) {
+                        float acc=0.0f;
+                        for (size_t ic=0; ic<ci; ++ic)
+                            acc=fmaf(x[ic*spatial+q],panel[ic*m+r],acc);
+                        y[(ob+r)*spatial+q]=acc;
+                    }
             }
         }
     }

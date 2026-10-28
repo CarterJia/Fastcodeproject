@@ -842,3 +842,106 @@ int conv1x1_6x16(const float *x, const float *weights, float *y,
                  int batch, int cin, int cout, int h, int w) {
     return forward(x,weights,y,batch,cin,cout,h,w,6,conv1x1_tile_6x16);
 }
+
+/* Original NCHW input/output pitch, packed weights only. */
+__attribute__((noinline))
+void conv1x1_tile_4x24_packed(const float *restrict x, const float *restrict weights,
+                       float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0A = _mm256_setzero_ps();
+    __m256 acc0B = _mm256_setzero_ps();
+    __m256 acc0C = _mm256_setzero_ps();
+    __m256 acc1A = _mm256_setzero_ps();
+    __m256 acc1B = _mm256_setzero_ps();
+    __m256 acc1C = _mm256_setzero_ps();
+    __m256 acc2A = _mm256_setzero_ps();
+    __m256 acc2B = _mm256_setzero_ps();
+    __m256 acc2C = _mm256_setzero_ps();
+    __m256 acc3A = _mm256_setzero_ps();
+    __m256 acc3B = _mm256_setzero_ps();
+    __m256 acc3C = _mm256_setzero_ps();
+    for (size_t ic = 0; ic < cin; ++ic) {
+        __m256 xA = _mm256_loadu_ps(x + ic * spatial + 0);
+        __m256 xB = _mm256_loadu_ps(x + ic * spatial + 8);
+        __m256 xC = _mm256_loadu_ps(x + ic * spatial + 16);
+        __m256 w;
+        w = _mm256_broadcast_ss(weights + ic * 4 + 0);
+        acc0A = _mm256_fmadd_ps(xA, w, acc0A);
+        acc0B = _mm256_fmadd_ps(xB, w, acc0B);
+        acc0C = _mm256_fmadd_ps(xC, w, acc0C);
+        w = _mm256_broadcast_ss(weights + ic * 4 + 1);
+        acc1A = _mm256_fmadd_ps(xA, w, acc1A);
+        acc1B = _mm256_fmadd_ps(xB, w, acc1B);
+        acc1C = _mm256_fmadd_ps(xC, w, acc1C);
+        w = _mm256_broadcast_ss(weights + ic * 4 + 2);
+        acc2A = _mm256_fmadd_ps(xA, w, acc2A);
+        acc2B = _mm256_fmadd_ps(xB, w, acc2B);
+        acc2C = _mm256_fmadd_ps(xC, w, acc2C);
+        w = _mm256_broadcast_ss(weights + ic * 4 + 3);
+        acc3A = _mm256_fmadd_ps(xA, w, acc3A);
+        acc3B = _mm256_fmadd_ps(xB, w, acc3B);
+        acc3C = _mm256_fmadd_ps(xC, w, acc3C);
+    }
+    _mm256_storeu_ps(y + 0 * spatial + 0, acc0A);
+    _mm256_storeu_ps(y + 0 * spatial + 8, acc0B);
+    _mm256_storeu_ps(y + 0 * spatial + 16, acc0C);
+    _mm256_storeu_ps(y + 1 * spatial + 0, acc1A);
+    _mm256_storeu_ps(y + 1 * spatial + 8, acc1B);
+    _mm256_storeu_ps(y + 1 * spatial + 16, acc1C);
+    _mm256_storeu_ps(y + 2 * spatial + 0, acc2A);
+    _mm256_storeu_ps(y + 2 * spatial + 8, acc2B);
+    _mm256_storeu_ps(y + 2 * spatial + 16, acc2C);
+    _mm256_storeu_ps(y + 3 * spatial + 0, acc3A);
+    _mm256_storeu_ps(y + 3 * spatial + 8, acc3B);
+    _mm256_storeu_ps(y + 3 * spatial + 16, acc3C);
+}
+
+/* Original NCHW input/output pitch, packed weights only. */
+__attribute__((noinline))
+void conv1x1_tile_10x8_packed(const float *restrict x, const float *restrict weights,
+                      float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0 = _mm256_setzero_ps();
+    __m256 acc1 = _mm256_setzero_ps();
+    __m256 acc2 = _mm256_setzero_ps();
+    __m256 acc3 = _mm256_setzero_ps();
+    __m256 acc4 = _mm256_setzero_ps();
+    __m256 acc5 = _mm256_setzero_ps();
+    __m256 acc6 = _mm256_setzero_ps();
+    __m256 acc7 = _mm256_setzero_ps();
+    __m256 acc8 = _mm256_setzero_ps();
+    __m256 acc9 = _mm256_setzero_ps();
+    const float *wp = weights;
+    for (size_t ic = 0; ic < cin; ++ic, wp += 10) {
+        __m256 input = _mm256_loadu_ps(x + ic * spatial);
+        __m256 w;
+        w = _mm256_broadcast_ss(wp + 0);
+        acc0 = _mm256_fmadd_ps(input, w, acc0);
+        w = _mm256_broadcast_ss(wp + 1);
+        acc1 = _mm256_fmadd_ps(input, w, acc1);
+        w = _mm256_broadcast_ss(wp + 2);
+        acc2 = _mm256_fmadd_ps(input, w, acc2);
+        w = _mm256_broadcast_ss(wp + 3);
+        acc3 = _mm256_fmadd_ps(input, w, acc3);
+        w = _mm256_broadcast_ss(wp + 4);
+        acc4 = _mm256_fmadd_ps(input, w, acc4);
+        w = _mm256_broadcast_ss(wp + 5);
+        acc5 = _mm256_fmadd_ps(input, w, acc5);
+        w = _mm256_broadcast_ss(wp + 6);
+        acc6 = _mm256_fmadd_ps(input, w, acc6);
+        w = _mm256_broadcast_ss(wp + 7);
+        acc7 = _mm256_fmadd_ps(input, w, acc7);
+        w = _mm256_broadcast_ss(wp + 8);
+        acc8 = _mm256_fmadd_ps(input, w, acc8);
+        w = _mm256_broadcast_ss(wp + 9);
+        acc9 = _mm256_fmadd_ps(input, w, acc9);
+    }
+    _mm256_storeu_ps(y + 0 * spatial, acc0);
+    _mm256_storeu_ps(y + 1 * spatial, acc1);
+    _mm256_storeu_ps(y + 2 * spatial, acc2);
+    _mm256_storeu_ps(y + 3 * spatial, acc3);
+    _mm256_storeu_ps(y + 4 * spatial, acc4);
+    _mm256_storeu_ps(y + 5 * spatial, acc5);
+    _mm256_storeu_ps(y + 6 * spatial, acc6);
+    _mm256_storeu_ps(y + 7 * spatial, acc7);
+    _mm256_storeu_ps(y + 8 * spatial, acc8);
+    _mm256_storeu_ps(y + 9 * spatial, acc9);
+}

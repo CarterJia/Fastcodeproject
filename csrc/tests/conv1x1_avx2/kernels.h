@@ -79,4 +79,10 @@ void conv1x1_tile_10x8_input_packed(const float *x, const float *weights, float 
 void conv1x1_pack_weights_10(const float *weights, float *packed, size_t cin);
 void conv1x1_tile_10x8_both_packed(const float *x, const float *weights, float *y,
                                  size_t cin, size_t spatial);
+/* Weight-only full tiles: original x/y channel pitch spatial, weights [cin][Mr].
+ * cin>0, spatial>=Nr; pointers start at a valid full tile. No tail handling. */
+void conv1x1_tile_4x24_packed(const float *x, const float *w, float *y,
+                            size_t cin, size_t spatial);
+void conv1x1_tile_10x8_packed(const float *x, const float *w, float *y,
+                            size_t cin, size_t spatial);
 #endif
