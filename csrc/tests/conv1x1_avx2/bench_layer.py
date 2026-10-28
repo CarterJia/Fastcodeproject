@@ -48,6 +48,21 @@ class PackedLayer:
         return self.forward()
 
 
+class InputPackedLayer:
+    """Original [Cout][Cin] weights; no weight packing or weight scratch."""
+    def __init__(self, lib, x, w, mr):
+        self.x, self.w, self.lib = x, w, lib
+        ci, co = x.shape[1], w.shape[0]
+        spatial = x.shape[2] * x.shape[3]
+        self.y = torch.empty((1, co, x.shape[2], x.shape[3]))
+        self.scratch = torch.empty(ci * 16)
+        self.forward_args = (pointer(x), pointer(w), pointer(self.y), pointer(self.scratch),
+                             ci, co, spatial, mr)
+
+    def forward(self):
+        return self.lib.conv1x1_layer_input_packed(*self.forward_args)
+
+
 def guarded(n):
     allocation = torch.full((n + 32,), 12345.0)
     return allocation, allocation[16:-16]
@@ -98,6 +113,41 @@ def check_edges(lib):
     print('# PASS: double reference, KC boundaries, spatial/channel tails, overwrite, panel maps, guards and immutability', flush=True)
 
 
+def check_input_edges(lib):
+    for ci in (1, 3, 127, 128, 129, 256, 384, 512):
+        for co, spatial in ((1, 1), (5, 15), (6, 16), (7, 17), (11, 33), (12, 32)):
+            ax, xflat = guarded(ci * spatial)
+            aw, wflat = guarded(co * ci)
+            xflat.normal_()
+            wflat.normal_().div_(ci**0.5)
+            x = xflat.view(1, ci, 1, spatial)
+            w = wflat.view(co, ci, 1, 1)
+            ref = (w.double().view(co, ci) @ x.double().view(ci, spatial)).view(1, co, 1, spatial)
+            original = (x.clone(), w.clone())
+            for mr in (5, 6):
+                runner = InputPackedLayer(lib, x, w, mr)
+                ay, y = guarded(co * spatial)
+                ab, scratch = guarded(ci * 16)
+                runner.y, runner.scratch = y.view(1, co, 1, spatial), scratch
+                runner.forward_args = (pointer(x), pointer(w), pointer(y), pointer(scratch),
+                                       ci, co, spatial, mr)
+                for initial in (float('nan'), -777.0):
+                    y.fill_(initial)
+                    if runner.forward() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                        raise RuntimeError('Input-only reference mismatch: ' + str((ci, co, spatial, mr)))
+                    if not all(guard_ok(a) for a in (ax, aw, ay, ab)):
+                        raise RuntimeError('Input-only guard overwritten')
+                    if not all(torch.equal(a, b) for a, b in zip((x, w), original)):
+                        raise RuntimeError('Input-only input/weight mutation')
+                # Scratch contains the last spatial panel, including zeroed tails.
+                p = ((spatial - 1) // 16) * 16
+                expected = torch.zeros(ci, 16)
+                expected[:, :spatial-p] = x.view(ci, spatial)[:, p:]
+                if not torch.equal(scratch.view(ci, 16), expected):
+                    raise RuntimeError('Input-only packing map mismatch')
+    print('# PASS: input-only double reference, channel/spatial tails, packing map, overwrite, guards and immutability', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('library', type=Path)
@@ -107,6 +157,7 @@ def main():
     selection.add_argument('--all-shapes', action='store_true', help='Run every shape in workloads.tsv')
     selection.add_argument('--c2f', action='store_true', help='Run all C2f cv1/cv2 call identities in workloads.tsv')
     parser.add_argument('--core-cycles', action='store_true', help='Require pinned Linux user CPU_CYCLES; report FLOPs/core-cycle')
+    parser.add_argument('--input-only', action='store_true', help='Compare input-only against both-packed/PyTorch; fix KC=0 for every C case')
     parser.add_argument('--trials', type=int, default=5)
     parser.add_argument('--min-run-time', type=float, default=0.1)
     args = parser.parse_args()
@@ -123,6 +174,9 @@ def main():
     lib.conv1x1_layer_pack.restype = ctypes.c_int
     lib.conv1x1_layer_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int, SIZE]
     lib.conv1x1_layer_packed.restype = ctypes.c_int
+    if args.input_only:
+        lib.conv1x1_layer_input_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int]
+        lib.conv1x1_layer_input_packed.restype = ctypes.c_int
     metadata = dict(python=sys.version, torch=torch.__version__, platform=platform.platform(),
                     affinity=sorted(os.sched_getaffinity(0)), threads=torch.get_num_threads(),
                     interop_threads=torch.get_num_interop_threads(),
@@ -135,10 +189,15 @@ def main():
                     cycle_scope='separate ~10ms batch; complete calls plus Python/ctypes/loop overhead; no overhead subtraction',
                     useful_flops='2*N*Cin*Cout*H*W; FMA=2; excludes padded operations',
                     c_allocations='output/scratch/packed weights preallocated',
-                    torch_allocations='returned output allocated per F.conv2d call')
+                    torch_allocations='returned output allocated per F.conv2d call',
+                    input_only_comparison=args.input_only,
+                    input_only_weights='original contiguous [Cout][Cin]; never packed',
+                    input_only_tails='1x16 AVX2 for remaining output channels; bounded temporary spatial tile')
     (args.results / 'torch_environment.json').write_text(json.dumps(metadata, indent=2))
     print('# Complete Conv1x1 operator, FP32 NCHW, 1 thread, no bias/activation; input packing ALWAYS timed', flush=True)
     print('# weight_once: weights prepared outside timing; weight_each_call: weight packing also timed', flush=True)
+    if args.input_only:
+        print('# input_only: original weights, no weight packing; all C cases KC=0; 1x16 output-channel tails', flush=True)
     print('# C output/scratch allocation excluded; torch F.conv2d includes returned output allocation; Python/ctypes overhead included', flush=True)
     fieldnames = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc',
                   'trial', 'seconds', 'iqr_seconds', 'number_per_run', 'gflops', 'speedup_vs_torch']
@@ -151,6 +210,8 @@ def main():
         if counter is not None:
             print('# Core cycles: pinned per-thread hardware event, user only; separate repeated-call batches, no assumed GHz', flush=True)
         check_edges(lib)
+        if args.input_only:
+            check_input_edges(lib)
         raw = csv.DictWriter(rawfile, fieldnames=fieldnames)
         raw.writeheader()
         summary = csv.writer(summaryfile)
@@ -179,7 +240,14 @@ def main():
             cases = [('pytorch', 0, 0, pytorch_call)]
             runners = []
             for mr in (5, 6):
-                for kc in (0, 128, 256):
+                if args.input_only:
+                    runner = InputPackedLayer(lib, x, weight, mr)
+                    runners.append(runner)
+                    runner.y.fill_(float('nan'))
+                    if runner.forward() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                        raise RuntimeError('Input-only layer mismatch: ' + str((label, mr)))
+                    cases.append(('input_only', mr, 0, runner.forward))
+                for kc in ((0,) if args.input_only else (0, 128, 256)):
                     runner = PackedLayer(lib, x, weight, mr, kc)
                     runners.append(runner)
                     for method, fn in (('weight_once', runner.forward), ('weight_each_call', runner.forward_repack)):

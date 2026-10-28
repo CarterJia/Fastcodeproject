@@ -1,4 +1,5 @@
 #include "layer.h"
+#include "kernels.h"
 #include <immintrin.h>
 #include <stdint.h>
 #include <string.h>
@@ -153,6 +154,56 @@ int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scrat
                     for (size_t r=0; r<rows; ++r)
                         memcpy(out+r*spatial,tile+r*16,nr*sizeof(float));
                 }
+            }
+        }
+    }
+    return 0;
+}
+
+int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
+                              size_t ci, size_t co, size_t spatial, int mr) {
+    if (!x || !w || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
+    size_t m=(size_t)mr;
+    for (size_t p=0; p<spatial; p+=16) {
+        size_t nr=spatial-p<16 ? spatial-p : 16;
+        /* Each input element copied once per invocation, reused across all Cout. */
+        for (size_t ic=0; ic<ci; ++ic) {
+            float *dest=scratch+ic*16;
+            if (nr==16) {
+                _mm256_storeu_ps(dest,_mm256_loadu_ps(x+ic*spatial+p));
+                _mm256_storeu_ps(dest+8,_mm256_loadu_ps(x+ic*spatial+p+8));
+            } else {
+                memcpy(dest,x+ic*spatial+p,nr*sizeof(float));
+                memset(dest+nr,0,(16-nr)*sizeof(float));
+            }
+        }
+        size_t ob=0;
+        for (; co-ob>=m; ob+=m) {
+            float tile[6*16];
+            float *out=nr==16 ? y+ob*spatial+p : tile;
+            size_t stride=nr==16 ? spatial : 16;
+            if (mr==5) conv1x1_tile_5x16_input_packed(scratch,w+ob*ci,out,ci,stride);
+            else conv1x1_tile_6x16_input_packed(scratch,w+ob*ci,out,ci,stride);
+            if (nr!=16)
+                for (size_t r=0; r<m; ++r)
+                    memcpy(y+(ob+r)*spatial+p,tile+r*16,nr*sizeof(float));
+        }
+        /* No padded/copied weights: reduce remaining output channels directly. */
+        for (; ob<co; ++ob) {
+            __m256 a=_mm256_setzero_ps(), b=_mm256_setzero_ps();
+            for (size_t ic=0; ic<ci; ++ic) {
+                __m256 v=_mm256_broadcast_ss(w+ob*ci+ic);
+                a=_mm256_fmadd_ps(_mm256_loadu_ps(scratch+ic*16),v,a);
+                b=_mm256_fmadd_ps(_mm256_loadu_ps(scratch+ic*16+8),v,b);
+            }
+            if (nr==16) {
+                _mm256_storeu_ps(y+ob*spatial+p,a);
+                _mm256_storeu_ps(y+ob*spatial+p+8,b);
+            } else {
+                float tile[16];
+                _mm256_storeu_ps(tile,a);
+                _mm256_storeu_ps(tile+8,b);
+                memcpy(y+ob*spatial+p,tile,nr*sizeof(float));
             }
         }
     }

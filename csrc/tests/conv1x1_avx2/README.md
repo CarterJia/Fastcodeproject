@@ -420,3 +420,36 @@ execution on ECE006. Reporting tests (no Torch or perf needed):
 ```bash
 python3 -m unittest discover -s csrc/tests/conv1x1_avx2 -p test_cycle_counter.py
 ```
+
+## Complete C2f Conv1x1 with input packing only
+
+```bash
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-input
+```
+
+This mode compares `input_only`, both-packed `weight_once` and
+`weight_each_call`, and PyTorch on the same 16 C2f call identities. It fixes
+KC=0 (full Cin) for all C cases and tests Mr=5/6. Input packing is included
+every invocation for every C method. Output/scratch allocation is outside timing;
+wall-time and hardware core-cycle measurement match bench-layer-c2f.
+
+`input_only` keeps the original `[Cout][Cin]` weight tensor: no weight packing,
+copying or packed-weight allocation, even during setup. For each spatial tile it
+packs `[Cin][16]` input once and reuses it across Cout. Full output-channel groups
+call the existing `conv1x1_tile_5x16_input_packed` or
+`conv1x1_tile_6x16_input_packed`; original weight rows are separated by Cin.
+Remaining output channels use a 1x16 AVX2/FMA reduction without reading missing
+weight rows. Spatial tails zero-pad input and use bounded temporary output.
+
+The both-packed implementation keeps its existing padded-channel tail policy;
+input-only uses single-channel tails, so whole-layer differences include tail
+handling as well as weight layout. Useful FLOPs exclude padding in both cases.
+Before timing, new target checks cover original-weight and scratch/output guards,
+exact input packing, channel/spatial tails, overwrite semantics, input/weight
+immutability and independent double references. Each real shape is checked too.
+
+The summary has seven rows per layer: one PyTorch and two variants of each
+C method. Compare `input_only` and `weight_once` at the same Mr/KC to assess
+the complete implementations. Existing modes and KC sweeps remain available.
+Local source/reporting checks do not establish target correctness or speed;
+run this command on the AVX2 Linux target for native validation and measurements.
