@@ -8,7 +8,7 @@ import sys
 
 def summarize_tiles(groups, medians, mode):
     """One row per model shape; compare tiles without an absent baseline."""
-    variants = ('5x16', '6x16', '10x8')
+    variants = ('5x16', '6x16', '10x8', '4x24') if mode == 'vanilla' else ('5x16', '6x16', '10x8')
     method = {'vanilla': 'baseline', 'input': 'input_packed', 'both': 'both_packed'}[mode]
     shapes = {}
     for key, rows in groups.items():
@@ -64,8 +64,10 @@ def main():
         if method not in scopes or row['scope'] != scopes[method]:
             raise ValueError('Unexpected timing scope/method')
         mr, nr, cin = int(row['mr']), int(row['nr']), int(row['cin'])
-        if (mr, nr) not in ((5, 16), (6, 16), (10, 8)) or cin <= 0 or row['variant'] != '{}x{}'.format(mr, nr):
+        if (mr, nr) not in ((5, 16), (6, 16), (10, 8), (4, 24)) or cin <= 0 or row['variant'] != '{}x{}'.format(mr, nr):
             raise ValueError('Unexpected tile shape')
+        if mr == 4 and (method != 'baseline' or summary_mode != 'vanilla'):
+            raise ValueError('4x24 is supported only in the vanilla suite')
         if mr == 10 and method not in ('baseline', 'input_packed', 'both_packed'):
             raise ValueError('Unsupported 10x8 weight method')
         expected_stride = 16 if layout == 'compact' else h*w

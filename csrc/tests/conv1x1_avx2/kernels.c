@@ -6,6 +6,62 @@
 /* Fixed tiles are deliberately visible in target assembly. All output-channel
  * operations below are explicit; only the Cin reduction remains a loop. */
 
+/* Vanilla 4 output channels x 24 spatial positions; original NCHW/OIHW. */
+__attribute__((noinline))
+void conv1x1_tile_4x24(const float *restrict x, const float *restrict weights,
+                       float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0A = _mm256_setzero_ps();
+    __m256 acc0B = _mm256_setzero_ps();
+    __m256 acc0C = _mm256_setzero_ps();
+    __m256 acc1A = _mm256_setzero_ps();
+    __m256 acc1B = _mm256_setzero_ps();
+    __m256 acc1C = _mm256_setzero_ps();
+    __m256 acc2A = _mm256_setzero_ps();
+    __m256 acc2B = _mm256_setzero_ps();
+    __m256 acc2C = _mm256_setzero_ps();
+    __m256 acc3A = _mm256_setzero_ps();
+    __m256 acc3B = _mm256_setzero_ps();
+    __m256 acc3C = _mm256_setzero_ps();
+    const float *w0 = weights + 0 * cin;
+    const float *w1 = weights + 1 * cin;
+    const float *w2 = weights + 2 * cin;
+    const float *w3 = weights + 3 * cin;
+    for (size_t ic = 0; ic < cin; ++ic) {
+        __m256 xA = _mm256_loadu_ps(x + ic * spatial + 0);
+        __m256 xB = _mm256_loadu_ps(x + ic * spatial + 8);
+        __m256 xC = _mm256_loadu_ps(x + ic * spatial + 16);
+        __m256 w;
+        w = _mm256_broadcast_ss(w0 + ic);
+        acc0A = _mm256_fmadd_ps(xA, w, acc0A);
+        acc0B = _mm256_fmadd_ps(xB, w, acc0B);
+        acc0C = _mm256_fmadd_ps(xC, w, acc0C);
+        w = _mm256_broadcast_ss(w1 + ic);
+        acc1A = _mm256_fmadd_ps(xA, w, acc1A);
+        acc1B = _mm256_fmadd_ps(xB, w, acc1B);
+        acc1C = _mm256_fmadd_ps(xC, w, acc1C);
+        w = _mm256_broadcast_ss(w2 + ic);
+        acc2A = _mm256_fmadd_ps(xA, w, acc2A);
+        acc2B = _mm256_fmadd_ps(xB, w, acc2B);
+        acc2C = _mm256_fmadd_ps(xC, w, acc2C);
+        w = _mm256_broadcast_ss(w3 + ic);
+        acc3A = _mm256_fmadd_ps(xA, w, acc3A);
+        acc3B = _mm256_fmadd_ps(xB, w, acc3B);
+        acc3C = _mm256_fmadd_ps(xC, w, acc3C);
+    }
+    _mm256_storeu_ps(y + 0 * spatial + 0, acc0A);
+    _mm256_storeu_ps(y + 0 * spatial + 8, acc0B);
+    _mm256_storeu_ps(y + 0 * spatial + 16, acc0C);
+    _mm256_storeu_ps(y + 1 * spatial + 0, acc1A);
+    _mm256_storeu_ps(y + 1 * spatial + 8, acc1B);
+    _mm256_storeu_ps(y + 1 * spatial + 16, acc1C);
+    _mm256_storeu_ps(y + 2 * spatial + 0, acc2A);
+    _mm256_storeu_ps(y + 2 * spatial + 8, acc2B);
+    _mm256_storeu_ps(y + 2 * spatial + 16, acc2C);
+    _mm256_storeu_ps(y + 3 * spatial + 0, acc3A);
+    _mm256_storeu_ps(y + 3 * spatial + 8, acc3B);
+    _mm256_storeu_ps(y + 3 * spatial + 16, acc3C);
+}
+
 __attribute__((noinline))
 void conv1x1_tile_5x16(const float *restrict x, const float *restrict weights,
                        float *restrict y, size_t cin, size_t spatial) {

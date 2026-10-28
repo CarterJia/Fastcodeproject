@@ -14,6 +14,13 @@ int conv1x1_5x16(const float *x, const float *w, float *y,
 int conv1x1_6x16(const float *x, const float *w, float *y,
                  int batch, int cin, int cout, int h, int width);
 
+/* Vanilla full tile: original NCHW input/output, weights [4][cin].
+ * cin>0, spatial>=24; x/y start at a position with 24 valid floats remaining
+ * in each channel. No packing, allocation, validation or tail handling.
+ * spatial is the channel memory pitch H*W; convolution stride remains 1. */
+void conv1x1_tile_4x24(const float *x, const float *w, float *y,
+                     size_t cin, size_t spatial);
+
 /* Full-tile helpers exposed for assembly inspection. No validation/tail handling.
  * x/y point at spatial p of the first input/output channel; w at filter oc.
  * x/y channel stride is spatial floats. cin>0 and spatial>=16 are preconditions. */

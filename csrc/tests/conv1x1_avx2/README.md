@@ -234,7 +234,7 @@ baseline is not timed in this mode. Benchmark errors are printed before exit;
 stderr is also saved. Existing `bench`, `bench-real` and `check` modes remain.
 This addition was source-reviewed only locally; run it on ECE006.
 
-## Vanilla tile comparison: 5x16, 6x16 and 10x8
+## Vanilla tile comparison: 5x16, 6x16, 10x8 and 4x24
 
 ```bash
 bash csrc/tests/conv1x1_avx2/run.sh bench-vanilla
@@ -244,7 +244,7 @@ This mode measures only the original-layout microkernels on the same 19 distinct
 YOLOv8n shapes. No input or weight packing is performed in the benchmark path.
 Input and output channel spacing remain H*W. Every call computes one full tile;
 this is not full-layer or PyTorch benchmarking. Input/weights and repetition
-counts are shared, and three-case order rotates between trials.
+counts are shared, and four-case order rotates between trials.
 
 The new `conv1x1_tile_10x8` keeps ten output accumulators, loads one input YMM per
 Cin, broadcasts ten original-layout weights, performs ten FMAs and stores ten
@@ -254,17 +254,34 @@ input load at the same 80 scalar outputs and 160*Cin FLOPs. The 6x16 has 96
 outputs and 192*Cin FLOPs. Compare FLOPs/core-cycle, not raw cycles alone across
 different work sizes. No packing, K unrolling, bias or activation is introduced.
 
-The harness records Nr per case, checks only the computed 8 or 16 positions and
+`conv1x1_tile_4x24` computes four output channels x 24 consecutive spatial
+positions directly from NCHW input and original `[Cout][Cin]` weights. Convolution
+stride is 1; the `spatial` argument is the channel memory pitch H*W. Each Cin
+iteration loads three YMM inputs, broadcasts four weights and performs twelve
+vector FMAs. Twelve accumulators + three inputs + one broadcast use all sixteen
+YMM registers in the intended schedule. It has the same 96 outputs and 192*Cin
+FLOPs as 6x16, with fewer broadcasts and one additional input load per Cin.
+No packing, K unrolling or full-layer 4x24 driver is added.
+
+`check --tiles` adds 588 4x24 tile positions, with fourteen Cin values through
+512, channel pitches 24/25/33/400, aligned and 4-byte-offset buffers, first/last
+valid positions, random/zero/ones inputs, overwrite checks, independent double
+reference, guards and input/weight immutability. Local Clang x86-64 cross-compilation
+succeeded; its 4x24 loop has no YMM spills. Local execution skips because AVX2/FMA
+is unavailable. ECE006 GCC assembly, numerical checks and timing still require
+running the command above on that target.
+
+The harness records Nr per case, checks only the computed 8, 16 or 24 positions and
 verifies untouched output gaps. `check --tiles` additionally tests 252 10x8 tile
 positions over fourteen Cin values through 512, strides 8/9/16/33/400, aligned and
 4-byte-offset buffers, first/last valid tiles, random/zero/all-ones inputs, two
 output initializations, double reference, guards and input immutability. Existing
-kernel functions and mode selections remain unchanged.
+kernel functions and other benchmark mode selections remain unchanged.
 
 Raw samples go to the result directory; terminal summary gives each shape one
-row with cycles, FLOPs/core-cycle and percent32 for all three vanilla tiles.
+row with cycles, FLOPs/core-cycle and percent32 for all four vanilla tiles.
 Inspect the new function in `kernels.disassembly.txt` for loads, broadcasts,
-FMAs and spills. Local source review only; target execution is still required.
+FMAs and spills. Target execution is still required.
 
 ## Input-only packing: three microkernels
 
