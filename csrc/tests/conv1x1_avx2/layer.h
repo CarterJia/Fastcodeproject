@@ -1,0 +1,15 @@
+#ifndef CONV1X1_LAYER_EXPERIMENT_H
+#define CONV1X1_LAYER_EXPERIMENT_H
+#include <stddef.h>
+/* Experimental batch=1 FP32 NCHW Conv1x1, no bias/activation.
+ * mr is 5 or 6; kc=0 means full Cin. Positive dimensions, finite inputs,
+ * nonoverlapping adequately sized buffers required. No allocations inside.
+ * pw needs ceil(cout/mr)*cin*mr floats, scratch needs min(kc,cin)*16
+ * floats (cin*16 when kc=0). Output needs cout*spatial floats.
+ * pack: weights[oc][ic] -> pw[oc/mr][ic][oc%mr], zero padded oc tail.
+ * forward: packs input inside every invocation; accumulate chunk partial sums.
+ * Returns 1 for invalid arguments or size overflow, 0 on success. */
+int conv1x1_layer_pack(const float *w, float *pw, size_t cin, size_t cout, int mr);
+int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scratch,
+                         size_t cin, size_t cout, size_t spatial, int mr, size_t kc);
+#endif

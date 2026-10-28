@@ -303,3 +303,71 @@ and timing. No packing/allocation is timed. Each call computes one tile;
 compare FLOPs/cycle because 6x16 computes 96 outputs and the others compute 80.
 The 10x8 guarded reference checks cover all three layouts and exact panel maps.
 Target-machine compilation and runtime validation remain required.
+
+## Complete Conv1x1 operator versus PyTorch (single thread)
+
+This experiment computes all output channels and spatial positions of one
+Conv1x1 call, using repeated microkernel calls. It does NOT execute an entire
+C2f block, activation or model. The default cases are `6.cv1` (128 -> 128,
+40x40) and `12.cv1` (384 -> 128, 40x40), taken from the model CSV.
+
+On ECE006, use Python 3.11 with CPU PyTorch. Example setup (one time):
+
+```bash
+/usr/bin/python3.11 -m venv "$HOME/venvs/conv1x1"
+"$HOME/venvs/conv1x1/bin/python" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+```
+
+Run from repository root:
+
+```bash
+PYTHON="$HOME/venvs/conv1x1/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer
+```
+
+If Torch is already installed elsewhere, set `PYTHON` to that interpreter.
+The runner checks Torch availability before compiling. It pins the process to
+one allowed CPU and requests one intra-op/inter-op thread, records Torch build
+configuration/backend flags in `torch_environment.json`, and runs both methods
+in inference mode. PyTorch baseline is `torch.nn.functional.conv2d`, FP32,
+contiguous NCHW, batch1, kernel1x1, stride1, padding0, groups1, no bias or SiLU.
+It uses the installed backend's normal algorithm selection, not torch.compile.
+
+`layer.c` is an experimental full-operator driver with explicit 5x16/6x16
+AVX2/FMA chunk kernels. Loop order is spatial tile -> Cin chunk -> output-channel
+tile. Each input chunk is copied from NCHW into `[chunkCin][16]` once and reused
+across output-channel tiles. Weights are `[ocBlock][Cin][Mr]`, with zero padding
+for the final output-channel group. All output/spatial tails are computed via
+bounded temporary tiles. Each call overwrites the full NCHW output.
+
+Sweep `Mr=5,6` and `KC=0,128,256`; KC=0 reduces all Cin in one chunk. Subsequent
+chunks load partial sums from output, accumulate, and write them back. KC128/256
+reduce the active micro-panel footprint but increase partial-sum traffic;
+performance improvement is a hypothesis to measure, not guaranteed. The full
+weight array can still exceed L1, and L1 associativity/other live data matter.
+
+Timing boundaries:
+
+- `pytorch`: complete F.conv2d call, including its internal preparation and returned output allocation.
+- `weight_once`: C operator with input packing on EVERY invocation; weights packed once outside timing.
+- `weight_each_call`: same operator, including weight packing on EVERY invocation.
+- C scratch, packed-weight storage and output are allocated outside timing; C performs no allocation per call. This allocation difference is explicitly reported.
+- Python call and ctypes dispatch overhead are included. Packing is never silently excluded from the per-call input path.
+
+Both methods consume identical tensors and are compared against a double-precision
+matrix product before timing. Additional guarded cases test KC boundaries,
+channel/spatial tails, overwrite semantics, exact weight mapping and input
+immutability. A mismatch aborts before publishing timing for that shape.
+`torch.utils.benchmark.Timer` handles warmup/calibration; default five trials
+rotate method order and each measurement runs at least 0.1 seconds. Change
+`TRIALS` (>=3), `MIN_RUN_TIME` or `CPU` via environment variables.
+
+`layer_summary.csv` reports milliseconds, useful GFLOP/s and speedup versus
+PyTorch (>1 means faster), using `2*Cin*Cout*H*W`. `layer_raw.csv` retains all
+trial medians, within-measurement IQR and repetitions. Wall-clock timings are
+NOT converted to core cycles or percent32 using an assumed clock frequency.
+For all 19 shapes, invoke `bench_layer.py` directly with the library,
+workloads.tsv and result directory printed by the runner, plus `--all-shapes`.
+Existing microkernel benchmark modes remain unchanged. Target compilation and
+runtime verification are required; no local compilation/tests were run.
+
+PyTorch timer reference: https://docs.pytorch.org/docs/stable/benchmark_utils.html

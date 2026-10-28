@@ -1,0 +1,160 @@
+#include "layer.h"
+#include <immintrin.h>
+#include <stdint.h>
+#include <string.h>
+
+static int valid(size_t ci, size_t co, size_t spatial, int mr) {
+    const size_t limit=SIZE_MAX/sizeof(float);
+    if (!ci || !co || !spatial || (mr!=5 && mr!=6)) return 0;
+    if (co>limit-(size_t)mr || ci>limit/16 || ci>limit/(co+(size_t)mr)) return 0;
+    return ci<=limit/spatial && co<=limit/spatial;
+}
+
+int conv1x1_layer_pack(const float *w, float *pw, size_t ci, size_t co, int mr) {
+    if (!w || !pw || !valid(ci,co,1,mr)) return 1;
+    size_t m=(size_t)mr;
+    for (size_t ob=0; ob<co; ob+=m)
+        for (size_t ic=0; ic<ci; ++ic)
+            for (size_t r=0; r<m; ++r)
+                pw[(ob/m)*ci*m+ic*m+r]=ob+r<co ? w[(ob+r)*ci+ic] : 0.0f;
+    return 0;
+}
+
+static __attribute__((noinline)) void chunk5(const float *x, const float *w, float *y,
+        size_t k, size_t stride, int add) {
+    __m256 c0a=add ? _mm256_loadu_ps(y+0*stride+0) : _mm256_setzero_ps();
+    __m256 c0b=add ? _mm256_loadu_ps(y+0*stride+8) : _mm256_setzero_ps();
+    __m256 c1a=add ? _mm256_loadu_ps(y+1*stride+0) : _mm256_setzero_ps();
+    __m256 c1b=add ? _mm256_loadu_ps(y+1*stride+8) : _mm256_setzero_ps();
+    __m256 c2a=add ? _mm256_loadu_ps(y+2*stride+0) : _mm256_setzero_ps();
+    __m256 c2b=add ? _mm256_loadu_ps(y+2*stride+8) : _mm256_setzero_ps();
+    __m256 c3a=add ? _mm256_loadu_ps(y+3*stride+0) : _mm256_setzero_ps();
+    __m256 c3b=add ? _mm256_loadu_ps(y+3*stride+8) : _mm256_setzero_ps();
+    __m256 c4a=add ? _mm256_loadu_ps(y+4*stride+0) : _mm256_setzero_ps();
+    __m256 c4b=add ? _mm256_loadu_ps(y+4*stride+8) : _mm256_setzero_ps();
+    for (size_t ic=0; ic<k; ++ic, w+=5) {
+        __m256 a=_mm256_loadu_ps(x+ic*16);
+        __m256 b=_mm256_loadu_ps(x+ic*16+8);
+        __m256 v;
+        v=_mm256_broadcast_ss(w+0);
+        c0a=_mm256_fmadd_ps(a,v,c0a);
+        c0b=_mm256_fmadd_ps(b,v,c0b);
+        v=_mm256_broadcast_ss(w+1);
+        c1a=_mm256_fmadd_ps(a,v,c1a);
+        c1b=_mm256_fmadd_ps(b,v,c1b);
+        v=_mm256_broadcast_ss(w+2);
+        c2a=_mm256_fmadd_ps(a,v,c2a);
+        c2b=_mm256_fmadd_ps(b,v,c2b);
+        v=_mm256_broadcast_ss(w+3);
+        c3a=_mm256_fmadd_ps(a,v,c3a);
+        c3b=_mm256_fmadd_ps(b,v,c3b);
+        v=_mm256_broadcast_ss(w+4);
+        c4a=_mm256_fmadd_ps(a,v,c4a);
+        c4b=_mm256_fmadd_ps(b,v,c4b);
+    }
+    _mm256_storeu_ps(y+0*stride+0,c0a);
+    _mm256_storeu_ps(y+0*stride+8,c0b);
+    _mm256_storeu_ps(y+1*stride+0,c1a);
+    _mm256_storeu_ps(y+1*stride+8,c1b);
+    _mm256_storeu_ps(y+2*stride+0,c2a);
+    _mm256_storeu_ps(y+2*stride+8,c2b);
+    _mm256_storeu_ps(y+3*stride+0,c3a);
+    _mm256_storeu_ps(y+3*stride+8,c3b);
+    _mm256_storeu_ps(y+4*stride+0,c4a);
+    _mm256_storeu_ps(y+4*stride+8,c4b);
+}
+
+static __attribute__((noinline)) void chunk6(const float *x, const float *w, float *y,
+        size_t k, size_t stride, int add) {
+    __m256 c0a=add ? _mm256_loadu_ps(y+0*stride+0) : _mm256_setzero_ps();
+    __m256 c0b=add ? _mm256_loadu_ps(y+0*stride+8) : _mm256_setzero_ps();
+    __m256 c1a=add ? _mm256_loadu_ps(y+1*stride+0) : _mm256_setzero_ps();
+    __m256 c1b=add ? _mm256_loadu_ps(y+1*stride+8) : _mm256_setzero_ps();
+    __m256 c2a=add ? _mm256_loadu_ps(y+2*stride+0) : _mm256_setzero_ps();
+    __m256 c2b=add ? _mm256_loadu_ps(y+2*stride+8) : _mm256_setzero_ps();
+    __m256 c3a=add ? _mm256_loadu_ps(y+3*stride+0) : _mm256_setzero_ps();
+    __m256 c3b=add ? _mm256_loadu_ps(y+3*stride+8) : _mm256_setzero_ps();
+    __m256 c4a=add ? _mm256_loadu_ps(y+4*stride+0) : _mm256_setzero_ps();
+    __m256 c4b=add ? _mm256_loadu_ps(y+4*stride+8) : _mm256_setzero_ps();
+    __m256 c5a=add ? _mm256_loadu_ps(y+5*stride+0) : _mm256_setzero_ps();
+    __m256 c5b=add ? _mm256_loadu_ps(y+5*stride+8) : _mm256_setzero_ps();
+    for (size_t ic=0; ic<k; ++ic, w+=6) {
+        __m256 a=_mm256_loadu_ps(x+ic*16);
+        __m256 b=_mm256_loadu_ps(x+ic*16+8);
+        __m256 v;
+        v=_mm256_broadcast_ss(w+0);
+        c0a=_mm256_fmadd_ps(a,v,c0a);
+        c0b=_mm256_fmadd_ps(b,v,c0b);
+        v=_mm256_broadcast_ss(w+1);
+        c1a=_mm256_fmadd_ps(a,v,c1a);
+        c1b=_mm256_fmadd_ps(b,v,c1b);
+        v=_mm256_broadcast_ss(w+2);
+        c2a=_mm256_fmadd_ps(a,v,c2a);
+        c2b=_mm256_fmadd_ps(b,v,c2b);
+        v=_mm256_broadcast_ss(w+3);
+        c3a=_mm256_fmadd_ps(a,v,c3a);
+        c3b=_mm256_fmadd_ps(b,v,c3b);
+        v=_mm256_broadcast_ss(w+4);
+        c4a=_mm256_fmadd_ps(a,v,c4a);
+        c4b=_mm256_fmadd_ps(b,v,c4b);
+        v=_mm256_broadcast_ss(w+5);
+        c5a=_mm256_fmadd_ps(a,v,c5a);
+        c5b=_mm256_fmadd_ps(b,v,c5b);
+    }
+    _mm256_storeu_ps(y+0*stride+0,c0a);
+    _mm256_storeu_ps(y+0*stride+8,c0b);
+    _mm256_storeu_ps(y+1*stride+0,c1a);
+    _mm256_storeu_ps(y+1*stride+8,c1b);
+    _mm256_storeu_ps(y+2*stride+0,c2a);
+    _mm256_storeu_ps(y+2*stride+8,c2b);
+    _mm256_storeu_ps(y+3*stride+0,c3a);
+    _mm256_storeu_ps(y+3*stride+8,c3b);
+    _mm256_storeu_ps(y+4*stride+0,c4a);
+    _mm256_storeu_ps(y+4*stride+8,c4b);
+    _mm256_storeu_ps(y+5*stride+0,c5a);
+    _mm256_storeu_ps(y+5*stride+8,c5b);
+}
+
+int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scratch,
+                         size_t ci, size_t co, size_t spatial, int mr, size_t kc) {
+    if (!x || !pw || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
+    if (!kc || kc>ci) kc=ci;
+    size_t m=(size_t)mr;
+    for (size_t p=0; p<spatial; p+=16) {
+        size_t nr=spatial-p<16 ? spatial-p : 16;
+        for (size_t kb=0; kb<ci; kb+=kc) {
+            size_t k=ci-kb<kc ? ci-kb : kc;
+            for (size_t ic=0; ic<k; ++ic) {
+                float *dest=scratch+ic*16;
+                if (nr==16) {
+                    _mm256_storeu_ps(dest,_mm256_loadu_ps(x+(kb+ic)*spatial+p));
+                    _mm256_storeu_ps(dest+8,_mm256_loadu_ps(x+(kb+ic)*spatial+p+8));
+                } else {
+                    memcpy(dest,x+(kb+ic)*spatial+p,nr*sizeof(float));
+                    memset(dest+nr,0,(16-nr)*sizeof(float));
+                }
+            }
+            for (size_t ob=0; ob<co; ob+=m) {
+                const float *w=pw+(ob/m)*ci*m+kb*m;
+                float *out=y+ob*spatial+p;
+                if (nr==16 && co-ob>=m) {
+                    if (mr==5) chunk5(scratch,w,out,k,spatial,kb!=0);
+                    else chunk6(scratch,w,out,k,spatial,kb!=0);
+                } else {
+                    /* Temporary full tile prevents tail reads/writes outside y. */
+                    float tile[6*16];
+                    size_t rows=co-ob<m ? co-ob : m;
+                    memset(tile,0,sizeof(tile));
+                    if (kb)
+                        for (size_t r=0; r<rows; ++r)
+                            memcpy(tile+r*16,out+r*spatial,nr*sizeof(float));
+                    if (mr==5) chunk5(scratch,w,tile,k,16,kb!=0);
+                    else chunk6(scratch,w,tile,k,16,kb!=0);
+                    for (size_t r=0; r<rows; ++r)
+                        memcpy(out+r*spatial,tile+r*16,nr*sizeof(float));
+                }
+            }
+        }
+    }
+    return 0;
+}

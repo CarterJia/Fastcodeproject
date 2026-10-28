@@ -1,0 +1,197 @@
+"""Complete Conv1x1 operator comparison, not a C2f/network benchmark. Python 3.11 + CPU PyTorch."""
+import argparse
+import ctypes
+import csv
+import json
+import os
+from pathlib import Path
+import platform
+import random
+import statistics
+import sys
+
+import torch
+import torch.nn.functional as F
+from torch.utils.benchmark import Timer
+
+PTR = ctypes.POINTER(ctypes.c_float)
+SIZE = ctypes.c_size_t
+
+
+def pointer(t):
+    assert t.device.type == 'cpu' and t.dtype == torch.float32 and t.is_contiguous()
+    return ctypes.cast(t.data_ptr(), PTR)
+
+
+class PackedLayer:
+    def __init__(self, lib, x, w, mr, kc):
+        self.x, self.w, self.mr, self.kc = x, w, mr, kc
+        self.ci, self.co = x.shape[1], w.shape[0]
+        self.spatial = x.shape[2] * x.shape[3]
+        self.y = torch.empty((1, self.co, x.shape[2], x.shape[3]))
+        self.pw = torch.empty(((self.co + mr - 1) // mr) * self.ci * mr)
+        self.scratch = torch.empty(min(kc or self.ci, self.ci) * 16)
+        self.lib = lib
+        self.pack_args = (pointer(w), pointer(self.pw), self.ci, self.co, mr)
+        self.forward_args = (pointer(x), pointer(self.pw), pointer(self.y),
+                             pointer(self.scratch), self.ci, self.co, self.spatial, mr, kc)
+        if lib.conv1x1_layer_pack(*self.pack_args):
+            raise RuntimeError('Weight packing rejected dimensions')
+
+    def forward(self):
+        return self.lib.conv1x1_layer_packed(*self.forward_args)
+
+    def forward_repack(self):
+        self.lib.conv1x1_layer_pack(*self.pack_args)
+        return self.forward()
+
+
+def guarded(n):
+    allocation = torch.full((n + 32,), 12345.0)
+    return allocation, allocation[16:-16]
+
+
+def guard_ok(allocation):
+    return bool(torch.all(allocation[:16] == 12345.0) and
+                torch.all(allocation[-16:] == 12345.0))
+
+
+def check_edges(lib):
+    # Independent double reduction checks KC boundaries, all channel/spatial tails,
+    # overwrite semantics and guards. Nonzero initial outputs expose bad kb logic.
+    for ci in (1, 127, 128, 129, 255, 256, 257, 384, 512):
+        for co, spatial in ((1, 1), (5, 15), (6, 16), (7, 17), (11, 33)):
+            x = torch.randn(1, ci, 1, spatial)
+            w = torch.randn(co, ci, 1, 1) / ci**0.5
+            ref = (w.double().view(co, ci) @ x.double().view(ci, spatial)).view(1, co, 1, spatial)
+            for mr in (5, 6):
+                for kc in (0, 128, 256):
+                    runner = PackedLayer(lib, x, w, mr, kc)
+                    ay, y = guarded(co * spatial)
+                    ap, pw = guarded(runner.pw.numel())
+                    ax, scratch = guarded(runner.scratch.numel())
+                    runner.y = y.view(1, co, 1, spatial)
+                    runner.pw, runner.scratch = pw, scratch
+                    runner.pack_args = (pointer(w), pointer(pw), ci, co, mr)
+                    runner.forward_args = (pointer(x), pointer(pw), pointer(y), pointer(scratch),
+                                           ci, co, spatial, mr, kc)
+                    if lib.conv1x1_layer_pack(*runner.pack_args):
+                        raise RuntimeError('Packing edge case rejected')
+                    expected = torch.zeros((co + mr - 1) // mr, ci, mr)
+                    for oc in range(co):
+                        expected[oc // mr, :, oc % mr] = w[oc, :, 0, 0]
+                    if not torch.equal(pw, expected.flatten()):
+                        raise RuntimeError('Weight panel map mismatch')
+                    original = (x.clone(), w.clone(), pw.clone())
+                    for initial in (float('nan'), -777.0):
+                        y.fill_(initial)
+                        if runner.forward():
+                            raise RuntimeError('Forward edge case rejected')
+                        if not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                            raise RuntimeError('Double reference mismatch: ' + str((ci, co, spatial, mr, kc)))
+                        if not all(guard_ok(a) for a in (ay, ap, ax)):
+                            raise RuntimeError('Panel/output guard overwritten')
+                        if not all(torch.equal(a, b) for a, b in zip((x, w, pw), original)):
+                            raise RuntimeError('Input/weight mutation')
+    print('# PASS: double reference, KC boundaries, spatial/channel tails, overwrite, panel maps, guards and immutability', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('library', type=Path)
+    parser.add_argument('workloads', type=Path)
+    parser.add_argument('results', type=Path)
+    parser.add_argument('--all-shapes', action='store_true', help='Run all 19 distinct shapes instead of the two C2f examples')
+    parser.add_argument('--trials', type=int, default=5)
+    parser.add_argument('--min-run-time', type=float, default=0.1)
+    args = parser.parse_args()
+    if args.trials < 3 or args.min_run_time <= 0:
+        parser.error('Require >=3 trials and positive min-run-time')
+    args.results.mkdir(parents=True, exist_ok=True)
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
+    torch.manual_seed(123)
+    lib = ctypes.CDLL(str(args.library.resolve()))
+    lib.conv1x1_layer_pack.argtypes = [PTR, PTR, SIZE, SIZE, ctypes.c_int]
+    lib.conv1x1_layer_pack.restype = ctypes.c_int
+    lib.conv1x1_layer_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int, SIZE]
+    lib.conv1x1_layer_packed.restype = ctypes.c_int
+    metadata = dict(python=sys.version, torch=torch.__version__, platform=platform.platform(),
+                    affinity=sorted(os.sched_getaffinity(0)), threads=torch.get_num_threads(),
+                    interop_threads=torch.get_num_interop_threads(),
+                    mkldnn_enabled=torch.backends.mkldnn.enabled,
+                    config=torch.__config__.show(), timer='wall time; torch.utils.benchmark.Timer',
+                    dtype='float32', layout='contiguous NCHW', bias=False, activation=False,
+                    batch=1, stride=1, groups=1, trials=args.trials,
+                    min_run_time=args.min_run_time, all_shapes=args.all_shapes)
+    (args.results / 'torch_environment.json').write_text(json.dumps(metadata, indent=2))
+    print('# Complete Conv1x1 operator, FP32 NCHW, 1 thread, no bias/activation; input packing ALWAYS timed', flush=True)
+    print('# weight_once: weights prepared outside timing; weight_each_call: weight packing also timed', flush=True)
+    print('# C output/scratch allocation excluded; torch F.conv2d includes returned output allocation; Python/ctypes overhead included', flush=True)
+    fieldnames = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc',
+                  'trial', 'seconds', 'iqr_seconds', 'number_per_run', 'gflops', 'speedup_vs_torch']
+    with (args.results / 'layer_raw.csv').open('w', newline='') as rawfile, \
+            (args.results / 'layer_summary.csv').open('w', newline='') as summaryfile, torch.inference_mode():
+        check_edges(lib)
+        raw = csv.DictWriter(rawfile, fieldnames=fieldnames)
+        raw.writeheader()
+        summary = csv.writer(summaryfile)
+        header = ['layers', 'cin', 'cout', 'h', 'w', 'method', 'mr', 'kc', 'median_ms', 'gflops', 'speedup_vs_torch']
+        summary.writerow(header)
+        print(','.join(header), flush=True)
+        for line in args.workloads.read_text().splitlines():
+            label, n, ci, co, h, w = line.split()
+            if not args.all_shapes and label not in ('6.cv1', '12.cv1'):
+                continue
+            n, ci, co, h, w = map(int, (n, ci, co, h, w))
+            if n != 1:
+                raise ValueError('Only batch 1 supported')
+            x = torch.randn(n, ci, h, w)
+            weight = torch.randn(co, ci, 1, 1) / ci**0.5
+            ref = (weight.double().view(co, ci) @ x.double().view(ci, h*w)).view(n, co, h, w)
+            def pytorch_call():
+                return F.conv2d(x, weight, bias=None, stride=1, padding=0)
+            if not torch.allclose(pytorch_call().double(), ref, atol=1e-4, rtol=1e-4):
+                raise RuntimeError('PyTorch disagrees with double reference: ' + label)
+            cases = [('pytorch', 0, 0, pytorch_call)]
+            runners = []
+            for mr in (5, 6):
+                for kc in (0, 128, 256):
+                    runner = PackedLayer(lib, x, weight, mr, kc)
+                    runners.append(runner)
+                    for method, fn in (('weight_once', runner.forward), ('weight_each_call', runner.forward_repack)):
+                        runner.y.fill_(float('nan'))
+                        if fn() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                            raise RuntimeError('C layer mismatch: ' + str((label, method, mr, kc)))
+                        cases.append((method, mr, kc, fn))
+            times = {case[:3]: [] for case in cases}
+            records = []
+            # Rotate order so thermal/frequency drift does not always favor one method.
+            random.Random(123).shuffle(cases)
+            flops = 2*n*ci*co*h*w
+            for trial in range(args.trials):
+                for method, mr, kc, fn in cases[trial % len(cases):] + cases[:trial % len(cases)]:
+                    measurement = Timer('fn()', globals={'fn': fn}, num_threads=1).blocked_autorange(min_run_time=args.min_run_time)
+                    seconds = measurement.median
+                    times[(method, mr, kc)].append(seconds)
+                    records.append(dict(layers=label, cin=ci, cout=co, h=h, w=w, method=method,
+                                        mr=mr, kc=kc, trial=trial, seconds=seconds,
+                                        iqr_seconds=measurement.iqr, number_per_run=measurement.number_per_run,
+                                        gflops=flops/seconds/1e9))
+            torch_median = statistics.median(times[('pytorch', 0, 0)])
+            for record in records:
+                record['speedup_vs_torch'] = torch_median / record['seconds']
+                raw.writerow(record)
+            for key, samples in sorted(times.items()):
+                seconds = statistics.median(samples)
+                row = [label, ci, co, h, w, *key, '{:.4f}'.format(seconds*1e3),
+                       '{:.3f}'.format(flops/seconds/1e9), '{:.4f}'.format(torch_median/seconds)]
+                summary.writerow(row)
+                print(','.join(map(str, row)), flush=True)
+            rawfile.flush()
+            summaryfile.flush()
+    print('# Complete Conv1x1 operator timings include all tiles/tails and per-call input packing; KC=0 is unblocked.', flush=True)
+
+
+if __name__ == '__main__':
+    main()

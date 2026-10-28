@@ -21,3 +21,8 @@ check: $(BUILD)/check
 sanitize: | $(BUILD)
 	$(CC) $(CFLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer test.c kernels.c $(LDLIBS) -o $(BUILD)/check-sanitize
 	$(BUILD)/check-sanitize
+
+.PHONY: layer-library
+layer-library: $(BUILD)/libconv1x1_layer.so
+$(BUILD)/libconv1x1_layer.so: layer.c layer.h kernels.c kernels.h Makefile | $(BUILD)
+	$(CC) $(CFLAGS) -fPIC -shared layer.c kernels.c $(LDLIBS) -o $@
