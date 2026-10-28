@@ -172,6 +172,74 @@ static void packed_tile_checks(void) {
     printf("PASS: %u tile cases; baseline/packed, exact packing map, double reference, changed weights, overwrite, guards, stride gaps and input immutability\n",count);
 }
 
+/* Compact input, unchanged NCHW output, independent of weight layout. */
+static void input_packed_checks(void) {
+    typedef void (*tile_fn)(const float *, const float *, float *, size_t, size_t);
+    typedef void (*pack_fn)(const float *, float *, size_t);
+    const tile_fn tiles[2][2] = {
+        {conv1x1_tile_5x16_input_packed,conv1x1_tile_5x16_both_packed},
+        {conv1x1_tile_6x16_input_packed,conv1x1_tile_6x16_both_packed}
+    };
+    const pack_fn pack_weights[] = {conv1x1_pack_weights_5,conv1x1_pack_weights_6};
+    const size_t channels[] = {1,3,7,32,128,384};
+    const size_t strides[] = {16,33,400};
+    unsigned count=0;
+    for (size_t v=0;v<2;++v)
+        for (size_t k=0;k<sizeof(channels)/sizeof(channels[0]);++k)
+            for (size_t t=0;t<sizeof(strides)/sizeof(strides[0]);++t)
+                for (size_t off=0;off<2;++off) {
+                    size_t mr=v+5, ci=channels[k], stride=strides[t];
+                    struct buffer x=buffer(ci*stride,off), px=buffer(ci*16,off);
+                    struct buffer w=buffer(mr*ci,off), pw=buffer(mr*ci,off);
+                    struct buffer y=buffer(mr*stride,off);
+                    /* First tile and last valid tile, including nonzero offsets. */
+                    for (size_t start=0;;start=stride-16) {
+                        for (unsigned repeat=0;repeat<2;++repeat) {
+                            for (size_t i=0;i<x.n;++i) x.data[i]=random_value();
+                            for (size_t i=0;i<w.n;++i) w.data[i]=random_value()/sqrtf((float)ci);
+                            uint64_t hx=hash(&x), hw=hash(&w);
+                            for (size_t i=0;i<px.n;++i) px.data[i]=NAN;
+                            conv1x1_pack_input_16(x.data+start,px.data,ci,stride);
+                            for (size_t ic=0;ic<ci;++ic)
+                                for (size_t p=0;p<16;++p)
+                                    if (px.data[ic*16+p]!=x.data[ic*stride+start+p])
+                                        fail("input packing index mismatch");
+                            pack_weights[v](w.data,pw.data,ci);
+                            uint64_t hp=hash(&px), hwp=hash(&pw);
+                            for (size_t method=0;method<2;++method) {
+                                for (size_t i=0;i<y.n;++i) y.data[i]=sentinel;
+                                for (size_t oc=0;oc<mr;++oc)
+                                    for (size_t p=0;p<16;++p)
+                                        y.data[oc*stride+start+p]=repeat ? -777.0f : NAN;
+                                tiles[v][method](px.data,method ? pw.data : w.data,
+                                                 y.data+start,ci,stride);
+                                for (size_t oc=0;oc<mr;++oc)
+                                    for (size_t p=0;p<stride;++p) {
+                                        float got=y.data[oc*stride+p];
+                                        if (p<start || p>=start+16) {
+                                            if (got!=sentinel) fail("input-packed tile changed output gaps");
+                                        } else {
+                                            double ref=0;
+                                            for (size_t ic=0;ic<ci;++ic)
+                                                ref+=(double)x.data[ic*stride+p]*w.data[oc*ci+ic];
+                                            if (!isfinite(got) || fabs((double)got-ref)>1e-4+1e-4*fabs(ref))
+                                                fail("input-packed numerical mismatch");
+                                        }
+                                    }
+                                guards(x); guards(px); guards(w); guards(pw); guards(y);
+                                if (hash(&x)!=hx || hash(&w)!=hw || hash(&px)!=hp || hash(&pw)!=hwp)
+                                    fail("input-packed tile changed source/panels");
+                            }
+                        }
+                        ++count;
+                        if (start==stride-16) break;
+                    }
+                    free(x.allocation); free(px.allocation); free(w.allocation);
+                    free(pw.allocation); free(y.allocation);
+                }
+    printf("PASS: %u input-panel tile positions; exact input map, both weight layouts, double reference, changed inputs, overwrite, guards and unchanged output gaps\n",count);
+}
+
 int main(int argc, char **argv) {
     if (argc > 2) { fprintf(stderr, "Usage: %s [workloads.tsv|--tiles]\n", argv[0]); return 2; }
     __builtin_cpu_init();
@@ -179,6 +247,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "SKIP: requires AVX2/FMA\n"); return 77;
     }
     packed_tile_checks();
+    input_packed_checks();
     if (argc == 2 && !strcmp(argv[1],"--tiles")) return 0;
     invalid_cases();
     const int channels[] = {1,4,5,6,7,10,11,12,13,15,18};

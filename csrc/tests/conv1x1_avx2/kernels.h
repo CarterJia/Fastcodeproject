@@ -31,4 +31,19 @@ void conv1x1_tile_5x16_packed(const float *x, const float *packed, float *y,
                             size_t cin, size_t spatial);
 void conv1x1_tile_6x16_packed(const float *x, const float *packed, float *y,
                             size_t cin, size_t spatial);
+/* Pack one input tile as packed[ic*16+p] = x[ic*source_stride+p], p=0..15.
+ * cin>0, source_stride>=16; source/destination adequately sized, nonoverlapping.
+ * Input may point into a channel if its next 16 floats are valid. No validation. */
+void conv1x1_pack_input_16(const float *x, float *packed, size_t cin, size_t source_stride);
+/* Compact-input tile consumers: x is [cin][16], spatial is OUTPUT stride only.
+ * _input_packed expects original [Mr][cin] weights;
+ * _both_packed expects packed [cin][Mr] weights. Same full-tile preconditions. */
+void conv1x1_tile_5x16_input_packed(const float *x, const float *w, float *y,
+                                  size_t cin, size_t spatial);
+void conv1x1_tile_6x16_input_packed(const float *x, const float *w, float *y,
+                                  size_t cin, size_t spatial);
+void conv1x1_tile_5x16_both_packed(const float *x, const float *w, float *y,
+                                 size_t cin, size_t spatial);
+void conv1x1_tile_6x16_both_packed(const float *x, const float *w, float *y,
+                                 size_t cin, size_t spatial);
 #endif

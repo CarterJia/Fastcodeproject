@@ -2,7 +2,7 @@
 
 Standalone pure FP32 Conv1x1 experiment for ECE006 (Broadwell, AVX2/FMA).
 No bias, SiLU, or integration into the existing Conv/C2f implementation.
-The benchmark compares original and prepacked weights, excluding packing time.
+The benchmark independently compares input and weight packing, excluding preparation time.
 `artifacts/conv1by1.md` remains a local, Git-ignored design record.
 
 ## First step: target correctness and assembly
@@ -112,93 +112,96 @@ bash csrc/tests/conv1x1_avx2/run.sh bench
 CPU=0 TRIALS=11 bash csrc/tests/conv1x1_avx2/run.sh bench
 ```
 
-The benchmark compares four complete-tile cases, Mr=5/6 and Nr=16:
+The benchmark compares eight cases: Mr=5/6, Nr=16, four memory methods each.
 
-| Method | Weight layout | Timed operation |
-|---|---|---|
-| baseline | Original [Mr][Cin] | Original microkernel |
-| prepacked | Packed [Cin][Mr] | Packed-weight microkernel |
+| Method | Input for current tile | Weights | Output |
+|---|---|---|---|
+| baseline | Original channel stride | Original [Mr][Cin] | Original channel stride |
+| prepacked | Original channel stride | Packed [Cin][Mr] | Original channel stride |
+| input_packed | Compact [Cin][16] | Original [Mr][Cin] | Original channel stride |
+| both_packed | Compact [Cin][16] | Packed [Cin][Mr] | Original channel stride |
 
-**Packing is excluded from all reported microkernel times.** For every Cin, the
-runner's benchmark allocates two separate buffers and calls
-`conv1x1_pack_weights_5/6` once, before correctness checks, calibration, warmup and
-measurement. All later repetitions reuse the corresponding immutable packed
-buffer. The timed call path contains no pack operation and no allocation.
-This follows the HW3 microkernel timing convention. It measures kernel efficiency,
-not the complete Conv operation's packing-inclusive performance.
+**All packing is excluded from timing.** Each input/weight panel is prepared
+once before reference checks, calibration, warmup and timed loops. Panels are
+reused without modification. The timed path only calls the selected tile with
+its selected input/weight buffers; allocation/copies/conversion are not timed.
 
-The exact transformation is `packed[ic*Mr+oc] = original[oc*Cin+ic]`.
-`conv1x1_tile_5x16_packed/6x16_packed` broadcast weights from fixed offsets and
-advance the packed pointer by Mr floats per Cin step. Input loads, FMA order,
-accumulators and final stores match the baseline. The packers are scalar copies;
-their speed does not contribute to these microkernel timing results. No K
-unrolling, input packing or change to the original full-Conv API is introduced.
+Input packing copies `packed_x[ic*16+p] = x[ic*source_stride+p]`, p=0..15, with
+two AVX vector loads/stores per channel in `conv1x1_pack_input_16`. It gathers
+a 16-position spatial tile across Cin without transposing channels into SIMD
+lanes. The compact-input consumers preserve the exact original FMA order,
+accumulators and output stores, changing only input channel addressing to
+stride 16. Original four tile functions are preserved. `_input_packed` expects
+original weights; `_both_packed` expects packed weights. In these new helpers
+only, `spatial` means OUTPUT channel stride; input stride is always 16.
 
-In `bench` mode, Cin sweeps 32, 48, 64, 96, 128, 192, 256 and 384. Input is
-compact `[Cin][16]`, output `[Mr][16]`, both with channel stride 16 floats.
-In `bench-real`, the channel stride is the selected model layer's actual H*W.
-Both methods compute the
-same outputs from identical original input/weight values. Useful FLOPs/call are
-`2*Mr*16*Cin` (160*Cin or 192*Cin). Included work is initialization, input and
-weight loads/broadcasts, FMA reduction, final stores and function-call/harness
-overhead. Conv outer loops and tails are excluded. The reference peak remains
-32 FP32 FLOPs/core-cycle. Warm repeated buffers are not an all-L1 guarantee.
+The weight transformation remains `packed_w[ic*Mr+oc] = original_w[oc*Cin+ic]`.
+Weights have separate Mr5/Mr6 panels. No K unrolling, output packing, channel-axis
+SIMD, complete Conv integration or packing-inclusive timing is added.
 
-Before timing, `check --tiles` exercises 144 tile configurations: Mr=5/6, twelve
-Cin values, strides 16/17/33, and aligned/4-byte-offset buffers. It verifies exact
-packing indices, baseline/packed outputs against double reference, guards, stride
-gaps, input/weight immutability, fresh packing after changed weights, and output
-overwrite. The benchmark also checks all four exact buffers before timing.
-`run.sh check` runs both these tests and the original full-Conv correctness suite.
-No target correctness pass is claimed until execution on ECE006.
+Use these same-weight comparisons to isolate input-layout benefits:
 
-All four cases use a common repetition count per Cin (calibrated to 10 ms or
-capped at 1,048,576 calls). Seven trials rotate measurement order, with warmup
-before every sample. Timing uses a pinned per-thread Linux CPU_CYCLES event,
-excluding kernel/hypervisor execution. Unavailable/multiplexed samples fail. No
-TSC conversion or fixed frequency scaling is used. Wall time includes timer and
-enable/disable syscall overhead; small user-space harness overhead also remains.
+- `input_packed` versus `baseline`: original weights held fixed.
+- `both_packed` versus `prepacked`: packed weights held fixed.
 
-Raw rows include layer identity, layout, H/W and model Cout, and explicitly label `scope=microkernel_packing_excluded` and method
-`baseline` or `prepacked`. The summary reports median kernel cycles, ns,
-FLOPs/core-cycle, percent of 32 and `speedup_vs_baseline` (baseline median cycles
-/ this method's median cycles). Greater than 1 means faster. Previous CSV schemas and packing-inclusive or full-Conv scopes are rejected,
-so they cannot be silently mixed with this experiment. Compare baseline/prepacked from the same run.
+Output addresses are identical for every method, which avoids attributing output
+layout changes to input packing. Results include input addressing specialization
+as well as memory layout effects; they alone do not distinguish cache conflicts,
+TLB costs or instruction-count effects.
 
-Results include `checks.txt`, `raw.csv`, `summary.csv`, environment/build logs,
-`kernels.s`, `kernels.disassembly.txt`, and `bench.disassembly.txt`. Inspect both
-tile bodies and the harness to confirm no packing in the timed loop, no unexpected
-spills and the intended 256-bit memory operations. No local compilation/tests
-were run for this change; validate on ECE006.
+`bench` keeps compact stride 16, Cin=32/48/64/96/128/192/256/384, as a control.
+Here the input copy has no logical layout benefit, since source is already
+compact. Use `bench-real` for the actual NCHW layout comparison below. Useful
+FLOPs/call are always `2*Mr*16*Cin`; only one full tile is computed. Included work
+is initialization, input/weight loads and broadcasts, FMA, stores and call/harness
+overhead. Compare with 32 FP32 FLOPs/core-cycle hardware FMA peak.
 
-## Real YOLOv8 NCHW strides: original versus prepacked weights
+Before timing, `check --tiles` runs the existing 144 weight-layout cases and 120
+input-panel tile positions. The latter cover Cin=1/3/7/32/128/384, source/output
+strides 16/33/400, aligned and 4-byte-offset buffers, first and last valid spatial
+tile positions, repeated changed inputs/weights, exact input packing maps, both
+weight layouts, double reference, guard regions, immutable inputs/panels and
+untouched output gaps. `bench-real` also checks every one of its eight exact
+buffer paths against the original NCHW values and verifies output gaps outside
+timing. `run.sh check` adds the original full-Conv suite. Target execution is
+required; no local target compilation or tests were run for this change.
+
+All eight cases share values, output allocation and a common repetition count
+per shape, calibrated to 10 ms or capped at 1,048,576 calls. Seven trials rotate
+case order with warmup before each sample. The timer remains pinned per-thread
+Linux CPU_CYCLES, excluding kernel/hypervisor. Unavailable/multiplexed events
+fail. No TSC or fixed frequency conversion. Warm buffers are not guaranteed to
+fit in L1; small timer/harness costs remain.
+
+Raw CSV fields `input_stride` and `output_stride` explicitly distinguish the two
+addressing patterns. `spatial_stride` and `layout` describe the source/output
+layout (nchw or compact), not the packed input. Layer/H/W/model_cout identify the
+model workload. Summary metrics include median cycles/ns, FLOPs/core-cycle,
+percent of 32, overall `speedup_vs_baseline` and **`input_packing_speedup`**:
+this last column is baseline/input_packed cycles for input_packed, and
+prepacked/both_packed cycles for both_packed (controls report 1). Greater than 1
+means faster. Old schemas lacking the separate strides are rejected.
+
+## Real YOLOv8 NCHW strides
 
 ```bash
 bash csrc/tests/conv1x1_avx2/run.sh bench-real
 ```
 
-The existing workload extractor supplies all 16 C2f cv1/cv2 identities from the
-repo's YOLOv8n CSV (12 distinct shapes): actual Cin and H/W of 160x160, 80x80,
-40x40 and 20x20. Values remain synthetic. Original and prepacked weight kernels
-share exactly the same input values and physical NCHW layout. Only weights are
-packed. There is no input packing or layout conversion in this mode.
+The existing extractor supplies all 16 C2f cv1/cv2 identities (12 distinct shapes)
+from the YOLOv8n CSV: actual Cin and H/W 160x160, 80x80, 40x40, 20x20. Values are
+synthetic. Each sample computes the first 16 spatial positions of the first Mr
+output channels. The original input occupies Cin*H*W floats and the packed
+input occupies Cin*16 floats. All output methods use the same 6*H*W allocation
+and output channel stride H*W. `model_cout` is metadata, not the number of
+channels computed per call; do not multiply FLOPs by full H/W or model Cout.
 
-Each measured invocation computes only the first spatial tile p=0..15 of the
-first Mr output channels. `spatial=H*W` is passed to both input and output:
-input buffers have Cin*H*W floats and output buffers have 6*H*W floats (enough
-for either tile). Original/packed weights cover only those first 5/6 filters.
-`model_cout` records the source layer, not the number of channels computed per
-call. Useful FLOPs stay 2*Mr*16*Cin; multiplying by full H/W or model Cout would
-miscount the measured work.
+This is a warm repeated single-tile test, not full Conv traversal, a cold-cache
+experiment, real-image data, or a sweep over spatial offsets. Input packing
+changes memory footprint/address distribution, while SIMD lanes remain spatial
+positions. This diagnoses whether compact input helps the microkernel, not
+whether whole-layer input packing is profitable after conversion cost.
 
-Checks compare all 96/80 computed values with a double reference and ensure
-unused spatial positions between output channels retain their sentinels. These
-checks and all allocations/initialization/packing remain outside timing. For each
-layer all four cases use the same repetition count; variant order rotates.
-The summary keeps layer identities separate even when shapes repeat.
-
-This is a **warm repeated single-tile test with real channel spacing**. It is
-not a full Conv traversal, cold-cache experiment, real-image benchmark or a sweep
-of different spatial positions. It can expose the cost of real spacing while
-preserving the microkernel timing scope. `run.sh bench` remains available for
-the compact stride-16 control; compare original/prepacked from the same run.
+Results retain checks/raw/summary/environment/build logs plus kernel and harness
+disassembly. Inspect input stride 16 versus original stride H*W, output stores
+unchanged, and spills before interpreting performance.
