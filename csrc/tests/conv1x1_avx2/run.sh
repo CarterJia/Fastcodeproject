@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd -- "$here/../../.." && pwd)
+mode=${1:-check}
+if [[ "$mode" != check && "$mode" != bench ]]; then
+    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench]' >&2
+    exit 2
+fi
+if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
+    echo 'Run on Linux x86-64 AVX2/FMA (ECE006).' >&2
+    exit 77
+fi
+cpu=${CPU:-$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')}
+result_dir="$root/build/conv1x1_avx2/results/$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$result_dir"
+{
+    date -u
+    hostname
+    uname -a
+    git -C "$root" rev-parse HEAD
+    lscpu
+    "${CC:-gcc}" --version
+    python3 --version
+    echo "selected_cpu=$cpu mode=$mode"
+    cat "/sys/devices/system/cpu/cpu$cpu/topology/thread_siblings_list"
+    cat /proc/sys/kernel/perf_event_paranoid
+} > "$result_dir/environment.txt" 2>&1
+make -C "$here" -B CC="${CC:-gcc}" all assembly | tee "$result_dir/build.txt"
+python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv"
+cp "$root/build/conv1x1_avx2/kernels.s" "$result_dir/kernels.s"
+objdump -d -Mintel "$root/build/conv1x1_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
+echo "Results directory: $result_dir"
+taskset -c "$cpu" "$root/build/conv1x1_avx2/check" "$result_dir/workloads.tsv" | tee "$result_dir/checks.txt"
+if [[ "$mode" == bench ]]; then
+    taskset -c "$cpu" "$root/build/conv1x1_avx2/bench" "$result_dir/workloads.tsv" "${TRIALS:-7}" | tee "$result_dir/raw.csv"
+    python3 "$here/summarize.py" "$result_dir/raw.csv" | tee "$result_dir/summary.csv"
+fi

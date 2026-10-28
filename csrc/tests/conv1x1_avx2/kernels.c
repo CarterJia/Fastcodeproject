@@ -1,0 +1,174 @@
+#include "kernels.h"
+#include <immintrin.h>
+#include <math.h>
+#include <stdint.h>
+
+/* Fixed tiles are deliberately visible in target assembly. All output-channel
+ * operations below are explicit; only the Cin reduction remains a loop. */
+
+__attribute__((noinline))
+void conv1x1_tile_5x16(const float *restrict x, const float *restrict weights,
+                       float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0A = _mm256_setzero_ps();
+    __m256 acc0B = _mm256_setzero_ps();
+    __m256 acc1A = _mm256_setzero_ps();
+    __m256 acc1B = _mm256_setzero_ps();
+    __m256 acc2A = _mm256_setzero_ps();
+    __m256 acc2B = _mm256_setzero_ps();
+    __m256 acc3A = _mm256_setzero_ps();
+    __m256 acc3B = _mm256_setzero_ps();
+    __m256 acc4A = _mm256_setzero_ps();
+    __m256 acc4B = _mm256_setzero_ps();
+    const float *w0 = weights + 0 * cin;
+    const float *w1 = weights + 1 * cin;
+    const float *w2 = weights + 2 * cin;
+    const float *w3 = weights + 3 * cin;
+    const float *w4 = weights + 4 * cin;
+    for (size_t ic = 0; ic < cin; ++ic) {
+        __m256 xA = _mm256_loadu_ps(x + ic * spatial);
+        __m256 xB = _mm256_loadu_ps(x + ic * spatial + 8);
+        __m256 w;
+        w = _mm256_broadcast_ss(w0 + ic);
+        acc0A = _mm256_fmadd_ps(xA, w, acc0A);
+        acc0B = _mm256_fmadd_ps(xB, w, acc0B);
+        w = _mm256_broadcast_ss(w1 + ic);
+        acc1A = _mm256_fmadd_ps(xA, w, acc1A);
+        acc1B = _mm256_fmadd_ps(xB, w, acc1B);
+        w = _mm256_broadcast_ss(w2 + ic);
+        acc2A = _mm256_fmadd_ps(xA, w, acc2A);
+        acc2B = _mm256_fmadd_ps(xB, w, acc2B);
+        w = _mm256_broadcast_ss(w3 + ic);
+        acc3A = _mm256_fmadd_ps(xA, w, acc3A);
+        acc3B = _mm256_fmadd_ps(xB, w, acc3B);
+        w = _mm256_broadcast_ss(w4 + ic);
+        acc4A = _mm256_fmadd_ps(xA, w, acc4A);
+        acc4B = _mm256_fmadd_ps(xB, w, acc4B);
+    }
+    _mm256_storeu_ps(y + 0 * spatial, acc0A);
+    _mm256_storeu_ps(y + 0 * spatial + 8, acc0B);
+    _mm256_storeu_ps(y + 1 * spatial, acc1A);
+    _mm256_storeu_ps(y + 1 * spatial + 8, acc1B);
+    _mm256_storeu_ps(y + 2 * spatial, acc2A);
+    _mm256_storeu_ps(y + 2 * spatial + 8, acc2B);
+    _mm256_storeu_ps(y + 3 * spatial, acc3A);
+    _mm256_storeu_ps(y + 3 * spatial + 8, acc3B);
+    _mm256_storeu_ps(y + 4 * spatial, acc4A);
+    _mm256_storeu_ps(y + 4 * spatial + 8, acc4B);
+}
+
+__attribute__((noinline))
+void conv1x1_tile_6x16(const float *restrict x, const float *restrict weights,
+                       float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0A = _mm256_setzero_ps();
+    __m256 acc0B = _mm256_setzero_ps();
+    __m256 acc1A = _mm256_setzero_ps();
+    __m256 acc1B = _mm256_setzero_ps();
+    __m256 acc2A = _mm256_setzero_ps();
+    __m256 acc2B = _mm256_setzero_ps();
+    __m256 acc3A = _mm256_setzero_ps();
+    __m256 acc3B = _mm256_setzero_ps();
+    __m256 acc4A = _mm256_setzero_ps();
+    __m256 acc4B = _mm256_setzero_ps();
+    __m256 acc5A = _mm256_setzero_ps();
+    __m256 acc5B = _mm256_setzero_ps();
+    const float *w0 = weights + 0 * cin;
+    const float *w1 = weights + 1 * cin;
+    const float *w2 = weights + 2 * cin;
+    const float *w3 = weights + 3 * cin;
+    const float *w4 = weights + 4 * cin;
+    const float *w5 = weights + 5 * cin;
+    for (size_t ic = 0; ic < cin; ++ic) {
+        __m256 xA = _mm256_loadu_ps(x + ic * spatial);
+        __m256 xB = _mm256_loadu_ps(x + ic * spatial + 8);
+        __m256 w;
+        w = _mm256_broadcast_ss(w0 + ic);
+        acc0A = _mm256_fmadd_ps(xA, w, acc0A);
+        acc0B = _mm256_fmadd_ps(xB, w, acc0B);
+        w = _mm256_broadcast_ss(w1 + ic);
+        acc1A = _mm256_fmadd_ps(xA, w, acc1A);
+        acc1B = _mm256_fmadd_ps(xB, w, acc1B);
+        w = _mm256_broadcast_ss(w2 + ic);
+        acc2A = _mm256_fmadd_ps(xA, w, acc2A);
+        acc2B = _mm256_fmadd_ps(xB, w, acc2B);
+        w = _mm256_broadcast_ss(w3 + ic);
+        acc3A = _mm256_fmadd_ps(xA, w, acc3A);
+        acc3B = _mm256_fmadd_ps(xB, w, acc3B);
+        w = _mm256_broadcast_ss(w4 + ic);
+        acc4A = _mm256_fmadd_ps(xA, w, acc4A);
+        acc4B = _mm256_fmadd_ps(xB, w, acc4B);
+        w = _mm256_broadcast_ss(w5 + ic);
+        acc5A = _mm256_fmadd_ps(xA, w, acc5A);
+        acc5B = _mm256_fmadd_ps(xB, w, acc5B);
+    }
+    _mm256_storeu_ps(y + 0 * spatial, acc0A);
+    _mm256_storeu_ps(y + 0 * spatial + 8, acc0B);
+    _mm256_storeu_ps(y + 1 * spatial, acc1A);
+    _mm256_storeu_ps(y + 1 * spatial + 8, acc1B);
+    _mm256_storeu_ps(y + 2 * spatial, acc2A);
+    _mm256_storeu_ps(y + 2 * spatial + 8, acc2B);
+    _mm256_storeu_ps(y + 3 * spatial, acc3A);
+    _mm256_storeu_ps(y + 3 * spatial + 8, acc3B);
+    _mm256_storeu_ps(y + 4 * spatial, acc4A);
+    _mm256_storeu_ps(y + 4 * spatial + 8, acc4B);
+    _mm256_storeu_ps(y + 5 * spatial, acc5A);
+    _mm256_storeu_ps(y + 5 * spatial + 8, acc5B);
+}
+
+/* Check float-buffer index/byte products before forming pointers. This API
+ * cannot validate the sizes of caller allocations or detect buffer overlap. */
+static int dimensions(int batch, int cin, int cout, int h, int w, size_t *spatial) {
+    if (batch<=0 || cin<=0 || cout<=0 || h<=0 || w<=0) return 1;
+    const size_t limit = SIZE_MAX / sizeof(float);
+    if ((size_t)h > limit/(size_t)w) return 1;
+    size_t s = (size_t)h*(size_t)w;
+    if ((size_t)cin > limit/(size_t)cout || s > limit/(size_t)cin ||
+        s > limit/(size_t)cout) return 1;
+    if ((size_t)batch > limit/((size_t)cin*s) ||
+        (size_t)batch > limit/((size_t)cout*s)) return 1;
+    *spatial = s;
+    return 0;
+}
+
+/* Identical scalar tail path for both variants. Explicit fmaf matches the
+ * vector reduction's per-step operation; the independent test uses double. */
+static void scalar_tail(const float *restrict x, const float *restrict weights,
+                        float *restrict y, size_t cin, size_t spatial,
+                        int oc_begin, int oc_end, size_t p_begin, size_t p_end) {
+    for (int oc = oc_begin; oc < oc_end; ++oc)
+        for (size_t p = p_begin; p < p_end; ++p) {
+            float acc = 0.0f;
+            for (size_t ic = 0; ic < cin; ++ic)
+                acc = fmaf(x[ic*spatial+p], weights[(size_t)oc*cin+ic], acc);
+            y[(size_t)oc*spatial+p] = acc;
+        }
+}
+
+typedef void (*tile_fn)(const float *, const float *, float *, size_t, size_t);
+static int forward(const float *restrict x, const float *restrict weights,
+                   float *restrict y, int batch, int cin, int cout, int h, int w,
+                   int mr, tile_fn tile) {
+    size_t s;
+    if (!x || !weights || !y || dimensions(batch,cin,cout,h,w,&s)) return 1;
+    for (int b = 0; b < batch; ++b) {
+        const float *xb = x + (size_t)b*(size_t)cin*s;
+        float *yb = y + (size_t)b*(size_t)cout*s;
+        int oc = 0;
+        for (; oc <= cout-mr; oc += mr) {
+            size_t p = 0;
+            for (; s-p >= 16; p += 16)
+                tile(xb+p, weights+(size_t)oc*cin, yb+(size_t)oc*s+p, (size_t)cin, s);
+            scalar_tail(xb,weights,yb,(size_t)cin,s,oc,oc+mr,p,s);
+        }
+        scalar_tail(xb,weights,yb,(size_t)cin,s,oc,cout,0,s);
+    }
+    return 0;
+}
+
+int conv1x1_5x16(const float *x, const float *weights, float *y,
+                 int batch, int cin, int cout, int h, int w) {
+    return forward(x,weights,y,batch,cin,cout,h,w,5,conv1x1_tile_5x16);
+}
+int conv1x1_6x16(const float *x, const float *weights, float *y,
+                 int batch, int cin, int cout, int h, int w) {
+    return forward(x,weights,y,batch,cin,cout,h,w,6,conv1x1_tile_6x16);
+}
