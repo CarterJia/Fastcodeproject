@@ -212,7 +212,7 @@ unchanged, and spills before interpreting performance.
 bash csrc/tests/conv1x1_avx2/run.sh bench-both
 ```
 
-This mode benchmarks ONLY the two both-packed tile functions (5x16 and 6x16).
+This mode benchmarks ONLY the three both-packed tile functions (5x16, 6x16 and 10x8).
 It extracts all stride-1 dense Conv1x1 shapes from the workload CSV, including
 C2f, SPPF and detection-head calls, then groups identical full model dimensions.
 The current file has 24 call identities and 19 distinct shapes, covering the
@@ -220,16 +220,16 @@ slide's shapes, including Cin80 and Cin512. Repeated layer names are joined with
 `+` in the result label. Rows are ordered by descending H/W then Cin/Cout.
 No handwritten shape list or model download is used.
 
-Packing stays before calibration/warmup/timing. Input channel stride is16 and
+Packing stays before calibration/warmup/timing. Input channel stride is Nr (16/16/8) and
 output channel stride remains real H*W. Each sample is still ONE warm complete
-16-position microkernel tile, not the entire model layer. Model Cout is metadata;
-useful FLOPs remain 2*Mr*16*Cin. Only the selected two functions are calibrated
+Nr-position microkernel tile, not the entire model layer. Model Cout is metadata;
+useful FLOPs are 2*Mr*Nr*Cin (Nr=16/16/8). Only the selected three functions are calibrated
 and timed, with equal repetitions and alternating order. Boundary checks and
 exact-buffer double reference checks run before timing.
 
 All trials are saved to `raw.csv`; terminal output shows checks and one compact
 `summary.csv` row per shape, with cycles, FLOPs/core-cycle and percent32 for
-both tile sizes side by side. No baseline speedup is reported because that
+all three tile sizes side by side. No baseline speedup is reported because that
 baseline is not timed in this mode. Benchmark errors are printed before exit;
 stderr is also saved. Existing `bench`, `bench-real` and `check` modes remain.
 This addition was source-reviewed only locally; run it on ECE006.
@@ -292,3 +292,14 @@ Each call still computes one full tile, not a layer. Work is 160*Cin FLOPs for
 with output H*W unchanged. Terminal output is one row per shape with cycles,
 FLOPs/core-cycle and percent32 for all three; raw trials remain saved. No new
 runtime result is claimed until target execution; no local compile/tests run.
+
+### Both-packed three-tile comparison
+
+`bench-both` now compares 5x16, 6x16 and 10x8 on the same 19 real model
+shapes. The 10x8 input panel is `[Cin][8]` and its weight panel is `[Cin][10]`,
+with `packed_w[ic*10+oc] = original_w[oc*Cin+ic]`. Output stays NCHW with
+channel stride H*W. All panels are prepared before checks, calibration, warmup
+and timing. No packing/allocation is timed. Each call computes one tile;
+compare FLOPs/cycle because 6x16 computes 96 outputs and the others compute 80.
+The 10x8 guarded reference checks cover all three layouts and exact panel maps.
+Target-machine compilation and runtime validation remain required.

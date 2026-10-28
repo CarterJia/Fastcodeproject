@@ -57,4 +57,9 @@ void conv1x1_tile_10x8(const float *x, const float *weights, float *y,
 void conv1x1_pack_input_8(const float *x, float *packed, size_t cin, size_t source_stride);
 void conv1x1_tile_10x8_input_packed(const float *x, const float *weights, float *y,
                                    size_t cin, size_t spatial);
+/* Ten-filter weight panel [cin][10]; same nonoverlap/buffer contracts as above.
+ * Both-packed input is [cin][8]; spatial is the OUTPUT channel stride (>=8). */
+void conv1x1_pack_weights_10(const float *weights, float *packed, size_t cin);
+void conv1x1_tile_10x8_both_packed(const float *x, const float *weights, float *y,
+                                 size_t cin, size_t spatial);
 #endif

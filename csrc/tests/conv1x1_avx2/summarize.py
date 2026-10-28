@@ -8,7 +8,7 @@ import sys
 
 def summarize_tiles(groups, medians, mode):
     """One row per model shape; compare tiles without an absent baseline."""
-    variants = ('5x16', '6x16', '10x8') if mode in ('vanilla', 'input') else ('5x16', '6x16')
+    variants = ('5x16', '6x16', '10x8')
     method = {'vanilla': 'baseline', 'input': 'input_packed', 'both': 'both_packed'}[mode]
     shapes = {}
     for key, rows in groups.items():
@@ -42,7 +42,7 @@ def summarize_tiles(groups, medians, mode):
     elif mode == 'input':
         print('# Input packing only, excluded from timing; original weights, NCHW output stride unchanged; input stride=Nr (16/16/8). One tile/call, FLOPs=2*Mr*Nr*Cin.')
     else:
-        print('# Both input and weights prepacked; packing excluded; one warm 16-position microkernel tile/call, not full-layer throughput.')
+        print('# Both input and weights prepacked; packing excluded; input stride=Nr (16/16/8); one warm tile/call, FLOPs=2*Mr*Nr*Cin; not full-layer throughput.')
 
 
 def main():
@@ -66,8 +66,8 @@ def main():
         mr, nr, cin = int(row['mr']), int(row['nr']), int(row['cin'])
         if (mr, nr) not in ((5, 16), (6, 16), (10, 8)) or cin <= 0 or row['variant'] != '{}x{}'.format(mr, nr):
             raise ValueError('Unexpected tile shape')
-        if mr == 10 and method not in ('baseline', 'input_packed'):
-            raise ValueError('10x8 supports original weights only')
+        if mr == 10 and method not in ('baseline', 'input_packed', 'both_packed'):
+            raise ValueError('Unsupported 10x8 weight method')
         expected_stride = 16 if layout == 'compact' else h*w
         if layout not in ('compact', 'nchw') or h <= 0 or w <= 0 or expected_stride < nr:
             raise ValueError('Unexpected layout or H/W')

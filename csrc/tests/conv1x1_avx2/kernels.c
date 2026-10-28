@@ -583,6 +583,68 @@ void conv1x1_tile_10x8_input_packed(const float *restrict x, const float *restri
     _mm256_storeu_ps(y + 9 * spatial, acc9);
 }
 
+
+/* packed[ic][oc] = weights[oc][ic], for ten output channels. */
+__attribute__((noinline))
+void conv1x1_pack_weights_10(const float *restrict weights, float *restrict packed,
+                            size_t cin) {
+    for (size_t ic = 0; ic < cin; ++ic)
+        for (size_t oc = 0; oc < 10; ++oc)
+            packed[ic * 10 + oc] = weights[oc * cin + ic];
+}
+
+/* Compact input [cin][8], compact weights [cin][10], NCHW output. */
+__attribute__((noinline))
+void conv1x1_tile_10x8_both_packed(const float *restrict x, const float *restrict weights,
+                      float *restrict y, size_t cin, size_t spatial) {
+    __m256 acc0 = _mm256_setzero_ps();
+    __m256 acc1 = _mm256_setzero_ps();
+    __m256 acc2 = _mm256_setzero_ps();
+    __m256 acc3 = _mm256_setzero_ps();
+    __m256 acc4 = _mm256_setzero_ps();
+    __m256 acc5 = _mm256_setzero_ps();
+    __m256 acc6 = _mm256_setzero_ps();
+    __m256 acc7 = _mm256_setzero_ps();
+    __m256 acc8 = _mm256_setzero_ps();
+    __m256 acc9 = _mm256_setzero_ps();
+    const float *wp = weights;
+    for (size_t ic = 0; ic < cin; ++ic, wp += 10) {
+        __m256 input = _mm256_loadu_ps(x + ic * 8);
+        __m256 w;
+        w = _mm256_broadcast_ss(wp + 0);
+        acc0 = _mm256_fmadd_ps(input, w, acc0);
+        w = _mm256_broadcast_ss(wp + 1);
+        acc1 = _mm256_fmadd_ps(input, w, acc1);
+        w = _mm256_broadcast_ss(wp + 2);
+        acc2 = _mm256_fmadd_ps(input, w, acc2);
+        w = _mm256_broadcast_ss(wp + 3);
+        acc3 = _mm256_fmadd_ps(input, w, acc3);
+        w = _mm256_broadcast_ss(wp + 4);
+        acc4 = _mm256_fmadd_ps(input, w, acc4);
+        w = _mm256_broadcast_ss(wp + 5);
+        acc5 = _mm256_fmadd_ps(input, w, acc5);
+        w = _mm256_broadcast_ss(wp + 6);
+        acc6 = _mm256_fmadd_ps(input, w, acc6);
+        w = _mm256_broadcast_ss(wp + 7);
+        acc7 = _mm256_fmadd_ps(input, w, acc7);
+        w = _mm256_broadcast_ss(wp + 8);
+        acc8 = _mm256_fmadd_ps(input, w, acc8);
+        w = _mm256_broadcast_ss(wp + 9);
+        acc9 = _mm256_fmadd_ps(input, w, acc9);
+    }
+    _mm256_storeu_ps(y + 0 * spatial, acc0);
+    _mm256_storeu_ps(y + 1 * spatial, acc1);
+    _mm256_storeu_ps(y + 2 * spatial, acc2);
+    _mm256_storeu_ps(y + 3 * spatial, acc3);
+    _mm256_storeu_ps(y + 4 * spatial, acc4);
+    _mm256_storeu_ps(y + 5 * spatial, acc5);
+    _mm256_storeu_ps(y + 6 * spatial, acc6);
+    _mm256_storeu_ps(y + 7 * spatial, acc7);
+    _mm256_storeu_ps(y + 8 * spatial, acc8);
+    _mm256_storeu_ps(y + 9 * spatial, acc9);
+}
+
+
 __attribute__((noinline))
 void conv1x1_pack_input_8(const float *restrict x, float *restrict packed,
                          size_t cin, size_t source_stride) {

@@ -26,7 +26,8 @@ static const struct variant variants[] = {
     {6,"input_packed","microkernel_packing_excluded",conv1x1_tile_6x16_input_packed,1,16},
     {6,"both_packed","microkernel_packing_excluded",conv1x1_tile_6x16_both_packed,1,16},
     {10,"baseline","microkernel_packing_excluded",conv1x1_tile_10x8,0,8},
-    {10,"input_packed","microkernel_packing_excluded",conv1x1_tile_10x8_input_packed,1,8}
+    {10,"input_packed","microkernel_packing_excluded",conv1x1_tile_10x8_input_packed,1,8},
+    {10,"both_packed","microkernel_packing_excluded",conv1x1_tile_10x8_both_packed,1,8}
 };
 struct shape {
     size_t ci, spatial;
@@ -148,16 +149,20 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
     if (physical<16) die("spatial extent must contain a full tile");
     s.layout=use_nchw ? "nchw" : "compact";
     s.spatial=use_nchw ? physical : 16;
-    size_t max_mr=suite>=2 ? 10 : 6;
+    size_t max_mr=suite ? 10 : 6;
     size_t nx=product(s.ci,s.spatial), nw=product(s.ci,max_mr), ny=product(max_mr,s.spatial);
     float *x=allocate(nx), *weights=allocate(nw), *y=allocate(ny);
     for (size_t i=0;i<nx;++i) x[i]=value();
     for (size_t i=0;i<nw;++i) weights[i]=value()/sqrtf((float)s.ci);
-    float *packed5=NULL, *packed6=NULL, *packed_input=NULL, *packed_input8=NULL;
+    float *packed5=NULL, *packed6=NULL, *packed10=NULL, *packed_input=NULL, *packed_input8=NULL;
     if (suite<2) {
         packed5=allocate(product(s.ci,5)); packed6=allocate(product(s.ci,6));
         conv1x1_pack_weights_5(weights,packed5,s.ci);
         conv1x1_pack_weights_6(weights,packed6,s.ci);
+    }
+    if (suite==1) {
+        packed10=allocate(product(s.ci,10));
+        conv1x1_pack_weights_10(weights,packed10,s.ci);
     }
     if (suite!=2) {
         packed_input=allocate(product(s.ci,16));
@@ -167,7 +172,7 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
                 if (packed_input[ic*16+p] != x[ic*s.spatial+p])
                     die("input packing index mismatch");
     }
-    if (suite==3) {
+    if (suite==1 || suite==3) {
         packed_input8=allocate(product(s.ci,8));
         conv1x1_pack_input_8(x,packed_input8,s.ci,s.spatial);
         for (size_t ic=0;ic<s.ci;++ic)
@@ -175,11 +180,11 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
                 if (packed_input8[ic*8+p] != x[ic*s.spatial+p])
                     die("8-position input packing index mismatch");
     }
-    const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6,weights,weights};
-    const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input,x,packed_input8};
-    const unsigned both_indices[]={5,7}, vanilla_indices[]={0,2,8}, input_indices[]={4,6,9};
+    const float *case_weights[]={weights,packed5,weights,packed6,weights,packed5,weights,packed6,weights,weights,packed10};
+    const float *case_inputs[]={x,x,x,x,packed_input,packed_input,packed_input,packed_input,x,packed_input8,packed_input8};
+    const unsigned both_indices[]={5,7,10}, vanilla_indices[]={0,2,8}, input_indices[]={4,6,9};
     const unsigned *selection=suite==3 ? input_indices : suite==2 ? vanilla_indices : suite==1 ? both_indices : NULL;
-    unsigned cases=suite>=2 ? 3 : suite==1 ? 2 : 8;
+    unsigned cases=suite ? 3 : 8;
     unsigned reps=1;
     for (unsigned i=0;i<cases;++i) {
         unsigned v=selection ? selection[i] : i;
@@ -196,7 +201,7 @@ static void run_shape(int fd, struct shape s, unsigned trials, int use_nchw, int
             measure(fd,&variants[v],&s,case_inputs[v],case_weights[v],y,reps,trial);
         }
     }
-    free(x); free(weights); free(y); free(packed5); free(packed6); free(packed_input); free(packed_input8);
+    free(x); free(weights); free(y); free(packed5); free(packed6); free(packed10); free(packed_input); free(packed_input8);
 }
 
 int main(int argc, char **argv) {
@@ -236,7 +241,7 @@ int main(int argc, char **argv) {
         int n,ci,co,h,width,rc;
         unsigned count=0;
         while ((rc=fscanf(file,"%63s %d %d %d %d %d",s.name,&n,&ci,&co,&h,&width))==6) {
-            if (n!=1 || ci<1 || co<(suite>=2 ? 10 : 6) || h<1 || width<1)
+            if (n!=1 || ci<1 || co<(suite ? 10 : 6) || h<1 || width<1)
                 die("unsupported model workload");
             s.ci=(size_t)ci; s.h=(size_t)h; s.width=(size_t)width; s.model_cout=(size_t)co;
             run_shape(fd,s,trials,1,suite);

@@ -242,7 +242,7 @@ static void input_packed_checks(void) {
 
 static void vanilla_10x8_checks(void) {
     typedef void (*tile_fn)(const float *, const float *, float *, size_t, size_t);
-    const tile_fn tiles[]={conv1x1_tile_10x8,conv1x1_tile_10x8_input_packed};
+    const tile_fn tiles[]={conv1x1_tile_10x8,conv1x1_tile_10x8_input_packed,conv1x1_tile_10x8_both_packed};
     const size_t channels[]={1,3,7,16,32,48,64,80,96,128,192,256,384,512};
     const size_t strides[]={8,9,16,33,400};
     unsigned count=0;
@@ -251,13 +251,19 @@ static void vanilla_10x8_checks(void) {
             for (size_t off=0;off<2;++off) {
                 size_t ci=channels[k], stride=strides[t];
                 struct buffer x=buffer(ci*stride,off), w=buffer(10*ci,off), y=buffer(10*stride,off);
-                struct buffer px=buffer(ci*8,off);
+                struct buffer px=buffer(ci*8,off), pw=buffer(ci*10,off);
                 int pattern=(int)((k+t)%3);
                 for (size_t i=0;i<x.n;++i)
                     x.data[i]=pattern==1 ? 0.0f : pattern==2 ? 1.0f : random_value();
                 for (size_t i=0;i<w.n;++i)
                     w.data[i]=pattern==2 ? 1.0f : random_value()/sqrtf((float)ci);
                 uint64_t hx=hash(&x), hw=hash(&w);
+                conv1x1_pack_weights_10(w.data,pw.data,ci);
+                for (size_t ic=0;ic<ci;++ic)
+                    for (size_t oc=0;oc<10;++oc)
+                        if (pw.data[ic*10+oc]!=w.data[oc*ci+ic])
+                            fail("10x8 weight packing map mismatch");
+                uint64_t hwpacked=hash(&pw);
                 for (size_t start=0;;start=stride-8) {
                     for (unsigned repeat=0;repeat<2;++repeat) {
                         for (size_t i=0;i<px.n;++i) px.data[i]=NAN;
@@ -267,12 +273,12 @@ static void vanilla_10x8_checks(void) {
                                 if (px.data[ic*8+p]!=x.data[ic*stride+start+p])
                                     fail("10x8 input packing map mismatch");
                         uint64_t hp=hash(&px);
-                        for (size_t method=0;method<2;++method) {
+                        for (size_t method=0;method<3;++method) {
                             for (size_t i=0;i<y.n;++i) y.data[i]=sentinel;
                             for (size_t oc=0;oc<10;++oc)
                                 for (size_t p=0;p<8;++p)
                                     y.data[oc*stride+start+p]=repeat ? -777.0f : NAN;
-                            tiles[method](method ? px.data : x.data+start,w.data,y.data+start,ci,stride);
+                            tiles[method](method ? px.data : x.data+start,method==2 ? pw.data : w.data,y.data+start,ci,stride);
                             for (size_t oc=0;oc<10;++oc)
                                 for (size_t p=0;p<stride;++p) {
                                     float got=y.data[oc*stride+p];
@@ -286,17 +292,17 @@ static void vanilla_10x8_checks(void) {
                                             fail("10x8 numerical mismatch");
                                     }
                                 }
-                            guards(x); guards(w); guards(y); guards(px);
-                            if (hash(&x)!=hx || hash(&w)!=hw || hash(&px)!=hp)
+                            guards(x); guards(w); guards(y); guards(px); guards(pw);
+                            if (hash(&x)!=hx || hash(&w)!=hw || hash(&px)!=hp || hash(&pw)!=hwpacked)
                                 fail("10x8 changed input/weights/panel");
                         }
                     }
                     ++count;
                     if (start==stride-8) break;
                 }
-                free(x.allocation); free(w.allocation); free(y.allocation); free(px.allocation);
+                free(x.allocation); free(w.allocation); free(y.allocation); free(px.allocation); free(pw.allocation);
             }
-    printf("PASS: %u 10x8 tile positions, vanilla/input-packed; exact input map, double reference, random/zero/ones, offsets, overwrite, guards, stride gaps and immutability\n",count);
+    printf("PASS: %u 10x8 tile positions, vanilla/input-packed/both-packed; exact input/weight maps, double reference, random/zero/ones, offsets, overwrite, guards, stride gaps and immutability\n",count);
 }
 
 int main(int argc, char **argv) {
