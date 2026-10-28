@@ -638,3 +638,33 @@ cross-compilation/linking, Python/shell syntax and nine reporting tests pass;
 AVX2 numerical correctness/performance must run on ECE006. Summary columns and
 result files match the other complete-operator modes; there are five rows per
 shape (PyTorch plus four tiles) and no PROFILE lines.
+
+## Whole-input packing versus streaming input packing
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-pack-full
+```
+
+For the same 19 shapes and all four tiles, compare `input_only` (pack one panel,
+compute that panel) with `input_full_pack` (pack all panels before computing any)
+and PyTorch. Both C paths include all input packing on EVERY measured call;
+weights remain original, with no weight packing. Allocations are outside timing.
+There are nine summary rows per shape; no component timing is performed.
+
+Full input layout is `[ceil(HW/Nr)][Cin][Nr]`, with a zero-padded last panel.
+The full buffer is rebuilt on every invocation, never reused prepacked across
+calls. Both paths share the same computation helper, spatial-panel -> output-group
+loop order, full-Cin reduction and vector output-channel tails. Each valid input
+value is copied once in BOTH paths; the experiment changes packing schedule and
+buffer lifetime/footprint, not total useful copy volume. The runner prints both
+buffer sizes for each tile/shape. Full storage is `ceil(HW/Nr)*Cin*Nr*4` bytes,
+versus streaming `Cin*Nr*4` bytes. Source input remains immutable.
+
+Expected tradeoff: completing packing first may help phase separation but keeps
+an entire input-sized buffer and loses immediate producer/consumer cache reuse.
+No speedup is assumed. Compare ordinary total wall/core-cycle results, with the
+usual scheduling-noise caveat. Guarded checks cover exact full panel mapping,
+zero padding, overwrite, channel/spatial tails and independent double references;
+every actual shape is checked too. Local compilation, nine reporting tests and
+Python/shell syntax pass; numerical and performance validation require ECE006.

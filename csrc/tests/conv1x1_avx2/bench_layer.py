@@ -123,18 +123,21 @@ def check_weight_edges(lib):
 
 class InputPackedLayer:
     """Original [Cout][Cin] weights; no weight packing or weight scratch."""
-    def __init__(self, lib, x, w, mr):
+    def __init__(self, lib, x, w, mr, full=False):
         self.x, self.w, self.lib = x, w, lib
         ci, co = x.shape[1], w.shape[0]
         spatial = x.shape[2] * x.shape[3]
         self.y = torch.empty((1, co, x.shape[2], x.shape[3]))
         self.nr = {4: 24, 5: 16, 6: 16, 10: 8}[mr]
-        self.scratch = torch.empty(ci * self.nr)
+        self.full = full
+        panels = (spatial+self.nr-1)//self.nr if full else 1
+        self.scratch = torch.empty(panels * ci * self.nr)
         self.forward_args = (pointer(x), pointer(w), pointer(self.y), pointer(self.scratch),
                              ci, co, spatial, mr)
 
     def forward(self):
-        return self.lib.conv1x1_layer_input_packed(*self.forward_args)
+        fn = self.lib.conv1x1_layer_input_full_packed if self.full else self.lib.conv1x1_layer_input_packed
+        return fn(*self.forward_args)
 
 
 def guarded(n):
@@ -236,6 +239,43 @@ def check_input_edges(lib, all_tiles=False):
     print('# PASS: input-only double reference, channel/spatial tails, packing map, overwrite, guards and immutability', flush=True)
 
 
+def check_full_input_edges(lib):
+    for ci in (1, 3, 127, 128, 129, 256, 384, 512):
+        for co, spatial in ((1, 1), (4, 23), (4, 24), (5, 25), (5, 15), (6, 16), (7, 17), (10, 8), (11, 9), (11, 33), (12, 32)):
+            ax, xflat = guarded(ci * spatial)
+            aw, wflat = guarded(co * ci)
+            xflat.normal_()
+            wflat.normal_().div_(ci**0.5)
+            x = xflat.view(1, ci, 1, spatial)
+            w = wflat.view(co, ci, 1, 1)
+            ref = (w.double().view(co, ci) @ x.double().view(ci, spatial)).view(1, co, 1, spatial)
+            original = (x.clone(), w.clone())
+            for mr in (5, 6, 10, 4):
+                runner = InputPackedLayer(lib, x, w, mr, full=True)
+                ay, y = guarded(co * spatial)
+                ab, scratch = guarded(runner.scratch.numel())
+                runner.y, runner.scratch = y.view(1, co, 1, spatial), scratch
+                runner.forward_args = (pointer(x), pointer(w), pointer(y), pointer(scratch),
+                                       ci, co, spatial, mr)
+                for initial in (float('nan'), -777.0):
+                    y.fill_(initial)
+                    if runner.forward() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                        raise RuntimeError('Input-only reference mismatch: ' + str((ci, co, spatial, mr)))
+                    if not all(guard_ok(a) for a in (ax, aw, ay, ab)):
+                        raise RuntimeError('Input-only guard overwritten')
+                    if not all(torch.equal(a, b) for a, b in zip((x, w), original)):
+                        raise RuntimeError('Input-only input/weight mutation')
+                panels = (spatial+runner.nr-1)//runner.nr
+                expected = torch.zeros(panels, ci, runner.nr)
+                for t in range(panels):
+                    start=t*runner.nr
+                    count=min(runner.nr, spatial-start)
+                    expected[t, :, :count] = x.view(ci, spatial)[:, start:start+count]
+                if not torch.equal(scratch, expected.flatten()):
+                    raise RuntimeError('Full input packing map mismatch')
+    print('# PASS: whole-input pack double reference, channel/spatial tails, packing map, overwrite, guards and immutability', flush=True)
+
+
 def profile_shape(runners, reference, trials, label, raw, summary):
     records = []
     for trial in range(trials):
@@ -275,6 +315,7 @@ def main():
     parser.add_argument('--core-cycles', action='store_true', help='Require pinned Linux user CPU_CYCLES; report FLOPs/core-cycle')
     parser.add_argument('--input-only', action='store_true', help='Compare input-only against both-packed/PyTorch; fix KC=0 for every C case')
     parser.add_argument('--all-tiles', action='store_true', help='Compare 5x16/6x16/10x8/4x24, full Cin, weight AND input packing timed each call')
+    parser.add_argument('--input-full-compare', action='store_true', help='Compare streaming versus whole-input packing; packing timed every call')
     parser.add_argument('--input-only-all', action='store_true', help='Four input-only complete operators versus PyTorch; input packing timed, no weight packing or stage timers')
     parser.add_argument('--weight-only', action='store_true', help='Four complete operators, original input, per-call weight packing timed; no stage timers')
     parser.add_argument('--profile', action='store_true', help='Separate thread-CPU stage diagnostics; requires --all-tiles')
@@ -291,6 +332,8 @@ def main():
         if args.input_only or args.profile:
             parser.error('--weight-only is incompatible with --input-only/--profile')
         args.all_tiles = True
+    if args.input_full_compare:
+        args.input_only_all = True
     if args.input_only_all:
         if args.weight_only or args.profile:
             parser.error('--input-only-all is incompatible with --weight-only/--profile')
@@ -316,6 +359,8 @@ def main():
     if args.input_only:
         lib.conv1x1_layer_input_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int]
         lib.conv1x1_layer_input_packed.restype = ctypes.c_int
+        lib.conv1x1_layer_input_full_packed.argtypes = lib.conv1x1_layer_input_packed.argtypes
+        lib.conv1x1_layer_input_full_packed.restype = ctypes.c_int
     metadata = dict(python=sys.version, torch=torch.__version__, platform=platform.platform(),
                     affinity=sorted(os.sched_getaffinity(0)), threads=torch.get_num_threads(),
                     interop_threads=torch.get_num_interop_threads(),
@@ -338,6 +383,7 @@ def main():
                     tiles={4: "4x24", 5: "5x16", 6: "6x16", 10: "10x8"},
                     weight_packing_each_call=args.all_tiles and not args.input_only_all,
                     input_only_all=args.input_only_all,
+                    input_full_compare=args.input_full_compare,
                     input_only_comparison=args.input_only,
                     input_only_weights='original contiguous [Cout][Cin]; never packed',
                     input_only_tails='1xNr AVX2 for remaining output channels; bounded temporary spatial tile')
@@ -378,6 +424,8 @@ def main():
             print('# Core cycles: pinned per-thread hardware event, user only; separate repeated-call batches, no assumed GHz', flush=True)
         if args.input_only_all:
             check_input_edges(lib, all_tiles=True)
+            if args.input_full_compare:
+                check_full_input_edges(lib)
         elif args.weight_only:
             check_weight_edges(lib)
         else:
@@ -428,6 +476,15 @@ def main():
                     if runner.forward() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
                         raise RuntimeError('Input-only layer mismatch: ' + str((label, mr)))
                     cases.append(('input_only', mr, 0, runner.forward))
+                    if args.input_full_compare:
+                        full_runner = InputPackedLayer(lib, x, weight, mr, full=True)
+                        runners.append(full_runner)
+                        full_runner.y.fill_(float('nan'))
+                        if full_runner.forward() or not torch.allclose(full_runner.y.double(), ref, atol=1e-4, rtol=1e-4):
+                            raise RuntimeError('Full-input packing mismatch: '+str((label, mr)))
+                        cases.append(('input_full_pack', mr, 0, full_runner.forward))
+                        print('# input buffer {} mr={}: streaming={} bytes; full={} bytes'.format(
+                            label, mr, runner.scratch.numel()*4, full_runner.scratch.numel()*4), flush=True)
                     if args.input_only_all:
                         continue
                 for kc in ((0,) if args.input_only or args.all_tiles else (0, 128, 256)):

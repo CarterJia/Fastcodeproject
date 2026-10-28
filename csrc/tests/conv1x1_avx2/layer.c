@@ -198,23 +198,10 @@ int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scrat
     return 0;
 }
 
-int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
-                              size_t ci, size_t co, size_t spatial, int mr) {
-    if (!x || !w || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
-    size_t m=(size_t)mr, width=mr==4 ? 24 : mr==10 ? 8 : 16;
-    for (size_t p=0; p<spatial; p+=width) {
-        size_t count=spatial-p<width ? spatial-p : width;
-        /* Pack each input position once; reuse the panel across all Cout. */
-        if (count==width) {
-            if (mr==4) conv1x1_pack_input_24(x+p,scratch,ci,spatial);
-            else if (mr==10) conv1x1_pack_input_8(x+p,scratch,ci,spatial);
-            else conv1x1_pack_input_16(x+p,scratch,ci,spatial);
-        } else {
-            for (size_t ic=0; ic<ci; ++ic) {
-                memcpy(scratch+ic*width,x+ic*spatial+p,count*sizeof(float));
-                memset(scratch+ic*width+count,0,(width-count)*sizeof(float));
-            }
-        }
+static void input_panel_compute(const float *scratch, const float *w, float *y,
+                                size_t ci, size_t co, size_t spatial, int mr,
+                                size_t p, size_t count, size_t width) {
+    size_t m=(size_t)mr;
         size_t ob=0;
         for (; co-ob>=m; ob+=m) {
             float tile[96];
@@ -242,6 +229,26 @@ int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *
             for (size_t v=0; v<width/8; ++v) _mm256_storeu_ps(out+v*8,acc[v]);
             if (count!=width) memcpy(y+ob*spatial+p,tile,count*sizeof(float));
         }
+}
+
+int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
+                              size_t ci, size_t co, size_t spatial, int mr) {
+    if (!x || !w || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
+    size_t width=mr==4 ? 24 : mr==10 ? 8 : 16;
+    for (size_t p=0; p<spatial; p+=width) {
+        size_t count=spatial-p<width ? spatial-p : width;
+        /* Pack each input position once; reuse the panel across all Cout. */
+        if (count==width) {
+            if (mr==4) conv1x1_pack_input_24(x+p,scratch,ci,spatial);
+            else if (mr==10) conv1x1_pack_input_8(x+p,scratch,ci,spatial);
+            else conv1x1_pack_input_16(x+p,scratch,ci,spatial);
+        } else {
+            for (size_t ic=0; ic<ci; ++ic) {
+                memcpy(scratch+ic*width,x+ic*spatial+p,count*sizeof(float));
+                memset(scratch+ic*width+count,0,(width-count)*sizeof(float));
+            }
+        }
+        input_panel_compute(scratch,w,y,ci,co,spatial,mr,p,count,width);
     }
     return 0;
 }
@@ -274,6 +281,36 @@ int conv1x1_layer_weight_packed(const float *x, const float *pw, float *y,
                     }
             }
         }
+    }
+    return 0;
+}
+
+/* Full-image packing before any compute, same panels and compute loop order. */
+int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
+                                   float *packed, size_t ci, size_t co,
+                                   size_t spatial, int mr) {
+    if (!x || !w || !y || !packed || !valid(ci,co,spatial,mr)) return 1;
+    size_t width=mr==4 ? 24 : mr==10 ? 8 : 16;
+    size_t panels=spatial/width+(spatial%width!=0);
+    size_t panel_size=ci*width;
+    if (panels>(SIZE_MAX/sizeof(float))/panel_size) return 1;
+    for (size_t t=0; t<panels; ++t) {
+        size_t p=t*width, count=spatial-p<width ? spatial-p : width;
+        float *dest=packed+t*panel_size;
+        if (count==width) {
+            if (mr==4) conv1x1_pack_input_24(x+p,dest,ci,spatial);
+            else if (mr==10) conv1x1_pack_input_8(x+p,dest,ci,spatial);
+            else conv1x1_pack_input_16(x+p,dest,ci,spatial);
+        } else {
+            for (size_t ic=0; ic<ci; ++ic) {
+                memcpy(dest+ic*width,x+ic*spatial+p,count*sizeof(float));
+                memset(dest+ic*width+count,0,(width-count)*sizeof(float));
+            }
+        }
+    }
+    for (size_t t=0; t<panels; ++t) {
+        size_t p=t*width, count=spatial-p<width ? spatial-p : width;
+        input_panel_compute(packed+t*panel_size,w,y,ci,co,spatial,mr,p,count,width);
     }
     return 0;
 }

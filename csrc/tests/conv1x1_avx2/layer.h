@@ -33,4 +33,10 @@ int conv1x1_layer_profile(const float *x, const float *w, float *pw, float *y,
  * Scalar reductions handle spatial/output-channel tails; output overwritten. */
 int conv1x1_layer_weight_packed(const float *x, const float *pw, float *y,
                                size_t cin, size_t cout, size_t spatial, int mr);
+/* Pack whole input before computation, every invocation. Buffer layout:
+ * [ceil(spatial/Nr)][cin][Nr], last panel zero padded. No allocation; original
+ * weights and same compute/tails as streaming input-only. Returns 1 on error. */
+int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
+                                   float *packed, size_t cin, size_t cout,
+                                   size_t spatial, int mr);
 #endif
