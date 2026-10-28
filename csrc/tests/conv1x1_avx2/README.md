@@ -482,3 +482,41 @@ C method. Compare `input_only` and `weight_once` at the same Mr/KC to assess
 the complete implementations. Existing modes and KC sweeps remain available.
 Local source/reporting checks do not establish target correctness or speed;
 run this command on the AVX2 Linux target for native validation and measurements.
+
+
+## All 19 complete Conv1x1 shapes, four tiles, both packing costs included
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-all
+```
+
+Uses the existing 19 distinct YOLOv8n dense stride-1 Conv1x1 shapes, including
+C2f/SPPF/head and Cin80/512. It compares complete 5x16, 6x16, 10x8 and 4x24
+operators against single-thread FP32 PyTorch F.conv2d. All C cases fix KC=0/full
+Cin. Every call traverses all output channels and all H*W positions, including
+both channel and spatial tails. Mr4/10 use the existing both-packed microkernels;
+Mr5/6 retain the existing full-layer implementation. Mr4/10 reject partial KC.
+
+Only `weight_each_call` is measured for the C methods in this mode: original
+weights are packed on every invocation, followed by input packing and all tile
+computations. Both packing costs are included in wall-time and user core-cycle
+batches. Each spatial input panel is packed once and reused across all Cout.
+C output/packed-weight/scratch allocations are preallocated outside timing;
+PyTorch allocates its returned output. Python/ctypes dispatch is included.
+There is no bias, activation, entire C2f block or network timing.
+
+The output's `mr` values 5/6/10/4 identify tiles 5x16/6x16/10x8/4x24; PyTorch
+uses mr=0. Every shape yields five summary rows, with median milliseconds,
+GFLOP/s, useful FLOPs/core-cycle, and wall/cycle speedup versus PyTorch. Useful
+work is 2*Cin*Cout*H*W, excluding padded operations. Files are `layer_raw.csv`,
+`layer_summary.csv`, `layer.log`, and environment/build logs in the printed result
+directory. Defaults are five trials, minimum 0.1s/sample; CPU/TRIALS/MIN_RUN_TIME
+can be overridden. Hardware counters must be available without multiplexing.
+
+Before timing, guarded small checks exercise channel tails, spatial boundaries
+8/24, overwrite semantics, exact input/weight maps and independent double
+references; every model shape is checked against a double matrix product too.
+Local C x86 cross-compilation, Python syntax, six reporting tests and 19-shape
+extraction pass. Complete AVX2 numerical/performance verification requires this
+command on ECE006 with the existing CPU Torch environment.

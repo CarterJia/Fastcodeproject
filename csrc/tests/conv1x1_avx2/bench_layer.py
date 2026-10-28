@@ -32,7 +32,8 @@ class PackedLayer:
         self.spatial = x.shape[2] * x.shape[3]
         self.y = torch.empty((1, self.co, x.shape[2], x.shape[3]))
         self.pw = torch.empty(((self.co + mr - 1) // mr) * self.ci * mr)
-        self.scratch = torch.empty(min(kc or self.ci, self.ci) * 16)
+        self.nr = {4: 24, 5: 16, 6: 16, 10: 8}[mr]
+        self.scratch = torch.empty(min(kc or self.ci, self.ci) * self.nr)
         self.lib = lib
         self.pack_args = (pointer(w), pointer(self.pw), self.ci, self.co, mr)
         self.forward_args = (pointer(x), pointer(self.pw), pointer(self.y),
@@ -44,8 +45,8 @@ class PackedLayer:
         return self.lib.conv1x1_layer_packed(*self.forward_args)
 
     def forward_repack(self):
-        self.lib.conv1x1_layer_pack(*self.pack_args)
-        return self.forward()
+        status = self.lib.conv1x1_layer_pack(*self.pack_args)
+        return status or self.forward()
 
 
 class InputPackedLayer:
@@ -73,16 +74,16 @@ def guard_ok(allocation):
                 torch.all(allocation[-16:] == 12345.0))
 
 
-def check_edges(lib):
+def check_edges(lib, all_tiles=False):
     # Independent double reduction checks KC boundaries, all channel/spatial tails,
     # overwrite semantics and guards. Nonzero initial outputs expose bad kb logic.
     for ci in (1, 127, 128, 129, 255, 256, 257, 384, 512):
-        for co, spatial in ((1, 1), (5, 15), (6, 16), (7, 17), (11, 33)):
+        for co, spatial in ((1, 1), (4, 23), (4, 24), (5, 15), (5, 24), (5, 25), (6, 16), (7, 17), (10, 8), (11, 9), (11, 33), (20, 48)):
             x = torch.randn(1, ci, 1, spatial)
             w = torch.randn(co, ci, 1, 1) / ci**0.5
             ref = (w.double().view(co, ci) @ x.double().view(ci, spatial)).view(1, co, 1, spatial)
-            for mr in (5, 6):
-                for kc in (0, 128, 256):
+            for mr in ((5, 6, 10, 4) if all_tiles else (5, 6)):
+                for kc in ((0,) if mr in (4, 10) else (0, 128, 256)):
                     runner = PackedLayer(lib, x, w, mr, kc)
                     ay, y = guarded(co * spatial)
                     ap, pw = guarded(runner.pw.numel())
@@ -106,6 +107,15 @@ def check_edges(lib):
                             raise RuntimeError('Forward edge case rejected')
                         if not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
                             raise RuntimeError('Double reference mismatch: ' + str((ci, co, spatial, mr, kc)))
+                        width = runner.nr
+                        start = ((spatial - 1) // width) * width
+                        chunk = min(kc or ci, ci)
+                        begin = ((ci - 1) // chunk) * chunk
+                        count = ci - begin
+                        expected_input = torch.zeros(count, width)
+                        expected_input[:, :spatial-start] = x.view(ci, spatial)[begin:, start:]
+                        if not torch.equal(scratch[:count*width].view(count, width), expected_input):
+                            raise RuntimeError('Input panel map mismatch')
                         if not all(guard_ok(a) for a in (ay, ap, ax)):
                             raise RuntimeError('Panel/output guard overwritten')
                         if not all(torch.equal(a, b) for a, b in zip((x, w, pw), original)):
@@ -158,11 +168,14 @@ def main():
     selection.add_argument('--c2f', action='store_true', help='Run all C2f cv1/cv2 call identities in workloads.tsv')
     parser.add_argument('--core-cycles', action='store_true', help='Require pinned Linux user CPU_CYCLES; report FLOPs/core-cycle')
     parser.add_argument('--input-only', action='store_true', help='Compare input-only against both-packed/PyTorch; fix KC=0 for every C case')
+    parser.add_argument('--all-tiles', action='store_true', help='Compare 5x16/6x16/10x8/4x24, full Cin, weight AND input packing timed each call')
     parser.add_argument('--trials', type=int, default=5)
     parser.add_argument('--min-run-time', type=float, default=0.1)
     args = parser.parse_args()
     if args.trials < 3 or args.min_run_time <= 0:
         parser.error('Require >=3 trials and positive min-run-time')
+    if args.all_tiles and args.input_only:
+        parser.error('--all-tiles compares both-packed operators; incompatible with --input-only')
     args.results.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
@@ -190,12 +203,18 @@ def main():
                     useful_flops='2*N*Cin*Cout*H*W; FMA=2; excludes padded operations',
                     c_allocations='output/scratch/packed weights preallocated',
                     torch_allocations='returned output allocated per F.conv2d call',
+                    all_tiles=args.all_tiles,
+                    tiles={4: "4x24", 5: "5x16", 6: "6x16", 10: "10x8"},
+                    weight_packing_each_call=args.all_tiles,
                     input_only_comparison=args.input_only,
                     input_only_weights='original contiguous [Cout][Cin]; never packed',
                     input_only_tails='1x16 AVX2 for remaining output channels; bounded temporary spatial tile')
     (args.results / 'torch_environment.json').write_text(json.dumps(metadata, indent=2))
     print('# Complete Conv1x1 operator, FP32 NCHW, 1 thread, no bias/activation; input packing ALWAYS timed', flush=True)
-    print('# weight_once: weights prepared outside timing; weight_each_call: weight packing also timed', flush=True)
+    if args.all_tiles:
+        print('# all four tiles, KC=full Cin: weight_each_call ONLY; input AND weight packing timed every invocation', flush=True)
+    else:
+        print('# weight_once: weights prepared outside timing; weight_each_call: weight packing also timed', flush=True)
     if args.input_only:
         print('# input_only: original weights, no weight packing; all C cases KC=0; 1x16 output-channel tails', flush=True)
     print('# C output/scratch allocation excluded; torch F.conv2d includes returned output allocation; Python/ctypes overhead included', flush=True)
@@ -209,7 +228,7 @@ def main():
             torch.inference_mode(), (CoreCycles(lib) if args.core_cycles else nullcontext()) as counter:
         if counter is not None:
             print('# Core cycles: pinned per-thread hardware event, user only; separate repeated-call batches, no assumed GHz', flush=True)
-        check_edges(lib)
+        check_edges(lib, args.all_tiles)
         if args.input_only:
             check_input_edges(lib)
         raw = csv.DictWriter(rawfile, fieldnames=fieldnames)
@@ -239,7 +258,7 @@ def main():
                 raise RuntimeError('PyTorch disagrees with double reference: ' + label)
             cases = [('pytorch', 0, 0, pytorch_call)]
             runners = []
-            for mr in (5, 6):
+            for mr in ((5, 6, 10, 4) if args.all_tiles else (5, 6)):
                 if args.input_only:
                     runner = InputPackedLayer(lib, x, weight, mr)
                     runners.append(runner)
@@ -247,10 +266,11 @@ def main():
                     if runner.forward() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
                         raise RuntimeError('Input-only layer mismatch: ' + str((label, mr)))
                     cases.append(('input_only', mr, 0, runner.forward))
-                for kc in ((0,) if args.input_only else (0, 128, 256)):
+                for kc in ((0,) if args.input_only or args.all_tiles else (0, 128, 256)):
                     runner = PackedLayer(lib, x, weight, mr, kc)
                     runners.append(runner)
-                    for method, fn in (('weight_once', runner.forward), ('weight_each_call', runner.forward_repack)):
+                    methods = (('weight_each_call', runner.forward_repack),) if args.all_tiles else (('weight_once', runner.forward), ('weight_each_call', runner.forward_repack))
+                    for method, fn in methods:
                         runner.y.fill_(float('nan'))
                         if fn() or not torch.allclose(runner.y.double(), ref, atol=1e-4, rtol=1e-4):
                             raise RuntimeError('C layer mismatch: ' + str((label, method, mr, kc)))

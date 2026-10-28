@@ -6,8 +6,8 @@
 
 static int valid(size_t ci, size_t co, size_t spatial, int mr) {
     const size_t limit=SIZE_MAX/sizeof(float);
-    if (!ci || !co || !spatial || (mr!=5 && mr!=6)) return 0;
-    if (co>limit-(size_t)mr || ci>limit/16 || ci>limit/(co+(size_t)mr)) return 0;
+    if (!ci || !co || !spatial || (mr!=4 && mr!=5 && mr!=6 && mr!=10)) return 0;
+    if (co>limit-(size_t)mr || ci>limit/24 || ci>limit/(co+(size_t)mr)) return 0;
     return ci<=limit/spatial && co<=limit/spatial;
 }
 
@@ -116,9 +116,46 @@ static __attribute__((noinline)) void chunk6(const float *x, const float *w, flo
     _mm256_storeu_ps(y+5*stride+8,c5b);
 }
 
+/* Full-Cin 4x24/10x8 traversal. One input panel is reused across Cout.
+ * Zero-padded weight rows and a bounded output tile handle either tail. */
+static int forward_fixed(const float *x, const float *pw, float *y, float *scratch,
+                         size_t ci, size_t co, size_t spatial, int mr) {
+    size_t m=(size_t)mr, width=mr==4 ? 24 : 8;
+    for (size_t p=0; p<spatial; p+=width) {
+        size_t count=spatial-p<width ? spatial-p : width;
+        if (count==width) {
+            if (mr==4) conv1x1_pack_input_24(x+p,scratch,ci,spatial);
+            else conv1x1_pack_input_8(x+p,scratch,ci,spatial);
+        } else {
+            for (size_t ic=0; ic<ci; ++ic) {
+                memcpy(scratch+ic*width,x+ic*spatial+p,count*sizeof(float));
+                memset(scratch+ic*width+count,0,(width-count)*sizeof(float));
+            }
+        }
+        for (size_t ob=0; ob<co; ob+=m) {
+            const float *w=pw+(ob/m)*ci*m;
+            size_t rows=co-ob<m ? co-ob : m;
+            float tile[4*24]; /* Max of 4*24 and 10*8. */
+            int full=count==width && rows==m;
+            float *out=full ? y+ob*spatial+p : tile;
+            size_t pitch=full ? spatial : width;
+            if (mr==4) conv1x1_tile_4x24_both_packed(scratch,w,out,ci,pitch);
+            else conv1x1_tile_10x8_both_packed(scratch,w,out,ci,pitch);
+            if (!full)
+                for (size_t r=0; r<rows; ++r)
+                    memcpy(y+(ob+r)*spatial+p,tile+r*width,count*sizeof(float));
+        }
+    }
+    return 0;
+}
+
 int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scratch,
                          size_t ci, size_t co, size_t spatial, int mr, size_t kc) {
     if (!x || !pw || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
+    if (mr==4 || mr==10) {
+        if (kc && kc<ci) return 1; /* New fixed tiles reduce all Cin. */
+        return forward_fixed(x,pw,y,scratch,ci,co,spatial,mr);
+    }
     if (!kc || kc>ci) kc=ci;
     size_t m=(size_t)mr;
     for (size_t p=0; p<spatial; p+=16) {
@@ -162,7 +199,7 @@ int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scrat
 
 int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
                               size_t ci, size_t co, size_t spatial, int mr) {
-    if (!x || !w || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
+    if (!x || !w || !y || !scratch || (mr!=5 && mr!=6) || !valid(ci,co,spatial,mr)) return 1;
     size_t m=(size_t)mr;
     for (size_t p=0; p<spatial; p+=16) {
         size_t nr=spatial-p<16 ? spatial-p : 16;
