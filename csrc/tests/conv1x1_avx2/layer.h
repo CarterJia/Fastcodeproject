@@ -15,9 +15,9 @@ int conv1x1_layer_pack(const float *w, float *pw, size_t cin, size_t cout, int m
 int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scratch,
                          size_t cin, size_t cout, size_t spatial, int mr, size_t kc);
 /* Input-only variant: original weights[cout][cin], no weight transformation.
- * KC=0/full Cin only. Scratch needs cin*16 floats. Input packing is inside
- * every invocation. Uses existing input-packed Mr x16 kernels for full tiles;
- * channel tails use a 1x16 AVX2 reduction, spatial tails a bounded temp tile. */
+ * KC=0/full Cin only. Scratch needs cin*Nr floats (Mr4/5/6/10 -> Nr24/16/16/8). Input packing is inside
+ * every invocation. Uses input-packed Mr x Nr kernels for full tiles;
+ * channel tails use a 1xNr AVX2 reduction, spatial tails a bounded temp tile. */
 int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
                               size_t cin, size_t cout, size_t spatial, int mr);
 /* Separate diagnostic full-Cin traversal, timers in thread CPU nanoseconds.

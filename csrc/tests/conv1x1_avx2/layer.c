@@ -200,49 +200,47 @@ int conv1x1_layer_packed(const float *x, const float *pw, float *y, float *scrat
 
 int conv1x1_layer_input_packed(const float *x, const float *w, float *y, float *scratch,
                               size_t ci, size_t co, size_t spatial, int mr) {
-    if (!x || !w || !y || !scratch || (mr!=5 && mr!=6) || !valid(ci,co,spatial,mr)) return 1;
-    size_t m=(size_t)mr;
-    for (size_t p=0; p<spatial; p+=16) {
-        size_t nr=spatial-p<16 ? spatial-p : 16;
-        /* Each input element copied once per invocation, reused across all Cout. */
-        for (size_t ic=0; ic<ci; ++ic) {
-            float *dest=scratch+ic*16;
-            if (nr==16) {
-                _mm256_storeu_ps(dest,_mm256_loadu_ps(x+ic*spatial+p));
-                _mm256_storeu_ps(dest+8,_mm256_loadu_ps(x+ic*spatial+p+8));
-            } else {
-                memcpy(dest,x+ic*spatial+p,nr*sizeof(float));
-                memset(dest+nr,0,(16-nr)*sizeof(float));
+    if (!x || !w || !y || !scratch || !valid(ci,co,spatial,mr)) return 1;
+    size_t m=(size_t)mr, width=mr==4 ? 24 : mr==10 ? 8 : 16;
+    for (size_t p=0; p<spatial; p+=width) {
+        size_t count=spatial-p<width ? spatial-p : width;
+        /* Pack each input position once; reuse the panel across all Cout. */
+        if (count==width) {
+            if (mr==4) conv1x1_pack_input_24(x+p,scratch,ci,spatial);
+            else if (mr==10) conv1x1_pack_input_8(x+p,scratch,ci,spatial);
+            else conv1x1_pack_input_16(x+p,scratch,ci,spatial);
+        } else {
+            for (size_t ic=0; ic<ci; ++ic) {
+                memcpy(scratch+ic*width,x+ic*spatial+p,count*sizeof(float));
+                memset(scratch+ic*width+count,0,(width-count)*sizeof(float));
             }
         }
         size_t ob=0;
         for (; co-ob>=m; ob+=m) {
-            float tile[6*16];
-            float *out=nr==16 ? y+ob*spatial+p : tile;
-            size_t stride=nr==16 ? spatial : 16;
-            if (mr==5) conv1x1_tile_5x16_input_packed(scratch,w+ob*ci,out,ci,stride);
-            else conv1x1_tile_6x16_input_packed(scratch,w+ob*ci,out,ci,stride);
-            if (nr!=16)
+            float tile[96];
+            float *out=count==width ? y+ob*spatial+p : tile;
+            size_t pitch=count==width ? spatial : width;
+            if (mr==4) conv1x1_tile_4x24_input_packed(scratch,w+ob*ci,out,ci,pitch);
+            else if (mr==5) conv1x1_tile_5x16_input_packed(scratch,w+ob*ci,out,ci,pitch);
+            else if (mr==6) conv1x1_tile_6x16_input_packed(scratch,w+ob*ci,out,ci,pitch);
+            else conv1x1_tile_10x8_input_packed(scratch,w+ob*ci,out,ci,pitch);
+            if (count!=width)
                 for (size_t r=0; r<m; ++r)
-                    memcpy(y+(ob+r)*spatial+p,tile+r*16,nr*sizeof(float));
+                    memcpy(y+(ob+r)*spatial+p,tile+r*width,count*sizeof(float));
         }
-        /* No padded/copied weights: reduce remaining output channels directly. */
+        /* Single-output-channel vector tails; original weights are never copied. */
         for (; ob<co; ++ob) {
-            __m256 a=_mm256_setzero_ps(), b=_mm256_setzero_ps();
+            __m256 acc[3];
+            for (size_t v=0; v<width/8; ++v) acc[v]=_mm256_setzero_ps();
             for (size_t ic=0; ic<ci; ++ic) {
-                __m256 v=_mm256_broadcast_ss(w+ob*ci+ic);
-                a=_mm256_fmadd_ps(_mm256_loadu_ps(scratch+ic*16),v,a);
-                b=_mm256_fmadd_ps(_mm256_loadu_ps(scratch+ic*16+8),v,b);
+                __m256 weight=_mm256_broadcast_ss(w+ob*ci+ic);
+                for (size_t v=0; v<width/8; ++v)
+                    acc[v]=_mm256_fmadd_ps(_mm256_loadu_ps(scratch+ic*width+v*8),weight,acc[v]);
             }
-            if (nr==16) {
-                _mm256_storeu_ps(y+ob*spatial+p,a);
-                _mm256_storeu_ps(y+ob*spatial+p+8,b);
-            } else {
-                float tile[16];
-                _mm256_storeu_ps(tile,a);
-                _mm256_storeu_ps(tile+8,b);
-                memcpy(y+ob*spatial+p,tile,nr*sizeof(float));
-            }
+            float tile[24];
+            float *out=count==width ? y+ob*spatial+p : tile;
+            for (size_t v=0; v<width/8; ++v) _mm256_storeu_ps(out+v*8,acc[v]);
+            if (count!=width) memcpy(y+ob*spatial+p,tile,count*sizeof(float));
         }
     }
     return 0;

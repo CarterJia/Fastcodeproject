@@ -604,3 +604,37 @@ weight maps, spatial/channel boundaries, output overwrite and source immutabilit
 using independent double references. Every real shape is also checked. Local
 x86 cross-compilation/linking, nine reporting tests and Python/shell syntax pass;
 target AVX2 numerical and performance checks must run on ECE006.
+
+
+## Complete input-only Conv1x1: four tiles versus PyTorch
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-input-all
+```
+
+Uses the same 19 distinct model shapes, comparing complete 5x16, 6x16, 10x8 and
+4x24 input-only operators with single-thread FP32 PyTorch F.conv2d. Original
+weights stay `[Cout][Cin]`; no weight packing/copy or packed-weight allocation is
+performed in setup or timed calls. Each invocation includes input packing and
+all Cout/H*W computation, with KC=0/full Cin, stride=1, no bias/activation.
+The input panel `[Cin][Nr]` is packed once per spatial tile and reused across
+all output-channel groups. Output/input-scratch allocation is outside timing;
+Python/ctypes overhead and PyTorch returned-output allocation remain included.
+No stage profiling runs. CPU/TRIALS/MIN_RUN_TIME overrides remain available.
+
+Rows named `input_only` identify C methods; Mr5/6/10/4 map to Nr16/16/8/24.
+Spatial tails zero-pad the input panel and use bounded temporary output.
+Output-channel tails use a single-channel 1xNr AVX2/FMA reduction directly from
+original weights. This differs from the scalar channel tails in the weight-only
+experiment, so complete-operator comparisons include different tail policies.
+The existing `bench-layer-input` mode still compares Mr5/6 input-only and
+both-packed methods for the C2f call identities.
+
+Before timing, guarded checks for all four tiles cover channel/spatial boundaries,
+output overwrite, exact final input-panel maps, input/weight immutability and
+independent double references. Every real shape is checked too. Local x86 C
+cross-compilation/linking, Python/shell syntax and nine reporting tests pass;
+AVX2 numerical correctness/performance must run on ECE006. Summary columns and
+result files match the other complete-operator modes; there are five rows per
+shape (PyTorch plus four tiles) and no PROFILE lines.

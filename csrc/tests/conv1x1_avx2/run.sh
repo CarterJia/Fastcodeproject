@@ -3,15 +3,15 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd -- "$here/../../.." && pwd)
 mode=${1:-check}
-if [[ "$mode" != check && "$mode" != bench && "$mode" != bench-real && "$mode" != bench-both && "$mode" != bench-vanilla && "$mode" != bench-layer && "$mode" != bench-layer-c2f && "$mode" != bench-layer-weight && "$mode" != bench-layer-profile && "$mode" != bench-layer-all && "$mode" != bench-layer-input && "$mode" != bench-input ]]; then
-    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench|bench-real|bench-both|bench-vanilla|bench-input|bench-layer|bench-layer-c2f|bench-layer-input|bench-layer-all|bench-layer-profile|bench-layer-weight]' >&2
+if [[ "$mode" != check && "$mode" != bench && "$mode" != bench-real && "$mode" != bench-both && "$mode" != bench-vanilla && "$mode" != bench-layer && "$mode" != bench-layer-c2f && "$mode" != bench-layer-input-all && "$mode" != bench-layer-weight && "$mode" != bench-layer-profile && "$mode" != bench-layer-all && "$mode" != bench-layer-input && "$mode" != bench-input ]]; then
+    echo 'Usage: bash csrc/tests/conv1x1_avx2/run.sh [check|bench|bench-real|bench-both|bench-vanilla|bench-input|bench-layer|bench-layer-c2f|bench-layer-input|bench-layer-all|bench-layer-profile|bench-layer-weight|bench-layer-input-all]' >&2
     exit 2
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
     echo 'Run on Linux x86-64 AVX2/FMA (ECE006).' >&2
     exit 77
 fi
-if [[ "$mode" == bench-layer || "$mode" == bench-layer-c2f || "$mode" == bench-layer-input || "$mode" == bench-layer-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
+if [[ "$mode" == bench-layer || "$mode" == bench-layer-c2f || "$mode" == bench-layer-input || "$mode" == bench-layer-all || "$mode" == bench-layer-input-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
     layer_python=${PYTHON:-python3.11}
     if ! "$layer_python" -c 'import torch; import torch.utils.benchmark' >/dev/null 2>&1; then
         echo "$mode needs CPU PyTorch in $layer_python; see README (PYTHON override supported)." >&2
@@ -38,18 +38,19 @@ cp "$root/build/conv1x1_avx2/kernels.s" "$result_dir/kernels.s"
 objdump -d -Mintel "$root/build/conv1x1_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
 objdump -d -Mintel "$root/build/conv1x1_avx2/bench" > "$result_dir/bench.disassembly.txt"
 echo "Results directory: $result_dir"
-if [[ "$mode" == bench-layer || "$mode" == bench-layer-c2f || "$mode" == bench-layer-input || "$mode" == bench-layer-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
+if [[ "$mode" == bench-layer || "$mode" == bench-layer-c2f || "$mode" == bench-layer-input || "$mode" == bench-layer-all || "$mode" == bench-layer-input-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
     make -C "$here" -B CC="${CC:-gcc}" layer-library | tee "$result_dir/layer-build.txt"
     taskset -c "$cpu" "$root/build/conv1x1_avx2/check" --tiles | tee "$result_dir/checks.txt"
     layer_args=()
-    if [[ "$mode" == bench-layer-c2f || "$mode" == bench-layer-input || "$mode" == bench-layer-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
+    if [[ "$mode" == bench-layer-c2f || "$mode" == bench-layer-input || "$mode" == bench-layer-all || "$mode" == bench-layer-input-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
         workload_args=()
-        if [[ "$mode" == bench-layer-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then workload_args+=(all-1x1); fi
+        if [[ "$mode" == bench-layer-all || "$mode" == bench-layer-input-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then workload_args+=(all-1x1); fi
         python3 "$here/workloads.py" "$root/computation reference/YOLOv8n-CONV-WORKLOADS.csv" "$result_dir/workloads.tsv" "${workload_args[@]}"
-        if [[ "$mode" == bench-layer-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
+        if [[ "$mode" == bench-layer-all || "$mode" == bench-layer-input-all || "$mode" == bench-layer-weight || "$mode" == bench-layer-profile ]]; then
             layer_args+=(--all-shapes --all-tiles --core-cycles)
             if [[ "$mode" == bench-layer-profile ]]; then layer_args+=(--profile); fi
             if [[ "$mode" == bench-layer-weight ]]; then layer_args+=(--weight-only); fi
+            if [[ "$mode" == bench-layer-input-all ]]; then layer_args+=(--input-only-all); fi
         else
             layer_args+=(--c2f --core-cycles)
         fi

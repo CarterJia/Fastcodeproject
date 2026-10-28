@@ -85,4 +85,8 @@ void conv1x1_tile_4x24_packed(const float *x, const float *w, float *y,
                             size_t cin, size_t spatial);
 void conv1x1_tile_10x8_packed(const float *x, const float *w, float *y,
                             size_t cin, size_t spatial);
+/* Input-only 4x24: x=[cin][24], original w=[4][cin]; spatial is OUTPUT pitch.
+ * cin>0, spatial>=24, adequate nonoverlapping full-tile buffers required. */
+void conv1x1_tile_4x24_input_packed(const float *x, const float *w, float *y,
+                                  size_t cin, size_t spatial);
 #endif
