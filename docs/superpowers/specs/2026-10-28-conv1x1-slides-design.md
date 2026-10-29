@@ -36,6 +36,12 @@ plots may be embedded images, with SVG/PDF originals delivered alongside them.
   budget MQ+Q+1<=16 applies to retained-input/single-broadcast scheduling only.
 - Candidate counts: 10×8=10+1+1=12; 5×16=10+2+1=13;
   6×16=12+2+1=15; 4×24=12+3+1=16 YMM registers.
+- Sustaining 2 FMA/cycle also requires shared-load supply: M+Q<=MQ in the
+  simplified two-load-port model. Accumulator count alone is insufficient.
+- 10×8 has 10 FMAs and 11 load/broadcast operations per Cin step: FMA bound
+  5 cycles, load bound 5.5 cycles, ideal resource ceiling about 160/5.5=29.09
+  FLOPs/cycle. Keep it as a register-feasible comparison candidate, not a
+  candidate predicted to reach the 32 arithmetic ceiling under this model.
 - Candidates are not exhaustive and the constraints do not uniquely select 4×24.
 - FMA pipeline diagram is an IDEAL issue/dependency illustration, not measured
   cycle scheduling and not a claim of explicit software pipelining in our code.
@@ -64,7 +70,7 @@ plots may be embedded images, with SVG/PDF originals delivered alongside them.
 | 2 | One output value is a reduction over Cin | Parallel input/weight loads merge with prior acc into FMA; recurrence; final store. Then one YMM=8 spatial outputs | y[oc,p]=sum_ic w[oc,ic]x[ic,p] |
 | 3 | Instructions and execution resources | Port/instruction/issue-capacity/latency table, no counts and no selected tile | Broadwell model, cited uops.info pages |
 | 4 | Independent chains keep both FMA pipelines busy | Ideal 10-chain timeline: two issue slots/cycle, same chain reused after 5 cycles; derive N>=5×2 and 32=2×8×2 | Separate instruction latency from issue throughput; no hand-written software pipeline claim |
-| 5 | Accumulator and register constraints define candidate tiles | Unknown M,Q first; MQ>=10, MQ+Q+1<=16; candidate register table | Counts corrected, candidates not unique |
+| 5 | Accumulator and register constraints define candidate tiles | Unknown M,Q first; MQ>=10, M+Q<=MQ for FMA-rate supply, MQ+Q+1<=16; candidate register table | Counts corrected; distinguish register-feasible from FMA-rate-sustainable candidates |
 | 6 | 6×16 and 4×24 trade input reuse for weight reuse | Compare 12 FMAs, 2/3 input loads, 6/4 broadcasts; 8/7 load operations; 88/112 bytes; 15/16 registers | Both simplified FMA resource bounds=6 cycles; cannot prove one universally wins |
 | 7 | A logical register map for 4×24 | Acc[4][3] mapped to YMM0–11; X0/X1/X2 to 12–14; broadcast W to 15 | Conceptual map, compiler allocation unverified |
 | 8 | Each Cin step updates twelve output vectors | Three loaded input vectors; broadcast one original/packed scalar weight for an output row; three FMAs; repeat four output channels; store after full Cin | Highlight 4×24=96 outputs; no horizontal SIMD reduction |

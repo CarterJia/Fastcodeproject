@@ -4,7 +4,7 @@ Goal: produce the 14-slide presentation defined in
 `docs/superpowers/specs/2026-10-28-conv1x1-slides-design.md`.
 
 - [x] Consolidate all user slide decisions and corrections into the specification.
-- [ ] Review the design for technical consistency and missing requirements.
+- [x] Independent builder review: add shared-load constraint and flag 10×8 as potentially load-throughput limited.
 - [ ] Obtain user review of the concrete storyboard before slide authoring.
 - [ ] Resolve a supported PPTX authoring runtime; artifact-tool currently missing.
 - [ ] Draw output dependency chain, ideal FMA pipeline and theoretical peak.
