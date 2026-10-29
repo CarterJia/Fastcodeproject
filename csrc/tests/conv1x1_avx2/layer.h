@@ -39,4 +39,10 @@ int conv1x1_layer_weight_packed(const float *x, const float *pw, float *y,
 int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
                                    float *packed, size_t cin, size_t cout,
                                    size_t spatial, int mr);
+/* Same full packed-input layout. Prepare separately, then reuse unchanged
+ * input panels across compute calls; compute never reads original input. */
+int conv1x1_layer_pack_input_full(const float *x, float *packed,
+                                 size_t cin, size_t spatial, int mr);
+int conv1x1_layer_compute_input_full(const float *packed, const float *w, float *y,
+                                    size_t cin, size_t cout, size_t spatial, int mr);
 #endif

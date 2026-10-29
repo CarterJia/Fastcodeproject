@@ -285,11 +285,10 @@ int conv1x1_layer_weight_packed(const float *x, const float *pw, float *y,
     return 0;
 }
 
-/* Full-image packing before any compute, same panels and compute loop order. */
-int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
-                                   float *packed, size_t ci, size_t co,
-                                   size_t spatial, int mr) {
-    if (!x || !w || !y || !packed || !valid(ci,co,spatial,mr)) return 1;
+/* Full input packing can be prepared once for compute-only experiments. */
+int conv1x1_layer_pack_input_full(const float *x, float *packed,
+                                 size_t ci, size_t spatial, int mr) {
+    if (!x || !packed || !valid(ci,1,spatial,mr)) return 1;
     size_t width=mr==4 ? 24 : mr==10 ? 8 : 16;
     size_t panels=spatial/width+(spatial%width!=0);
     size_t panel_size=ci*width;
@@ -308,9 +307,27 @@ int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
             }
         }
     }
+    return 0;
+}
+
+int conv1x1_layer_compute_input_full(const float *packed, const float *w, float *y,
+                                    size_t ci, size_t co, size_t spatial, int mr) {
+    if (!packed || !w || !y || !valid(ci,co,spatial,mr)) return 1;
+    size_t width=mr==4 ? 24 : mr==10 ? 8 : 16;
+    size_t panels=spatial/width+(spatial%width!=0);
+    size_t panel_size=ci*width;
+    if (panels>(SIZE_MAX/sizeof(float))/panel_size) return 1;
     for (size_t t=0; t<panels; ++t) {
         size_t p=t*width, count=spatial-p<width ? spatial-p : width;
         input_panel_compute(packed+t*panel_size,w,y,ci,co,spatial,mr,p,count,width);
     }
     return 0;
+}
+
+int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
+                                   float *packed, size_t ci, size_t co,
+                                   size_t spatial, int mr) {
+    if (!x || !w || !y || !packed || !valid(ci,co,spatial,mr)) return 1;
+    if (conv1x1_layer_pack_input_full(x,packed,ci,spatial,mr)) return 1;
+    return conv1x1_layer_compute_input_full(packed,w,y,ci,co,spatial,mr);
 }

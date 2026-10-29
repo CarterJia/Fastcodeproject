@@ -668,3 +668,33 @@ usual scheduling-noise caveat. Guarded checks cover exact full panel mapping,
 zero padding, overwrite, channel/spatial tails and independent double references;
 every actual shape is checked too. Local compilation, nine reporting tests and
 Python/shell syntax pass; numerical and performance validation require ECE006.
+
+## Prepared input: compute-only versus packing-inclusive versus PyTorch
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-prepacked
+```
+
+All 19 shapes and four tiles, nine rows per shape:
+
+- `input_prepacked_compute`: pack complete input once before calibration/warmup/
+  timing; each measured invocation only computes the full output from prepared
+  panels and original weights. Input packing is excluded.
+- `input_full_pack`: prepare full input and compute all output every measured
+  invocation; input packing is included.
+- `pytorch`: complete F.conv2d from original input and weights.
+
+The two C cases use the same panel layout and same compute entry point, including
+all spatial/output-channel tails. Both traverse the complete Cout/HW so work
+matches PyTorch; this is not a single-tile test. Weights remain original, with no
+weight packing. Allocations are outside C timing; PyTorch includes its returned
+output allocation. No stage timers. Use compute-only rows to assess performance
+with data already prepared; they do not represent end-to-end Conv1x1 latency.
+Do not interpret separately timed medians as an exact additive packing breakdown.
+
+Guarded checks compare repeated prepared-panel computations against independent
+double references, assert panel/source immutability and output guards/overwrite,
+and validate every real shape before timing. Local C cross-compilation/linking,
+Python/shell syntax and nine reporting tests pass; ECE numerical/performance
+execution remains required. Results retain total ms and hardware FLOPs/core-cycle.
