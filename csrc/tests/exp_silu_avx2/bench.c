@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #include "kernels.h"
+#include "rcp.h"
 #include <errno.h>
 #include <fenv.h>
 #include <float.h>
@@ -27,8 +28,14 @@ static const struct variant variants[] = {
     {"exp","u4",exp_avx2_u4,0}, {"exp","u5",exp_avx2_u5,0},
     {"silu","libm",silu_libm,1}, {"silu","poly_scalar",silu_poly_scalar,1},
     {"silu","u1",silu_avx2_u1,1}, {"silu","u2",silu_avx2_u2,1},
-    {"silu","u4",silu_avx2_u4,1}, {"silu","u5",silu_avx2_u5,1}
+    {"silu","u4",silu_avx2_u4,1}, {"silu","u5",silu_avx2_u5,1},
+    {"silu","rcp_u1",silu_rcp_u1,1}, {"silu","rcp_u4",silu_rcp_u4,1},
+    {"silu","rcp_u5",silu_rcp_u5,1},
+    {"silu","rcp_fast_u1",silu_rcp_fast_u1,1},
+    {"silu","rcp_fast_u4",silu_rcp_fast_u4,1},
+    {"silu","rcp_fast_u5",silu_rcp_fast_u5,1}
 };
+static int raw_rcp(const struct variant *v) { return !strncmp(v->name,"rcp_",4); }
 struct sample {
     double wall, checksum;
     uint64_t cycles, enabled, running;
@@ -108,12 +115,22 @@ static int end_counter(const uint64_t before[3], struct sample *s) {
 }
 static void validate(const struct variant *v, const float *x, float *y, size_t n) {
     v->fn(x,y,n);
+    double max_abs=0, max_norm=0;
+    size_t strict_failures=0;
     for (size_t i = 0; i < n; ++i) {
         double ref = v->silu ? (double)x[i]/(1.0+exp(-(double)x[i])) : exp((double)x[i]);
-        double tol = v->silu ? 1e-5+1e-5*fabs(ref) : 1e-5*ref;
+        double tol = v->silu ? 1e-5+(raw_rcp(v)?5e-4:1e-5)*fabs(ref) : 1e-5*ref;
         if (!isfinite(y[i]) || fabs((double)y[i]-ref) > tol)
             die("benchmark correctness validation failed");
+        if (raw_rcp(v)) {
+            double err=fabs((double)y[i]-ref);
+            if (err>max_abs) max_abs=err;
+            if (err/tol>max_norm) max_norm=err/tol;
+            if (err>1e-5+1e-5*fabs(ref)) ++strict_failures;
+        }
     }
+    if (raw_rcp(v)) fprintf(stderr,"accuracy %s n=%zu max_abs=%.9g max_raw_norm=%.9g original_strict_failures=%zu\n",
+                           v->name,n,max_abs,max_norm,strict_failures);
 }
 static size_t calibrate(kernel_fn fn, const float *x, float *y, size_t n) {
     size_t reps = 1;
@@ -140,11 +157,12 @@ static struct sample measure(kernel_fn fn, const float *x, float *y, size_t n, s
 }
 
 int main(int argc, char **argv) {
-    int quick = 0;
+    int quick = 0, rcp_only = 0;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i],"--require-cycles")) require_cycles = 1;
         else if (!strcmp(argv[i],"--quick")) quick = 1;
-        else die("usage: bench [--require-cycles] [--quick]");
+        else if (!strcmp(argv[i],"--rcp")) rcp_only = 1;
+        else die("usage: bench [--require-cycles] [--quick] [--rcp]");
     }
     __builtin_cpu_init();
     if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma")) {
@@ -162,12 +180,14 @@ int main(int argc, char **argv) {
     fputs("SKIP: native benchmark requires Linux x86-64\n",stderr); return 77;
 #endif
     fputs("public-wrapper timing includes checks, tile calls, reloads, tails; input=[-8,8]; warmed repeated buffers\n",stderr);
+    fputs("rcp_fast entries omit range guards, but include span loops, noinline tile calls, reloads, tails and stores; NOT instruction-only timing\n"
+          "raw-RCP experimental tolerance=1e-5+5e-4*abs(ref); original strict tolerance failures reported separately\n",stderr);
     open_counter();
     puts("function,variant,count,trial,repetitions,wall_ns,core_cycles,enabled_ns,running_ns,checksum");
-    const size_t sizes[] = {256,1024,16384,262144,4194304};
+    const size_t sizes[] = {240,256,1024,4000,16384,262144,4194304};
     for (size_t k = 0; k < sizeof(sizes)/sizeof(*sizes); ++k) {
         size_t n = sizes[k];
-        if (quick && (n == 1024 || n == 4194304)) continue;
+        if (quick && n != 256 && n != 16384 && n != 262144) continue;
         float *x = NULL, *y = NULL;
         if (posix_memalign((void **)&x,64,n*sizeof(float)) ||
             posix_memalign((void **)&y,64,n*sizeof(float))) die("allocation failed");
@@ -178,9 +198,10 @@ int main(int argc, char **argv) {
         }
         /* Validate every variant before collecting any timings at this size. */
         for (size_t v = 0; v < sizeof(variants)/sizeof(*variants); ++v)
-            validate(&variants[v],x,y,n);
+            if (!rcp_only || raw_rcp(&variants[v])) validate(&variants[v],x,y,n);
         for (size_t v = 0; v < sizeof(variants)/sizeof(*variants); ++v) {
             const struct variant *variant = &variants[v];
+            if (rcp_only && !raw_rcp(variant)) continue;
             for (int warm = 0; warm < 3; ++warm) variant->fn(x,y,n);
             size_t reps = calibrate(variant->fn,x,y,n);
             int trials = quick ? 3 : 7, all_counters = cycles_fd >= 0;

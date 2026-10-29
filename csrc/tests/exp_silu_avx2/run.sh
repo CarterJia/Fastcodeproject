@@ -4,8 +4,8 @@ here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd -- "$here/../../.." && pwd)
 mode=${1:-check}
 case "$mode" in
-    env|check|sanitize|bench) ;;
-    *) echo 'Usage: bash run.sh [env|check|sanitize|bench]' >&2; exit 2 ;;
+    env|check|sanitize|bench|rcp) ;;
+    *) echo 'Usage: bash run.sh [env|check|sanitize|bench|rcp]' >&2; exit 2 ;;
 esac
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
     echo 'Native checks require Linux x86-64 AVX2/FMA (ECE006).' >&2
@@ -44,17 +44,23 @@ fi
 make -C "$here" -B CC="${CC:-gcc}" all assembly 2>&1 | tee "$result_dir/build.txt"
 cp "$root/build/exp_silu_avx2/tiles.s" "$result_dir/tiles.s"
 cp "$root/build/exp_silu_avx2/kernels.s" "$result_dir/kernels.s"
+cp "$root/build/exp_silu_avx2/rcp.s" "$result_dir/rcp.s"
 objdump -d -Mintel "$root/build/exp_silu_avx2/tiles.o" > "$result_dir/tiles.disassembly.txt"
 objdump -d -Mintel "$root/build/exp_silu_avx2/kernels.o" > "$result_dir/kernels.disassembly.txt"
+objdump -d -Mintel "$root/build/exp_silu_avx2/rcp.o" > "$result_dir/rcp.disassembly.txt"
 taskset -c "$cpu" "$root/build/exp_silu_avx2/check" 2>&1 | tee "$result_dir/checks.txt"
+taskset -c "$cpu" "$root/build/exp_silu_avx2/check-rcp" 2>&1 | tee "$result_dir/rcp-checks.txt"
 if [[ "$mode" == sanitize ]]; then
     taskset -c "$cpu" make -C "$here" CC="${CC:-gcc}" sanitize 2>&1 | tee "$result_dir/sanitize.txt"
-elif [[ "$mode" == bench ]]; then
+elif [[ "$mode" == bench || "$mode" == rcp ]]; then
     args=()
     if [[ ${REQUIRE_CYCLES:-0} == 1 ]]; then args+=(--require-cycles); fi
     if [[ ${QUICK:-0} == 1 ]]; then args+=(--quick); fi
+    if [[ "$mode" == rcp ]]; then args+=(--rcp); fi
     taskset -c "$cpu" "$root/build/exp_silu_avx2/bench" "${args[@]}" > "$result_dir/raw.csv" 2> "$result_dir/bench.stderr.txt"
     python3 "$here/summarize.py" "$result_dir/raw.csv" > "$result_dir/summary.csv"
+    python3 "$here/report_rcp.py" "$result_dir/summary.csv" > "$result_dir/rcp-performance.csv"
     cat "$result_dir/bench.stderr.txt"
     cat "$result_dir/summary.csv"
+    cat "$result_dir/rcp-performance.csv"
 fi

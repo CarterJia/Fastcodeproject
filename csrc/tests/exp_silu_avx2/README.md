@@ -5,6 +5,20 @@ This standalone experiment does not modify production Conv/C2f or `silu_f32`.
 First optimize the common exponential calculation; then compose SiLU directly as
 `x / (1 + exp(-x))`, with no intermediate exponential tensor.
 
+## New: raw-RCP SiLU candidate (2026-10-29)
+
+See [RAW_RCP.md](RAW_RCP.md) for the u1/u4/u5 implementation, explicitly separate
+experimental error tolerance, guarded/unchecked timing and measured `% of 19`.
+Original DIV variants and their numerical contract below are unchanged.
+
+```bash
+QUICK=1 REQUIRE_CYCLES=1 bash csrc/tests/exp_silu_avx2/run.sh rcp
+```
+
+Read the printed result directory's `rcp-performance.csv`: `flops_per_core_cycle`
+and `percent_of_19` use actual perf core cycles only. Raw-RCP execution and target
+performance are pending ECE006; local cross-assembly is not a runtime result.
+
 ## Run on ECE006
 
 From the repository root, on **dev-from-main containing these commits**:
