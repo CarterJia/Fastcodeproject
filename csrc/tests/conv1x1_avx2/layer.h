@@ -45,4 +45,13 @@ int conv1x1_layer_pack_input_full(const float *x, float *packed,
                                  size_t cin, size_t spatial, int mr);
 int conv1x1_layer_compute_input_full(const float *packed, const float *w, float *y,
                                     size_t cin, size_t cout, size_t spatial, int mr);
+/* Full-image both-packed path. px=[ceil(spatial/Nr)][cin][Nr],
+ * pw=[ceil(cout/Mr)][cin][Mr]. Both are zero padded in their final panels.
+ * compute reads prepared panels only; both_full completes weight packing and
+ * ALL input packing before any compute. Caller preallocates all buffers. */
+int conv1x1_layer_compute_both_full(const float *px, const float *pw, float *y,
+                                   size_t cin, size_t cout, size_t spatial, int mr);
+int conv1x1_layer_both_full(const float *x, const float *w, float *px,
+                           float *pw, float *y, size_t cin, size_t cout,
+                           size_t spatial, int mr);
 #endif

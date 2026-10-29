@@ -150,6 +150,72 @@ class InputPackedLayer:
         return self.lib.conv1x1_layer_compute_input_full(*self.compute_args)
 
 
+class BothFullLayer:
+    """All weight/input preparation precedes all compute; two timing scopes."""
+    def __init__(self, lib, x, w, mr):
+        self.lib, self.x, self.w, self.mr = lib, x, w, mr
+        self.ci, self.co = x.shape[1], w.shape[0]
+        self.spatial = x.shape[2]*x.shape[3]
+        self.nr = {4:24, 5:16, 6:16, 10:8}[mr]
+        self.y = torch.empty((1,self.co,x.shape[2],x.shape[3]))
+        self.px = torch.empty(((self.spatial+self.nr-1)//self.nr)*self.ci*self.nr)
+        self.pw = torch.empty(((self.co+mr-1)//mr)*self.ci*mr)
+        self.bind()
+
+    def bind(self):
+        self.compute_args = (pointer(self.px),pointer(self.pw),pointer(self.y),
+                             self.ci,self.co,self.spatial,self.mr)
+        self.forward_args = (pointer(self.x),pointer(self.w),pointer(self.px),
+                             pointer(self.pw),pointer(self.y),self.ci,self.co,self.spatial,self.mr)
+
+    def prepare(self):
+        if self.lib.conv1x1_layer_pack(pointer(self.w),pointer(self.pw),self.ci,self.co,self.mr):
+            raise RuntimeError('Both-full weight preparation failed')
+        if self.lib.conv1x1_layer_pack_input_full(pointer(self.x),pointer(self.px),self.ci,self.spatial,self.mr):
+            raise RuntimeError('Both-full input preparation failed')
+
+    def forward(self):
+        return self.lib.conv1x1_layer_both_full(*self.forward_args)
+
+    def compute_prepacked(self):
+        return self.lib.conv1x1_layer_compute_both_full(*self.compute_args)
+
+
+def check_both_full_edges(lib):
+    for ci in (1,3,32,129,384,512):
+        for co, spatial in ((1,1),(4,23),(4,24),(5,25),(6,16),(7,17),(10,8),(11,9),(11,33),(20,48)):
+            ax,x=guarded(ci*spatial); aw,w=guarded(co*ci)
+            x=x.view(1,ci,1,spatial); w=w.view(co,ci,1,1)
+            x.normal_(); w.normal_().div_(ci**0.5)
+            original=(x.clone(),w.clone())
+            ref=(w.double().view(co,ci) @ x.double().view(ci,spatial)).view(1,co,1,spatial)
+            for mr in (5,6,10,4):
+                runner=BothFullLayer(lib,x,w,mr)
+                apx,px=guarded(runner.px.numel()); apw,pw=guarded(runner.pw.numel()); ay,y=guarded(co*spatial)
+                runner.px,runner.pw,runner.y=px,pw,y.view(1,co,1,spatial); runner.bind()
+                expected_w=torch.zeros((co+mr-1)//mr,ci,mr)
+                for oc in range(co): expected_w[oc//mr,:,oc%mr]=w[oc,:,0,0]
+                expected_x=torch.zeros((spatial+runner.nr-1)//runner.nr,ci,runner.nr)
+                for t in range(expected_x.shape[0]):
+                    start=t*runner.nr; count=min(runner.nr,spatial-start)
+                    expected_x[t,:,:count]=x.view(ci,spatial)[:,start:start+count]
+                for fn in (runner.forward,runner.compute_prepacked):
+                    runner.prepare()
+                    for initial in (float('nan'),-777.0):
+                        y.fill_(initial)
+                        if fn == runner.forward:
+                            px.fill_(float('nan')); pw.fill_(float('nan'))
+                        if fn() or not torch.allclose(runner.y.double(),ref,atol=1e-4,rtol=1e-4):
+                            raise RuntimeError('Both-full reference mismatch: '+str((ci,co,spatial,mr)))
+                        if not torch.equal(px,expected_x.flatten()) or not torch.equal(pw,expected_w.flatten()):
+                            raise RuntimeError('Both-full panel map or immutability mismatch')
+                        if not all(guard_ok(a) for a in (ax,aw,apx,apw,ay)):
+                            raise RuntimeError('Both-full guard overwritten')
+                        if not torch.equal(x,original[0]) or not torch.equal(w,original[1]):
+                            raise RuntimeError('Both-full source mutation')
+    print('# PASS: both-full incl/excl, double reference, exact input/weight maps, tails, guards, overwrite and immutability',flush=True)
+
+
 def guarded(n):
     allocation = torch.full((n + 32,), 12345.0)
     return allocation, allocation[16:-16]
@@ -337,6 +403,7 @@ def main():
     parser.add_argument('--core-cycles', action='store_true', help='Require pinned Linux user CPU_CYCLES; report FLOPs/core-cycle')
     parser.add_argument('--input-only', action='store_true', help='Compare input-only against both-packed/PyTorch; fix KC=0 for every C case')
     parser.add_argument('--all-tiles', action='store_true', help='Compare 5x16/6x16/10x8/4x24, full Cin, weight AND input packing timed each call')
+    parser.add_argument('--both-full-compare', action='store_true', help='Both operands fully packed up front: incl/excl packing versus PyTorch')
     parser.add_argument('--prepacked-compare', action='store_true', help='Input packed once outside timing versus packing+compute every call, compared with PyTorch')
     parser.add_argument('--input-full-compare', action='store_true', help='Compare streaming versus whole-input packing; packing timed every call')
     parser.add_argument('--input-only-all', action='store_true', help='Four input-only complete operators versus PyTorch; input packing timed, no weight packing or stage timers')
@@ -363,6 +430,10 @@ def main():
         if args.weight_only or args.profile:
             parser.error('--input-only-all is incompatible with --weight-only/--profile')
         args.all_tiles, args.input_only = True, True
+    if args.both_full_compare:
+        if args.input_only or args.weight_only or args.profile or args.prepacked_compare:
+            parser.error('--both-full-compare is a separate timing mode')
+        args.all_tiles = True
     args.results.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
@@ -374,6 +445,13 @@ def main():
     lib.conv1x1_layer_pack.restype = ctypes.c_int
     lib.conv1x1_layer_packed.argtypes = [PTR, PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int, SIZE]
     lib.conv1x1_layer_packed.restype = ctypes.c_int
+    if args.both_full_compare:
+        lib.conv1x1_layer_pack_input_full.argtypes = [PTR,PTR,SIZE,SIZE,ctypes.c_int]
+        lib.conv1x1_layer_pack_input_full.restype = ctypes.c_int
+        lib.conv1x1_layer_compute_both_full.argtypes = [PTR,PTR,PTR,SIZE,SIZE,SIZE,ctypes.c_int]
+        lib.conv1x1_layer_compute_both_full.restype = ctypes.c_int
+        lib.conv1x1_layer_both_full.argtypes = [PTR,PTR,PTR,PTR,PTR,SIZE,SIZE,SIZE,ctypes.c_int]
+        lib.conv1x1_layer_both_full.restype = ctypes.c_int
     if args.weight_only:
         lib.conv1x1_layer_weight_packed.argtypes = [PTR, PTR, PTR, SIZE, SIZE, SIZE, ctypes.c_int]
         lib.conv1x1_layer_weight_packed.restype = ctypes.c_int
@@ -414,14 +492,19 @@ def main():
                     input_only_all=args.input_only_all,
                     input_full_compare=args.input_full_compare,
                     prepacked_compare=args.prepacked_compare,
+                    both_full_compare=args.both_full_compare,
                     input_only_comparison=args.input_only,
                     input_only_weights='original contiguous [Cout][Cin]; never packed',
                     input_only_tails='1xNr AVX2 for remaining output channels; bounded temporary spatial tile')
     (args.results / 'torch_environment.json').write_text(json.dumps(metadata, indent=2))
+    if args.both_full_compare:
+        print('# BOTH PACKING: both_full_included packs ALL weights and input BEFORE compute each call; both_prepacked_compute prepares both ONCE outside timing; full Conv1x1, no stage timers',flush=True)
     if args.prepacked_compare:
         print('# SCOPES: input_prepacked_compute = pack once OUTSIDE timing; input_full_pack = packing+compute EVERY call; PyTorch = full F.conv2d', flush=True)
-    print('# Complete Conv1x1 operator, FP32 NCHW, 1 thread, no bias/activation; ' + ('original input, no input packing; weight packing timed EVERY call' if args.weight_only else 'packing scope is method-specific' if args.prepacked_compare else 'input packing ALWAYS timed'), flush=True)
-    if args.prepacked_compare:
+    print('# Complete Conv1x1 operator, FP32 NCHW, 1 thread, no bias/activation; ' + ('original input, no input packing; weight packing timed EVERY call' if args.weight_only else 'packing scope is method-specific' if args.prepacked_compare or args.both_full_compare else 'input packing ALWAYS timed'), flush=True)
+    if args.both_full_compare:
+        print('# Four both-packed tiles, all packing up front; included/excluded scopes are distinct',flush=True)
+    elif args.prepacked_compare:
         print('# Four input-only tiles, full operator; per-method packing scopes above; no stage timers', flush=True)
     elif args.input_only_all:
         print('# input-only four tiles: original weights, no weight packing/allocation; per-call input packing timed, full Cout/HW traversal; no stage timers', flush=True)
@@ -456,7 +539,9 @@ def main():
             torch.inference_mode(), (CoreCycles(lib) if args.core_cycles else nullcontext()) as counter:
         if counter is not None:
             print('# Core cycles: pinned per-thread hardware event, user only; separate repeated-call batches, no assumed GHz', flush=True)
-        if args.input_only_all:
+        if args.both_full_compare:
+            check_both_full_edges(lib)
+        elif args.input_only_all:
             check_input_edges(lib, all_tiles=True)
             if args.input_full_compare:
                 check_full_input_edges(lib)
@@ -503,6 +588,17 @@ def main():
             cases = [('pytorch', 0, 0, pytorch_call)]
             runners = []
             for mr in ((5, 6, 10, 4) if args.all_tiles else (5, 6)):
+                if args.both_full_compare:
+                    runner=BothFullLayer(lib,x,weight,mr)
+                    runners.append(runner)
+                    runner.prepare()
+                    for method,fn in (('both_prepacked_compute',runner.compute_prepacked),('both_full_included',runner.forward)):
+                        runner.y.fill_(float('nan'))
+                        if fn() or not torch.allclose(runner.y.double(),ref,atol=1e-4,rtol=1e-4):
+                            raise RuntimeError('Both-full model reference mismatch: '+str((label,mr,method)))
+                        cases.append((method,mr,0,fn))
+                    print('# both buffers {} mr={}: input={} bytes; weights={} bytes'.format(label,mr,runner.px.numel()*4,runner.pw.numel()*4),flush=True)
+                    continue
                 if args.input_only:
                     runner = InputPackedLayer(lib, x, weight, mr)
                     runners.append(runner)
@@ -599,7 +695,7 @@ def main():
             stabilityfile.flush()
             rawfile.flush()
             summaryfile.flush()
-    print('# Complete Conv1x1 operator timings include all tiles/tails; prepacked compute excludes input packing.' if args.prepacked_compare else '# Complete Conv1x1 operator timings include all tiles/tails and ' + ('per-call weight packing ONLY; original input remains NCHW.' if args.weight_only else 'per-call input packing; KC=0 is unblocked.'), flush=True)
+    print('# Both-full timings: prepared compute excludes BOTH packing costs; included calls pack BOTH operands up front.' if args.both_full_compare else '# Complete Conv1x1 operator timings include all tiles/tails; prepacked compute excludes input packing.' if args.prepacked_compare else '# Complete Conv1x1 operator timings include all tiles/tails and ' + ('per-call weight packing ONLY; original input remains NCHW.' if args.weight_only else 'per-call input packing; KC=0 is unblocked.'), flush=True)
 
 
 if __name__ == '__main__':

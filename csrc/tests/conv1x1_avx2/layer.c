@@ -331,3 +331,40 @@ int conv1x1_layer_input_full_packed(const float *x, const float *w, float *y,
     if (conv1x1_layer_pack_input_full(x,packed,ci,spatial,mr)) return 1;
     return conv1x1_layer_compute_input_full(packed,w,y,ci,co,spatial,mr);
 }
+
+/* Both operands fully prepared; no packing inside this compute entry point. */
+int conv1x1_layer_compute_both_full(const float *px, const float *pw, float *y,
+                                   size_t ci, size_t co, size_t spatial, int mr) {
+    if (!px || !pw || !y || !valid(ci,co,spatial,mr)) return 1;
+    size_t m=(size_t)mr, width=mr==4 ? 24 : mr==10 ? 8 : 16;
+    size_t panels=spatial/width+(spatial%width!=0), panel_size=ci*width;
+    if (panels>(SIZE_MAX/sizeof(float))/panel_size) return 1;
+    for (size_t t=0; t<panels; ++t) {
+        size_t p=t*width, count=spatial-p<width ? spatial-p : width;
+        for (size_t ob=0; ob<co; ob+=m) {
+            size_t rows=co-ob<m ? co-ob : m;
+            const float *w=pw+(ob/m)*ci*m, *x=px+t*panel_size;
+            float tile[96];
+            int full=count==width && rows==m;
+            float *out=full ? y+ob*spatial+p : tile;
+            size_t pitch=full ? spatial : width;
+            if (mr==4) conv1x1_tile_4x24_both_packed(x,w,out,ci,pitch);
+            else if (mr==5) conv1x1_tile_5x16_both_packed(x,w,out,ci,pitch);
+            else if (mr==6) conv1x1_tile_6x16_both_packed(x,w,out,ci,pitch);
+            else conv1x1_tile_10x8_both_packed(x,w,out,ci,pitch);
+            if (!full)
+                for (size_t r=0; r<rows; ++r)
+                    memcpy(y+(ob+r)*spatial+p,tile+r*width,count*sizeof(float));
+        }
+    }
+    return 0;
+}
+
+int conv1x1_layer_both_full(const float *x, const float *w, float *px,
+                           float *pw, float *y, size_t ci, size_t co,
+                           size_t spatial, int mr) {
+    if (!x || !w || !px || !pw || !y || !valid(ci,co,spatial,mr)) return 1;
+    if (conv1x1_layer_pack(w,pw,ci,co,mr)) return 1;
+    if (conv1x1_layer_pack_input_full(x,px,ci,spatial,mr)) return 1;
+    return conv1x1_layer_compute_both_full(px,pw,y,ci,co,spatial,mr);
+}

@@ -698,3 +698,35 @@ double references, assert panel/source immutability and output guards/overwrite,
 and validate every real shape before timing. Local C cross-compilation/linking,
 Python/shell syntax and nine reporting tests pass; ECE numerical/performance
 execution remains required. Results retain total ms and hardware FLOPs/core-cycle.
+
+## BOTH input and weights packed up front: included/excluded
+
+```bash
+git pull --ff-only
+PYTHON="$HOME/.venvs/fastcode-bench/bin/python" bash csrc/tests/conv1x1_avx2/run.sh bench-layer-both-full
+```
+
+This is BOTH packing, unlike the previous input-only prepared-panel benchmark.
+`both_full_included` performs complete weight packing, then complete input
+packing, then all output computation EVERY call. `both_prepacked_compute`
+prepares both once outside timing and only measures computation. No interleaved
+packing/compute, no stage timers. Four tiles (5x16/6x16/10x8/4x24), all 19 shapes,
+full Cin/Cout/HW traversal and identical compute entry point in both scopes.
+PyTorch measures complete F.conv2d. C allocations are excluded; its buffers are
+preallocated. Weight layout is [output_group][Cin][Mr], input layout is
+[spatial_panel][Cin][Nr]; zero-padded tails use bounded temporary output tiles.
+Guarded double-reference checks validate maps/immutability/overwrite/tails and
+all real shapes before timing. Source input and weights remain unchanged.
+Local cross-compilation/linking, nine reporting tests and script syntax pass;
+AVX2 execution remains target-only.
+
+After obtaining actual results, on a machine with matplotlib:
+
+```bash
+python3 csrc/tests/conv1x1_avx2/plot_both_full.py PATH/TO/layer_summary.csv artifacts/conv1x1_figures/both
+```
+
+This produces a 4x24 line comparison with PyTorch/32-peak and an all-four-tiles
+bar chart in included/excluded panels. Both use FLOPs/core-cycle; the bar chart
+keeps all 19 shapes, grouped by H/W. Export formats are PNG/SVG/PDF. The plotter
+rejects input-only or incomplete data, so those cannot be mislabeled BOTH.
