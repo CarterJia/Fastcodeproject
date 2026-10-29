@@ -726,7 +726,7 @@ After obtaining actual results, on a machine with matplotlib:
 python3 csrc/tests/conv1x1_avx2/plot_both_full.py PATH/TO/layer_summary.csv artifacts/conv1x1_figures/both
 ```
 
-This produces a 4x24 line comparison with PyTorch/32-peak and an all-four-tiles
-bar chart in included/excluded panels. Both use FLOPs/core-cycle; the bar chart
+This produces an all-four-tiles bar chart in included/excluded panels,
+including PyTorch and the 32-FLOPs/core-cycle theoretical peak. The bar chart
 keeps all 19 shapes, grouped by H/W. Export formats are PNG/SVG/PDF. The plotter
 rejects input-only or incomplete data, so those cannot be mislabeled BOTH.

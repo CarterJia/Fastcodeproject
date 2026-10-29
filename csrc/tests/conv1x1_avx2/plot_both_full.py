@@ -55,22 +55,6 @@ def main():
         ax.set_axisbelow(True);ax.axhline(32,color='#263F50',ls='--',lw=1.3)
         ax.set_xticks(range(len(ks)),[f'{k[0]}→{k[1]}' for k in ks])
         ax.set_ylabel('FP32 FLOPs / core cycle')
-    fig,axes=plt.subplots(2,2,figsize=(14,9),sharey=True)
-    lines=[('pytorch',0,'PyTorch','#8294A0','o'),
-           ('both_full_included',4,'4×24 · BOTH packing included','#E77913','s'),
-           ('both_prepacked_compute',4,'4×24 · BOTH packing excluded','#008B88','^')]
-    for ax,hw in zip(axes.flat,sizes):
-        ks=keys(hw);style(ax,hw,ks)
-        for method,mr,label,color,marker in lines:
-            ax.plot(range(len(ks)),[groups[k][(method,mr)] for k in ks],label=label,color=color,marker=marker,lw=2)
-        ax.set_xlabel('Input channels → Output channels')
-    handles=[Line2D([0],[0],color='#263F50',ls='--',label='Theoretical peak · 32')]
-    handles += [Line2D([0],[0],color=c,marker=m,label=l) for _,_,l,c,m in lines]
-    fig.suptitle('Complete Conv1×1 · BOTH input and weight packing · 4×24',fontsize=18,fontweight='bold')
-    fig.legend(handles=handles,loc='upper center',bbox_to_anchor=(.5,.94),ncol=2,frameon=False)
-    fig.subplots_adjust(top=.79,bottom=.14,hspace=.4,wspace=.2)
-    fig.text(.08,.045,'All packing is completed BEFORE computation. Included: repack both operands every call. Excluded: prepare both once.',fontsize=10)
-    save(fig,'both_full_4x24_lines')
     fig,axes=plt.subplots(2,4,figsize=(24,11),sharey=True)
     tiles=[(6,'6×16','#008F8A'),(5,'5×16','#4682B0'),(4,'4×24','#E77913'),(10,'10×8','#8869A4'),(0,'PyTorch','#8294A0')]
     for r,scope in enumerate(('both_full_included','both_prepacked_compute')):
@@ -90,7 +74,7 @@ def main():
     fig.text(.07,.045,'Complete Cout/HW traversal · FP32 · batch=1 · single thread · measured user core cycles. PyTorch always measures full F.conv2d.',fontsize=12)
     fig.text(.07,.02,'Top: pack all weights and all input, then compute. Bottom: both operands prepared once outside timing; compute only. C allocation excluded.',fontsize=12)
     save(fig,'both_full_all_tiles_bars')
-    print('Saved two figures as PNG, SVG, PDF:',args.output)
+    print('Saved bar chart as PNG, SVG, PDF:',args.output)
 
 
 if __name__=='__main__':
