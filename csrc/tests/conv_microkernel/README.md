@@ -1,5 +1,9 @@
 # Single-case convolution microkernel driver
 
+> Current project machine: **ECE006** (`ece006.ece.local.cmu.edu`), Xeon E5-2640 v4 (Broadwell, AVX2/FMA; no AVX-512). Use ECE006 for new runs. ECE018 measurements, assembly audits, and artifact names below are historical and do not describe ECE006.
+
+On ECE006, build `make driver_avx256 driver_avx256_tile`, then run `./driver_avx256 0` and `./driver_avx256_tile 0` for correctness. The AVX-512 commands and fixed 3.2/2.1 timing assumptions below belong to the historical experiment.
+
 ```sh
 cd csrc/tests/conv_microkernel
 make

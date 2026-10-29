@@ -1,5 +1,7 @@
 # Inter-convolution packing overhead on ece018
 
+> Current project machine: **ECE006** (`ece006.ece.local.cmu.edu`), Xeon E5-2640 v4 (Broadwell, AVX2/FMA; no AVX-512). Use ECE006 for new runs. ECE018 measurements, assembly audits, and artifact names below are historical and do not describe ECE006.
+
 Two consecutive dense 3x3, stride-1, padding-1 convolutions, each C -> C, batch 1. The first input is prepacked in every mode. Current production microkernels are snapshotted in conv_snapshot.c; a test-only driver loops over the complete spatial map and uses the remainder microkernel. Production code is unchanged.
 
 Mode 0: conv A + conv B, with B input prepacked outside timing (idealized no conversion-cost baseline). Mode 1: conv A + current fused pack_pad + conv B. Mode 2: conv A + SIMD pad + SIMD pack + conv B. Mode 3: pack_pad alone. Mode 4: conv B alone. A is deterministic; the prepacked B input in mode 0 matches its actual output.

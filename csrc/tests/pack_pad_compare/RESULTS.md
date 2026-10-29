@@ -1,5 +1,7 @@
 # Results on ece018
 
+> Current project machine: **ECE006** (`ece006.ece.local.cmu.edu`), Xeon E5-2640 v4 (Broadwell, AVX2/FMA; no AVX-512). Use ECE006 for new runs. ECE018 measurements, assembly audits, and artifact names below are historical and do not describe ECE006.
+
 Median of seven warmed rounds; AVX2, GCC -O3, CPU 2. Times include all work per call but exclude allocations. Scaled cycles = serialized RDTSC ticks * 3.2/2.1. Production conv.c unchanged.
 
 | ci x h x w | Fused us | Separate total us | Pad only us | Pack only us | Separate / fused | Fused scaled cycles | Separate scaled cycles |

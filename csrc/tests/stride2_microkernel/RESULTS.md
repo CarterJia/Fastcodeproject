@@ -1,5 +1,7 @@
 # Stride-2 results on ece018
 
+> Current project machine: **ECE006** (`ece006.ece.local.cmu.edu`), Xeon E5-2640 v4 (Broadwell, AVX2/FMA; no AVX-512). Use ECE006 for new runs. ECE018 measurements, assembly audits, and artifact names below are historical and do not describe ECE006.
+
 Median of seven rounds, warm inputs, CPU 2. Packing excluded. FPC means FLOPs per scaled RDTSC cycle (ticks * 3.2/2.1).
 
 | ci | co | Stride 1 FPC | Stride 2 even/odd FPC | Stride 2 direct FPC | Even/odd GFLOP/s | Direct GFLOP/s |

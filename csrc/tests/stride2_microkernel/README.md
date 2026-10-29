@@ -1,5 +1,7 @@
 # AVX2 stride-2 microkernel comparison
 
+> Current project machine: **ECE006** (`ece006.ece.local.cmu.edu`), Xeon E5-2640 v4 (Broadwell, AVX2/FMA; no AVX-512). Use ECE006 for new runs. ECE018 measurements, assembly audits, and artifact names below are historical and do not describe ECE006.
+
 Run `make check`, `make sanitize`, `make run` on AVX2 Linux.
 Production conv.c is unchanged. kernels.c derives from the full tile in
 ../pack_pad_compare/conv_snapshot.c, specializes k=3, and retains its 12

@@ -82,7 +82,7 @@ comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Other kernels an
 layers, full-model inference, and export tools remain scaffolding. Shared
 integration interfaces still need to be agreed; activations use FP32 NCHW.
 
-On the Linux AVX-512 project machine, from the repository root:
+On ECE006 (`ece006.ece.local.cmu.edu`), the Linux AVX2 project machine, from the repository root:
 
 ```bash
 make                    # Build the C skeleton, including layers/

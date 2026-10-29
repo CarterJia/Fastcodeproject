@@ -1,5 +1,9 @@
 # Packed AVX2 / AVX512 comparison using scaled RDTSC
 
+> Current project machine: **ECE006** (`ece006.ece.local.cmu.edu`), Xeon E5-2640 v4 (Broadwell, AVX2/FMA; no AVX-512). Use ECE006 for new runs. ECE018 measurements, assembly audits, and artifact names below are historical and do not describe ECE006.
+
+On ECE006, build only `make ../../../../build/packed-rdtsc/avx2`, then run `PACK_PITCH=26 TEST_CO=16 taskset -c 2 ../../../../build/packed-rdtsc/avx2 0` for correctness. The combined test/benchmark targets execute AVX-512 variants and are historical; the fixed 3.2/2.1 timing assumptions below do not apply to ECE006.
+
 Isolated benchmarks; production conv.c unchanged. AVX512 source is the
 commented 48-position x 8-channel microkernel extracted from the user's
 conv.c snapshot. avx512 preserves its runtime filter loops; avx512_k3 is

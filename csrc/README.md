@@ -7,7 +7,7 @@ provide structure and proposed contracts.
 
 ## Build
 
-Run from the repository root on the Linux AVX-512 project machine. The existing
+Run from the repository root on ECE006 (`ece006.ece.local.cmu.edu`), the Linux AVX2 project machine. The existing
 Conv implementation uses x86 intrinsics and does not build natively on ARM Macs:
 
 ```sh
