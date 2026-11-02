@@ -36,7 +36,7 @@ static void check_guard_pages(kernel_fn fn) {
         mprotect(in+page, page, PROT_NONE) || mprotect(out+page, page, PROT_NONE)) {
         perror("guard pages"); exit(2);
     }
-    const size_t counts[] = {39,40,41,79,80,81,119,120,121};
+    const size_t counts[] = {23,24,25,31,32,33,39,40,41,47,48,49,63,64,65,71,72,73,79,80,81,95,96,97,119,120,121};
     for (size_t c=0;c<sizeof(counts)/sizeof(counts[0]);++c) {
         size_t n=counts[c];
         float *x=(float *)(in+page)-n, *y=(float *)(out+page)-n;
@@ -92,8 +92,8 @@ static void check(kernel_fn fn, const float *source, size_t n) {
 }
 
 int main(void) {
-    kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32};
-    const char *names[] = {"scalar", "vector8", "staged40", "vector40"};
+    kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32, silu_f32_vector32c3, silu_f32_vector24c6};
+    const char *names[] = {"scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6"};
     float edge[] = {NAN, INFINITY, -INFINITY, FLT_MAX, -FLT_MAX,
         0.0f, -0.0f, FLT_MIN, -FLT_MIN, 0x1p-149f, -0x1p-149f,
         -1000, -104, -90, -80.001f, -80, 80, 80.001f, 90, 1000};
@@ -114,11 +114,11 @@ int main(void) {
         for (size_t i=0;i<n;++i) x[i]=-80.0f+160.0f*(float)i/(float)(n-1);
         check(kernels[k],x,n);
         for (size_t count=0;count<130;++count) check(kernels[k],x,count);
-        /* Mixed signs across all five vectors, plus every exceptional lane. */
+        /* Mixed signs and exceptional values in every lane, including tails. */
         float block[80];
         for (size_t i=0;i<80;++i) block[i]=(float)i*2.0f-79.0f;
         check(kernels[k],block,80);
-        for (size_t lane=0;lane<40;++lane) {
+        for (size_t lane=0;lane<80;++lane) {
             float saved=block[lane];
             for (size_t j=0;j<sizeof(edge)/sizeof(edge[0]);++j) {
                 block[lane]=edge[j];

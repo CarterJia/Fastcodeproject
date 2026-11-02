@@ -238,3 +238,28 @@ void silu_f32(const float *input, float *output, size_t count)
 #endif
     silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
 }
+
+/* Experimental entry points; the default silu_f32 remains vector40. */
+#ifdef SILU_VECTOR
+#include "silu_cached.h"
+#endif
+
+void silu_f32_vector32c3(const float *input, float *output, size_t count)
+{
+    size_t i = 0;
+#ifdef SILU_VECTOR
+    for (; count - i >= 32; i += 32)
+        silu_block32c3(input + i, output + i);
+#endif
+    silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
+}
+
+void silu_f32_vector24c6(const float *input, float *output, size_t count)
+{
+    size_t i = 0;
+#ifdef SILU_VECTOR
+    for (; count - i >= 24; i += 24)
+        silu_block24c6(input + i, output + i);
+#endif
+    silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
+}

@@ -16,12 +16,12 @@
 #endif
 
 typedef void (*kernel_fn)(const float *, float *, size_t);
-static kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32};
+static kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32, silu_f32_vector32c3, silu_f32_vector24c6};
 enum { MODE_COUNT = sizeof(kernels)/sizeof(kernels[0]) };
 #ifdef HARDWARE_TIMING
-static const char *names[] = {"scalar", "vector8", "staged40", "vector40"};
+static const char *names[] = {"scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6"};
 #endif
-static const size_t sizes[] = {39,40,41,79,80,81,160,320,1280,4096,
+static const size_t sizes[] = {23,24,25,31,32,33,39,40,41,79,80,81,160,320,1280,4096,
     16384,65536,262144,1048576,4194304};
 static volatile float observed;
 
@@ -165,7 +165,7 @@ int main(int argc,char **argv) {
     for (size_t c=0;c<case_count;++c) {
         size_t n=case_counts[c];float *x=allocate(n),*y=allocate(n);fill(x,n);
         for (int m=0;m<MODE_COUNT;++m) validate(kernels[m],x,y,n);
-        fprintf(stderr,"Validated %zu elements across all four implementations\n",n);
+        fprintf(stderr,"Validated %zu elements across %d implementations\n",n,MODE_COUNT);
 #ifdef HARDWARE_TIMING
         if (!verify_only) {
             int reps[MODE_COUNT];

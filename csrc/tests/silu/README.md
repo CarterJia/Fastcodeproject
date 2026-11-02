@@ -188,3 +188,65 @@ Use a new results filename as above: previously reported vector40 results
 belong to the staged implementation. They must not be presented as measured
 performance of this interleaved assembly version. The summary script also
 accepts older three-mode CSV files for historical comparisons.
+
+## Register-cached constant experiment (six-mode benchmark)
+
+The default `silu_f32` / `vector40` is unchanged. Two experimental entry
+points compare parallel computation streams with cached constants:
+
+| Mode / entry point | Vectors / outputs | State registers | Cached constant registers | Sign |
+|---|---:|---|---|---|
+| `vector40` / `silu_f32` | 5 / 40 | 15 | 0 (memory coefficients) | ymm15 |
+| `vector32c3` / `silu_f32_vector32c3` | 4 / 32 | ymm0..11 | ymm12=1/6, ymm13=1/2, ymm14=1 | ymm15 |
+| `vector24c6` / `silu_f32_vector24c6` | 3 / 24 | ymm0..8 | ymm9=log2(e), ymm10=1/120, ymm11=1/24, ymm12=1/6, ymm13=1/2, ymm14=1 | ymm15 |
+
+For k streams, state registers are remainder ymm0..k-1, exponent/scale
+ymmk..2k-1, and polynomial/denominator/output ymm2k..3k-1. All selected
+constants and the sign mask load once **per microkernel block**, not once
+per full activation tensor. Repeated coefficient uses then read registers.
+Both candidates keep out-of-line block calls, exact vector division,
+input reloads, polynomial coefficients, reduction and numerical tolerance.
+All block range checks precede output stores; exceptional blocks and tails
+use vector8. There is no change to the production entry point.
+
+The experiment measures the combined tradeoff of block width, available
+independent streams, constant loads and the width-dependent interleaved
+schedule. Smaller blocks also make more block calls per element. It does
+not isolate constant caching alone. No target performance improvement is
+claimed before measurement.
+
+On ece006, from the repository root:
+
+```sh
+git pull --ff-only
+python3 csrc/tests/silu/run_yolo.py --cpu 2
+```
+
+This now measures scalar, vector8, staged40, vector40, vector32c3 and
+vector24c6 on identical inputs with seven warmed batches by default. The
+summary prints each mode's median ns, equivalent FLOPs/core-cycle and
+speedup over vector40; a value above 1 means faster than vector40. The
+call-weighted table compares the total isolated-call estimates. Historical
+three/four-mode CSV files remain accepted.
+
+Optional native memory checks and generic boundary-size measurements:
+
+```sh
+make -C csrc/tests/silu sanitize CC=clang
+make -C csrc/tests/silu all asm
+./build/silu/bench 2 7 30
+```
+
+Experimental code is in `../../kernels/silu_cached.h`. Native assembly and
+portable tests expand the same generated operation schedules. Regenerate
+with `python3 csrc/tests/silu/generate_cached_schedule.py` after editing the
+generator; commit both generator and generated header. Test cases cover
+24/32/40 boundaries, guard pages, unaligned inputs, all exceptional lanes,
+dense finite inputs, random FP32 patterns and all tails.
+
+Local ARM verification: the six-mode portable ASan/UBSan and scalar checks,
+Python workload/summary tests, and x86-64 Clang assembly in both AT&T and
+Intel dialects passed. This does not execute real AVX2 instructions or
+establish Broadwell performance. The top-level `make test` cannot build on
+this ARM host because the existing convolution code includes x86 intrinsics;
+SiLU-specific portable validation is available as described above.

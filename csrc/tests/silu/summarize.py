@@ -7,6 +7,8 @@ import statistics
 import sys
 from collections import defaultdict
 
+MODES = ("scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6")
+
 
 def summarize(path, manifest=None):
     groups = defaultdict(dict)
@@ -14,7 +16,7 @@ def summarize(path, manifest=None):
     with open(path, newline="") as source:
         for row in csv.DictReader(source):
             n, mode, trial = int(row["count"]), row["mode"], int(row["trial"])
-            if mode not in ("scalar", "vector8", "staged40", "vector40"):
+            if mode not in MODES:
                 raise ValueError("unknown mode: " + mode)
             key = (n, mode)
             if trial in groups[key]:
@@ -29,9 +31,15 @@ def summarize(path, manifest=None):
             cpus.add(int(row["cpu"]))
     if not groups or len(cpus) != 1:
         raise ValueError("expected nonempty results from one pinned CPU")
-    # Accept the previous three-mode CSV as well as the new four-mode run.
-    has_staged = any(key[1] == "staged40" for key in groups)
-    modes = ("scalar", "vector8", "staged40", "vector40") if has_staged else ("scalar", "vector8", "vector40")
+    # Accept legacy three/four-mode runs, but require both experimental
+    # candidates when either is present so comparisons cannot silently omit one.
+    present = {key[1] for key in groups}
+    required = {"scalar", "vector8", "vector40"}
+    if present & {"vector32c3", "vector24c6"}:
+        required.update(MODES)
+    if not required <= present:
+        raise ValueError("missing implementation modes: " + str(sorted(required-present)))
+    modes = tuple(mode for mode in MODES if mode in present)
     weights = None
     if manifest:
         with open(manifest) as source:
@@ -45,45 +53,31 @@ def summarize(path, manifest=None):
         if set(weights) != set(key[0] for key in groups):
             raise ValueError("manifest element counts do not match measurements")
     weighted_ns = dict((mode, 0.0) for mode in modes)
-    columns = ["Elements", "Scalar ns", "Vec8 ns"]
-    if weights is not None:
-        columns.insert(1, "SiLU calls")
-    if has_staged:
-        columns.append("Staged40 ns")
-    columns += ["Vec40 ns", "Vec40 speedup / scalar", "Vec40 speedup / Vec8"]
-    if has_staged:
-        columns.append("Vec40 speedup / staged40")
-    columns += ["Vec40 elements/cycle", "Vec40 equivalent FLOPs/cycle (min-max)", "% division bound"]
-    print("| " + " | ".join(columns) + " |")
-    print("|" + "---:|" * len(columns))
+    print("| Elements | Mode | Median ns | Speedup / scalar | Speedup / vector40 | Equivalent FLOPs/cycle (min-max) | % division bound |")
+    print("|---:|---|---:|---:|---:|---:|---:|")
     for n in sorted(set(key[0] for key in groups)):
-        batches = [groups[n, mode] for mode in modes]
-        if not batches[0] or any(set(b) != set(batches[0]) for b in batches):
+        batches = {mode: groups.get((n, mode), {}) for mode in modes}
+        trials = set(batches["scalar"])
+        if not trials or any(set(batch) != trials for batch in batches.values()):
             raise ValueError("missing or mismatched trials for count " + str(n))
-        times = [statistics.median(float(row["ns"]) for row in b.values()) for b in batches]
-        epc = [float(row["elements_per_core_cycle"]) for row in batches[-1].values()]
-        flops = [18.0 * value for value in epc]
-        med = statistics.median(flops)
-        for mode, time in zip(modes, times):
-            weighted_ns[mode] += (weights[n] if weights else 1) * time
-        cells = [str(n)]
-        if weights is not None:
-            cells.append(str(weights[n]))
-        cells += ["{:.2f}".format(t) for t in times]
-        cells += ["{:.2f}x".format(times[0]/times[-1]), "{:.2f}x".format(times[1]/times[-1])]
-        if has_staged:
-            cells.append("{:.2f}x".format(times[2]/times[-1]))
-        cells += ["{:.4f}".format(statistics.median(epc)),
-                  "{:.3f} ({:.3f}-{:.3f})".format(med, min(flops), max(flops)),
-                  "{:.1f}%".format(100.0*med/14.4)]
-        print("| " + " | ".join(cells) + " |")
+        times = {mode: statistics.median(float(row["ns"]) for row in batch.values())
+                 for mode, batch in batches.items()}
+        for mode in modes:
+            flops = [18.0 * float(row["elements_per_core_cycle"])
+                     for row in batches[mode].values()]
+            med = statistics.median(flops)
+            weighted_ns[mode] += (weights[n] if weights else 1) * times[mode]
+            print("| {} | {} | {:.2f} | {:.2f}x | {:.2f}x | {:.3f} ({:.3f}-{:.3f}) | {:.1f}% |".format(
+                n, mode, times[mode], times["scalar"]/times[mode],
+                times["vector40"]/times[mode], med, min(flops), max(flops), 100.0*med/14.4))
     if weights is not None:
         print("\nSum of isolated per-size median times, weighted by {} SiLU calls:".format(sum(weights.values())))
-        print("\n| Mode | Weighted time (ms) | Speedup / scalar |")
-        print("|---|---:|---:|")
+        print("\n| Mode | Weighted time (ms) | Speedup / scalar | Speedup / vector40 |")
+        print("|---|---:|---:|---:|")
         for mode in modes:
-            print("| {} | {:.4f} | {:.2f}x |".format(
-                mode, weighted_ns[mode]/1e6, weighted_ns["scalar"]/weighted_ns[mode]))
+            print("| {} | {:.4f} | {:.2f}x | {:.2f}x |".format(
+                mode, weighted_ns[mode]/1e6, weighted_ns["scalar"]/weighted_ns[mode],
+                weighted_ns["vector40"]/weighted_ns[mode]))
         print("\nThis estimates the sum of isolated warmed SiLU calls, not end-to-end model inference or an integrated network trace.")
     print("\nPinned logical CPU: {}. Speedups use median wall times; ranges are batch min-max.".format(next(iter(cpus))))
     print("Equivalent FLOPs use the common 18-FLOP/element vector-algorithm count, not retired-operation measurements. Scalar expf and scalar tails execute a different instruction mix.")

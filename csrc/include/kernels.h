@@ -30,6 +30,9 @@ void silu_f32(const float *input, float *output, size_t count);
 void silu_f32_vector8(const float *input, float *output, size_t count);
 /* Previous stage-by-stage 40-output schedule, for controlled benchmarks. */
 void silu_f32_staged40(const float *input, float *output, size_t count);
+/* Experimental 4/3-vector schedules with 3/6 register-cached constants. */
+void silu_f32_vector32c3(const float *input, float *output, size_t count);
+void silu_f32_vector24c6(const float *input, float *output, size_t count);
 void silu_f32_scalar(const float *input, float *output, size_t count);
 void sigmoid_f32(const float *input, float *output, size_t count);
 void residual_add_f32(const float *a, const float *b,

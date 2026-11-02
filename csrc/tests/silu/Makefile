@@ -8,7 +8,7 @@ CPPFLAGS += -I../../include
 LDLIBS += -lm
 SOURCE := ../../kernels/silu.c
 HEADER := ../../include/kernels.h
-PRIVATE_HEADERS := ../../kernels/silu40_avx2.h ../../kernels/silu40_schedule.h
+PRIVATE_HEADERS := ../../kernels/silu_cached.h ../../kernels/silu_cached_schedule.h ../../kernels/silu40_avx2.h ../../kernels/silu40_schedule.h
 
 .PHONY: all check scalar-check portable-check sanitize asm
 all: $(BUILD)/test $(BUILD)/bench
