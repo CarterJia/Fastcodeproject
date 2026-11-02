@@ -65,9 +65,10 @@ shift/add sequence. `VDIVPS` must remain present and `VRCPPS` absent.
 
 ## Five-vector schedule
 
-The production 40-output path is in `../../kernels/silu40_avx2.h`.
-`../../kernels/silu40_schedule.h` shares the operation sequence and constants
-between native assembly and the test-only portable intrinsics reference.
+The production 40-output path is defined directly in `../../kernels/silu.c`.
+That file contains the constants, `SILU40_SCHEDULE`, the PREPARE/HORNER/FINISH
+assembly macros, `silu_block40`, and the outer `silu_f32` loop. Native assembly
+and the test-only portable intrinsics reference share the same schedule.
 C macros organize code; extended assembly fixes the instruction order and
 register assignment. A C macro alone does not constrain compiler scheduling.
 No runtime fences are inserted; the processor can still execute out of order.
@@ -250,3 +251,22 @@ Intel dialects passed. This does not execute real AVX2 instructions or
 establish Broadwell performance. The top-level `make test` cannot build on
 this ARM host because the existing convolution code includes x86 intrinsics;
 SiLU-specific portable validation is available as described above.
+
+## Where the five-vector implementation and tests connect
+
+Read `../../kernels/silu.c` in this order:
+
+1. `silu40_c`: replicated FP32 constants.
+2. `SILU40_SCHEDULE`: explicit five-stream interleaving.
+3. Native `SILU40_PREPARE`, `SILU40_HORNER`, `SILU40_FINISH` macros and
+   `silu_block40`: the AVX2/FMA implementation (`#else` of SILU_PORTABLE_TEST).
+4. `silu_f32`: the complete-array loop and tail handling.
+
+The standalone `silu40_avx2.h` and `silu40_schedule.h` were removed; the
+five-vector implementation is now visible in this C translation unit.
+The Makefile's `SOURCE := ../../kernels/silu.c` compiles that exact source
+with `test.c` for correctness and with `bench.c` for performance. The
+benchmark mode `vector40` calls `silu_f32`, which calls `silu_block40`.
+Changing `silu.c` rebuilds both executables. The YOLO runner forces a rebuild
+and runs correctness checks before timing. On ARM, `portable-check` uses
+the semantic backend in the same C file, not native assembly performance.

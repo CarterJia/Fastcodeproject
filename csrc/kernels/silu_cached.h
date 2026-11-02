@@ -1,7 +1,7 @@
 /* Private experimental kernels. Keep vector40 as the production default. */
 #ifndef FASTCODE_SILU_CACHED_H
 #define FASTCODE_SILU_CACHED_H
-#include "silu40_schedule.h"
+/* Uses the private silu40_c constants defined earlier in silu.c. */
 #include "silu_cached_schedule.h"
 
 #ifdef SILU_PORTABLE_TEST
