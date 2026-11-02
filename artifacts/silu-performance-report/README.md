@@ -7,7 +7,7 @@ Source: user-supplied ece006 output from
 `reported_summary.csv` transcribes the displayed, rounded per-size medians,
 call counts, and vector40 min/max throughput. It is **not** the seven-batch
 raw CSV. Plot whiskers reproduce the reported min/max, not confidence
-intervals; speedups are ratios of the displayed median wall times. No core
+intervals. The report figure displays throughput only. No core
 cycles for the other implementations are inferred from wall time.
 
 The 10 lengths cover 57 SiLU sites and 13 NCHW shapes in the batch-one,

@@ -162,8 +162,8 @@ runtime fences. The processor may still execute independent instructions
 out of order. All five range checks precede the first output store;
 exceptional blocks fall back to the eight-output path. A portable
 intrinsics reference uses the same schedule for numerical tests.
-The evaluation below compares this schedule with the previous staged
-version; register fit alone does not establish optimality.
+The evaluation below measures achieved throughput; register fit alone
+does not establish optimality.
 
 \subsubsection{Memory Hierarchy and Data Layout}
 
@@ -175,28 +175,21 @@ table supplies replicated constants to memory-source instructions.
 
 \subsubsection{Baseline and Kernel Performance}
 
-Figure~\ref{fig:silu-yolo-performance} compares four SiLU implementations
-on ten unique activation lengths covering 57 sites and 13 NCHW shapes
-in YOLOv8n at $1\times3\times640\times640$ input. Measurements use
-shared synthetic FP32 inputs, one thread pinned to CPU~2 on ece006,
-and seven warmed batches per implementation, excluding allocation.
-
-The interleaved kernel achieves 8.654--9.334~FLOPs/core-cycle,
-or 60.1\%--64.8\% of the division-throughput bound, with
-$14.01\times$--$15.28\times$ wall-time speedup over scalar C.
-Weighting per-size median times by site frequency gives 8.5766~ms,
-compared with 121.0268~ms for scalar C and 9.1840~ms for staged40
-($14.11\times$ and $1.07\times$ speedups, respectively).
-These sums describe isolated warmed SiLU calls, not full-model inference.
+Figure~\ref{fig:silu-yolo-performance} shows throughput on ten unique
+activation lengths covering 57 SiLU sites and 13 NCHW shapes in
+YOLOv8n at $1\times3\times640\times640$ input. Measurements use
+synthetic FP32 inputs, one thread pinned to CPU~2 on ece006, and
+seven warmed batches, excluding allocation. The interleaved kernel
+achieves 8.654--9.334~FLOPs/core-cycle, or 60.1\%--64.8\% of the
+14.4~FLOPs/core-cycle division-throughput bound.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{silu_yolo_performance.png}
-    \caption{SiLU on YOLOv8n activation lengths. Left: median throughput
-    with seven-batch min--max ranges and the 14.4~FLOPs/core-cycle
-    division bound. Right: median wall-time speedups over scalar C.}
+    \includegraphics[width=0.8\linewidth]{silu_yolo_performance.png}
+    \caption{SiLU throughput on YOLOv8n activation lengths. Markers
+    show medians, whiskers show seven-batch min--max ranges, and
+    the dashed line marks the division-throughput bound.}
     \label{fig:silu-yolo-performance}
     \Description{Interleaved SiLU throughput ranges from 8.654 to 9.334
-    FLOPs per core cycle. Across the ten lengths, it outperforms both
-    vector8 and staged40 in median wall time.}
+    FLOPs per core cycle, below the 14.4 division-throughput bound.}
 \end{figure}
