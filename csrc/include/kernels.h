@@ -5,7 +5,8 @@
 
 /* Proposed shared contracts: FP32, contiguous buffers, caller-owned output.
  * Input and output buffers must not overlap. No allocation or timing inside
- * kernels. Except for convolution (see conv.h), implementations are TODO.
+ * kernels. Convolution (see conv.h) and SiLU are implemented; other
+ * declarations remain proposed contracts.
  */
 
 /* Chris: the existing convolution ABI is declared in conv.h.
@@ -21,7 +22,11 @@
  * SiLU supports Conv blocks, residual addition supports Carter's C2f,
  * and sigmoid supports Detect (owner TBD).
  */
+/* SiLU: compile with AVX2+FMA for vector polynomial exp + VDIVPS;
+ * otherwise uses the portable scalar baseline. No approximate reciprocal.
+ */
 void silu_f32(const float *input, float *output, size_t count);
+void silu_f32_scalar(const float *input, float *output, size_t count);
 void sigmoid_f32(const float *input, float *output, size_t count);
 void residual_add_f32(const float *a, const float *b,
                       float *output, size_t count);

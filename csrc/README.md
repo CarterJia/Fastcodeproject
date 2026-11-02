@@ -1,8 +1,8 @@
 # C implementation skeleton
 
 All kernels are written in C (C11). Python remains the reference and export
-layer. Chris's convolution kernel and an independent scalar C2f reference are
-implemented; the remaining kernels, layers, and full-model inference still
+layer. Chris's convolution kernel, SiLU, and an independent scalar C2f reference
+are implemented; the remaining kernels, layers, and full-model inference still
 provide structure and proposed contracts.
 
 ## Build
@@ -19,9 +19,12 @@ make benchmarks
 
 `make test` currently reports five skipped suites, not numerical correctness.
 The inference executable without `--help` and both benchmark placeholders exit
-with an error until implemented. Except for Conv, kernel declarations have no
+with an error until implemented. Except for Conv and SiLU, kernel declarations have no
 implementations; calling them will produce a link error until implemented.
 The root Makefile discovers sources in `layers/` as well as `kernels/`.
+SiLU now has a scalar baseline and AVX2/FMA implementation using polynomial
+exponential approximation and vector division. Standalone validation commands
+and numerical limits are documented in [`tests/silu/`](tests/silu/README.md).
 Conv correctness and performance tests have separate, unchanged Makefiles in
 [`tests/conv/`](tests/conv/README.md) and
 [`tests/conv_microkernel/`](tests/conv_microkernel/README.md).
@@ -52,7 +55,7 @@ its own convolution/SiLU/add loops and places branches in concatenation order.
 The planned shared implementation can reuse Conv blocks and Ray's Concat layer;
 SPPF is also planned to reuse Conv blocks. These blocks call `conv2d_f32` and
 apply SiLU separately. The Conv kernel has no activation or runtime batch normalization;
-use BN-folded weights. `kernels/silu.c` is the shared activation placeholder.
+use BN-folded weights. `kernels/silu.c` implements the shared activation.
 Keep Chris's Conv implementation, ABI, and both standalone test directories
 unchanged when developing other layers. `tests/c2f/` provides runnable scalar
 reference comparisons; `tests/sppf/` remains reserved for future layer tests.
