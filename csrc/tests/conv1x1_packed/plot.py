@@ -64,7 +64,7 @@ def main():
         print("Results and summary saved. Install plotting dependency: python3 -m pip install matplotlib\n"
               f"Then run: python3 {Path(__file__).name} '{out}'", file=sys.stderr)
         raise SystemExit(1)
-    fig, ax = plt.subplots(figsize=(max(9, len(cases) * .55), 5.8), layout="constrained")
+    fig, ax = plt.subplots(figsize=(max(9, len(cases) * .55), 5.8), constrained_layout=True)
     x = list(range(len(cases)))
     for mode, label, color, marker in [
         ("scalar_c", "Scalar C baseline (NCHW)", "#6c757d", "s"),
@@ -79,13 +79,15 @@ def main():
     ax.axhline(32, color="#b71c1c", linestyle="--", linewidth=1.5,
                label="Broadwell FP32 FMA ceiling: 32 FLOPs/core-cycle")
     labels = [f"{c['ci']}→{c['co']}\n{c['h']}×{c['w']}" for c in cases]
-    ax.set_xticks(x, labels, rotation=45, ha="right")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, rotation=45, ha="right")
     ax.set_xlabel("Input → output channels; H × W (batch = 1)")
     ax.set_ylabel("Useful FLOPs / measured core cycle")
     maximum = max(32, max(r["max_flops_per_core_cycle"] for r in summary))
     ax.set_ylim(0, maximum * 1.08)
     ax.grid(axis="y", alpha=.25)
-    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
     ax.set_title("Conv1×1 compute only — packing excluded\n"
                  "Single thread; warm buffers; median and min–max across trials", fontsize=11)
     ax.legend(fontsize=8, loc="best")

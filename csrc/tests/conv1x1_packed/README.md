@@ -12,7 +12,7 @@ From the repository root after pulling branch `updates_works`:
 git pull --ff-only origin updates_works
 cd csrc/tests/conv1x1_packed
 make check
-# Python >= 3.8; install matplotlib in your Python environment for plotting.
+# Python >= 3.6; install matplotlib in your Python environment for plotting.
 python3 -m pip install --user matplotlib
 python3 run.py --cpu 2
 ```
@@ -118,6 +118,11 @@ make sanitize                # real AVX2 + Clang ASan/UBSan on ece006
 make asm                     # build/conv1x1-packed/conv1x1.s
 python3 -m unittest discover -s . -p 'test_tools.py' -v
 ```
+
+The Python tools use Python 3.6-compatible subprocess APIs and plotting
+interfaces supported by Matplotlib 3.3.x (the Python 3.6-compatible series).
+The regression suite checks real subprocess capture and chart rendering
+with the older public interfaces enforced.
 
 `test.c` checks 75 cases against an independent double-precision scalar
 formula, plus packing indices/zero fill, batches, channel/spatial tails,

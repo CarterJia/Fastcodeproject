@@ -36,7 +36,7 @@ def cases_for(suite):
 
 def capture(command):
     try:
-        return subprocess.run(command, text=True, stdout=subprocess.PIPE,
+        return subprocess.run(command, universal_newlines=True, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=15).stdout.strip()
     except (OSError, subprocess.TimeoutExpired) as exc:
         return str(exc)
