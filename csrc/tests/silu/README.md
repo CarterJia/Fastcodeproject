@@ -93,7 +93,56 @@ checks validate the shared arithmetic/schedule, not machine execution.
 Guard-page tests check buffer ends because ASan does not instrument inline
 assembly; run the native test on ece006 before trusting performance results.
 
-## Baseline and performance on ece006
+## YOLOv8n main evaluation
+
+Run from the repository root on ece006:
+
+```sh
+python3 csrc/tests/silu/run_yolo.py --cpu 2
+```
+
+This rebuilds the target binaries, runs correctness checks, generates GCC
+assembly, measures all four modes, and prints the summary. Results are saved
+under a timestamped `artifacts/silu-yolo/` directory:
+
+- `raw.csv`: all measured batches, with actual perf core cycles.
+- `summary.md`: per-size throughput and speedups, plus call-weighted times.
+- `shapes.csv`: 13 distinct NCHW shapes and their SiLU site names/frequencies.
+- `cases.json` and `counts.txt`: ten deduplicated element counts and mapping.
+- `metadata.json`, `build.log`, `benchmark.log`, `silu.s`: provenance and logs.
+
+The source is `computation reference/YOLOv8n-CONV-WORKLOADS.csv`, for the
+project's batch-one, 640x640 YOLOv8n workload. Only epilogues containing an
+explicit `SiLU` token are selected, including convolutions followed by
+residual addition. Final prediction convolutions with bias only are excluded.
+There are 57 SiLU sites, 13 unique shapes, and ten unique contiguous lengths:
+25,600; 32,000; 51,200; 102,400; 128,000; 204,800; 409,600; 512,000;
+819,200; 1,638,400. Equal element counts are measured once because the kernel
+uses only flat contiguous arrays. All these counts are divisible by 40.
+
+The generator preserves every shape and call frequency. The optional
+call-weighted summary is the sum of isolated per-size median times weighted
+by occurrence, not a measured model execution time or end-to-end speedup.
+Inputs remain deterministic synthetic FP32 values in [-10,10], shared across
+modes; these are model-derived sizes, not captured model activations.
+
+To inspect/generate cases on any host without timing:
+
+```sh
+python3 csrc/tests/silu/run_yolo.py --prepare-only --output artifacts/silu-yolo-cases
+python3 csrc/tests/silu/test_yolo.py
+```
+
+For manual target execution after preparing cases:
+
+```sh
+make -C csrc/tests/silu all check CC=gcc
+./build/silu/bench 2 7 30 artifacts/silu-yolo-cases/counts.txt > artifacts/silu-yolo-raw.csv
+python3 csrc/tests/silu/summarize.py artifacts/silu-yolo-raw.csv artifacts/silu-yolo-cases/cases.json
+```
+
+## Supplementary element-count sweep
+
 
 From the repository root:
 
@@ -106,7 +155,8 @@ cat artifacts/silu-interleaved-summary.md
 make -C csrc/tests/silu asm CC=gcc
 ```
 
-The benchmark takes positional arguments `CPU TRIALS MIN_MS`. CPU 2 is
+The benchmark takes `CPU TRIALS MIN_MS [COUNTS.txt]`; without a count
+file it runs the supplementary sweep. CPU 2 is
 pinned; use `-1` to select the first allowed CPU if 2 is unavailable.
 It compares scalar, vector8, the previous staged40, and the new vector40
 interleaved implementation on identical deterministic

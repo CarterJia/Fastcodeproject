@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "kernels.h"
 #include <errno.h>
+#include <ctype.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -23,6 +24,32 @@ static const char *names[] = {"scalar", "vector8", "staged40", "vector40"};
 static const size_t sizes[] = {39,40,41,79,80,81,160,320,1280,4096,
     16384,65536,262144,1048576,4194304};
 static volatile float observed;
+
+/* Optional generated element-count list; NCHW/site mapping stays in cases.json. */
+static size_t read_counts(const char *path, size_t *counts, size_t capacity) {
+    FILE *source = fopen(path, "r");
+    if (!source) {perror(path);exit(1);}
+    char line[128];size_t used=0;
+    while (fgets(line,sizeof line,source)) {
+        char *start=line,*end;
+        while (isspace((unsigned char)*start)) ++start;
+        if (!*start) continue;
+        errno=0;
+        unsigned long long n=strtoull(start,&end,10);
+        while (isspace((unsigned char)*end)) ++end;
+        if (errno || *start=='-' || end==start || *end || n<1 || n>16777216 || used==capacity) {
+            fprintf(stderr,"Invalid element count in %s\n",path);exit(1);
+        }
+        for (size_t i=0;i<used;++i) if (counts[i]==(size_t)n) {
+            fprintf(stderr,"Duplicate element count in %s\n",path);exit(1);
+        }
+        counts[used++]=(size_t)n;
+    }
+    if (ferror(source) || !used) {
+        fprintf(stderr,"Unreadable/empty element-count file: %s\n",path);exit(1);
+    }
+    fclose(source);return used;
+}
 
 static float *allocate(size_t n) {
     float *p = malloc(n * sizeof(float));
@@ -106,14 +133,25 @@ static void measure(int mode,const float *x,float *y,size_t n,int reps,int trial
 #endif
 
 int main(int argc,char **argv) {
-    int verify_only=argc==2 && !strcmp(argv[1],"--verify-only");
+    int verify_only=argc>=2 && !strcmp(argv[1],"--verify-only");
+    if (verify_only && argc>3) {
+        fprintf(stderr,"Usage: %s --verify-only [COUNTS.txt]\n",argv[0]);return 1;
+    }
+    size_t custom_counts[64];
+    const size_t *case_counts=sizes;
+    size_t case_count=sizeof sizes/sizeof sizes[0];
+    const char *counts_file=verify_only ? (argc==3 ? argv[2] : NULL) : (argc==5 ? argv[4] : NULL);
+    if (counts_file) {
+        case_count=read_counts(counts_file,custom_counts,sizeof custom_counts/sizeof custom_counts[0]);
+        case_counts=custom_counts;
+    }
 #ifdef HARDWARE_TIMING
     if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma")) {
         fprintf(stderr,"AVX2/FMA hardware support required\n");return 1;
     }
     int trials=7,cpu=-1,fd=-1;double target=0.030;
     if (!verify_only) {
-        if (argc!=4) {fprintf(stderr,"Usage: %s CPU(-1=first allowed) TRIALS MIN_MS | --verify-only\n",argv[0]);return 1;}
+        if (argc!=4 && argc!=5) {fprintf(stderr,"Usage: %s CPU(-1=first allowed) TRIALS MIN_MS [COUNTS.txt] | --verify-only [COUNTS.txt]\n",argv[0]);return 1;}
         cpu=pin_cpu((int)number(argv[1],-1,CPU_SETSIZE-1));
         trials=(int)number(argv[2],1,100);target=number(argv[3],1,10000)/1000.0;
         fd=open_core_cycles();
@@ -124,8 +162,8 @@ int main(int argc,char **argv) {
         fprintf(stderr,"Timing requires Linux x86-64 compiled with AVX2/FMA. Use --verify-only for portable validation.\n");return 1;
     }
 #endif
-    for (size_t c=0;c<sizeof sizes/sizeof sizes[0];++c) {
-        size_t n=sizes[c];float *x=allocate(n),*y=allocate(n);fill(x,n);
+    for (size_t c=0;c<case_count;++c) {
+        size_t n=case_counts[c];float *x=allocate(n),*y=allocate(n);fill(x,n);
         for (int m=0;m<MODE_COUNT;++m) validate(kernels[m],x,y,n);
         fprintf(stderr,"Validated %zu elements across all four implementations\n",n);
 #ifdef HARDWARE_TIMING
