@@ -14,11 +14,29 @@ SiLU applies the elementwise activation
 Each output depends only on its corresponding input; an AVX2 vector
 processes eight independent FP32 elements.
 
-The vector path uses range reduction and a degree-five Horner
-polynomial to approximate $\exp(-x)$, with integer operations
-constructing the power-of-two scale. An FMA forms the denominator,
-followed by \texttt{VDIVPS} and a store. These stages are dependent
-within a vector, while different vectors are independent.
+The vector path approximates $\exp(-x)$ using range reduction.
+For each element, we compute
+\begin{equation}
+    n=\operatorname{round}(-x\log_2 e),
+    \qquad r=-x-n\ln2.
+    \label{eq:silu-range-reduction}
+\end{equation}
+This gives the exact identity $\exp(-x)=2^n\exp(r)$ in real
+arithmetic. Rounding to the nearest integer bounds the remainder by
+$|r|\leq\ln2/2\approx0.347$. Thus, a degree-five polynomial need
+only approximate the exponential on this small interval, rather than
+over the full input range. We evaluate
+$P_5(r)=1+r+r^2/2+r^3/6+r^4/24+r^5/120$ in Horner form using
+five FMAs, giving
+\begin{equation}
+    y\approx\frac{x}{1+2^nP_5(r)}.
+    \label{eq:silu-vector-approximation}
+\end{equation}
+The factor $2^n$ restores the scale removed by range reduction;
+it is introduced by the implementation, not by the original SiLU
+definition. An FMA forms the denominator, followed by
+\texttt{VDIVPS} and a store. These stages are dependent within a
+vector, while different vectors are independent.
 
 Table~\ref{tab:silu-instructions} lists the principal SIMD instructions.
 Tails and vectors containing non-finite values or $|x|>80$ use scalar code.
@@ -109,20 +127,55 @@ traffic may further reduce achieved throughput.
 
 \subsubsection{Kernel Design and Implementation}
 
-The microkernel computes 40 outputs using five AVX2 vectors.
+We choose the microkernel width by starting with $k$ output vectors,
+each holding eight FP32 elements. For each vector, one YMM register
+holds the evolving polynomial result, then the denominator, and finally
+the output ($p_j\to d_j\to y_j$). Two auxiliary YMM registers
+support this computation: one retains the remainder $r_j$ for the
+Horner updates, and the other retains $n_j$, later becoming the
+scale $s_j=2^{n_j}$. Once the polynomial is complete, the remainder
+register is reused to reload the original input for division, avoiding
+a separate register to preserve $x_j$. Coefficients are memory operands,
+and one shared YMM register holds the sign mask.
+
+Under this allocation, the register requirement is
+\begin{equation}
+    R(k)=\underbrace{k}_{\text{output state}}
+        +\underbrace{2k}_{\text{auxiliary state}}+1
+        =3k+1\leq16.
+    \label{eq:silu-register-budget}
+\end{equation}
+Thus, at most five output vectors fit in the sixteen available YMM
+registers under this allocation. We choose $k=5$, giving a microkernel
+width of $5\times8=40$ outputs and five independent computation
+streams whose instructions can be interleaved to hide latency.
+
 For vector $j$, range reduction computes
 $n_j=\operatorname{round}(-x_j\log_2 e)$ and
-$r_j=-x_j-n_j\ln2$. Its first Horner update starts immediately;
+$r_j=-x_j-n_j\ln2$. The implementation splits $\ln2$ into high
+and low parts and uses two \texttt{VFNMADD231PS} instructions to
+reduce rounding error in this subtraction. Its first Horner update
+starts immediately;
 subsequent updates are interleaved with range reduction of later
 vectors. Each completed polynomial is followed by scale construction,
 division, and storage, rather than waiting for all five polynomials.
 
+The scale $s_j=2^{n_j}$ is constructed directly from the FP32 bit
+representation. A positive normal power of two has zero fraction
+bits and a biased exponent of $n_j+127$. After
+\texttt{VCVTTPS2DQ} converts the rounded exponent to an integer,
+\texttt{VPADDD} adds 127 and \texttt{VPSLLD} shifts the result left
+by 23 bits into the exponent field. Reinterpreting these bits as
+FP32 yields $s_j$ without an additional conversion instruction.
+For example, $n_j=3$ produces the bit pattern of $8.0=2^3$.
+The vector path's $|x|\leq80$ restriction keeps these powers of two
+within the normal FP32 range. This construction replaces a separate
+power evaluation with integer operations; those instructions consume
+execution resources but are excluded from the FLOP count.
+
 Table~\ref{tab:silu-registers} shows register reuse over each vector's
-lifetime. The input becomes the remainder, the exponent becomes
-$s_j=2^{n_j}$, and the polynomial result becomes the denominator
-and output. This assigns three registers per vector plus one shared
-scratch register, totaling sixteen YMM registers. Original inputs
-are reloaded for division; polynomial coefficients are memory operands.
+lifetime and the resulting fixed allocation of all sixteen YMM
+registers.
 
 \begin{table}[htbp]
     \centering
