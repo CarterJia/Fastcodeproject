@@ -41,9 +41,9 @@ Tails and vectors containing non-finite values or $|x|>80$ use scalar code.
           & Multiply: p0, p1 & 3 & 2 \\
         \texttt{VROUNDPS ymm, ymm, imm8}
           & Round: two $\mu$ops on p1 & 6 & 0.5 \\
-        \texttt{VFNMADD*/VFNMSUB*}
+        \texttt{VFNMADD231PS ymm, ymm, ymm}
           & FMA: p0, p1 & 5 & 2 \\
-        \texttt{VFMADD213PS/231PS}
+        \texttt{VFMADD213PS ymm, ymm, ymm}
           & FMA: p0, p1 & 5 & 2 \\
         \texttt{VCVTTPS2DQ ymm, ymm}
           & Convert: p1 & 3 & 1 \\
@@ -62,9 +62,9 @@ Tails and vectors containing non-finite values or $|x|>80$ use scalar code.
     \begin{minipage}{\linewidth}
     \footnotesize
     \textit{Note:} Constant setup, range checks, and loop control are
-    omitted. The compiler absorbs negation into constants and FMA
-    forms. Store addresses use p2/p3/p7. Memory latencies follow
-    Fog's store/load-chain convention, not standalone cache-access times.
+    omitted. Arithmetic rows show register-source timings; memory-source
+    forms also use p2/p3. Store addresses use p2/p3/p7. Memory latencies
+    follow Fog's store/load-chain convention.
     \end{minipage}
 \end{table}
 
@@ -108,69 +108,65 @@ traffic may further reduce achieved throughput.
 
 \subsubsection{Kernel Design and Implementation}
 
-We implement a 40-output microkernel comprising five independent
-AVX2 vectors. Table~\ref{tab:silu-registers} gives a register budget
-across the complete computation: $x_j$, $r_j$, $s_j=2^{n_j}$,
-$p_j$, $d_j$, and $y_j$ denote the input, reduced argument, scale,
-polynomial result, denominator, and output for vector $j$.
+The microkernel computes 40 outputs using five AVX2 vectors.
+For vector $j$, range reduction computes
+$n_j=\operatorname{round}(-x_j\log_2 e)$ and
+$r_j=-x_j-n_j\ln2$. Its first Horner update starts immediately;
+subsequent updates are interleaved with range reduction of later
+vectors. Each completed polynomial is followed by scale construction,
+division, and storage, rather than waiting for all five polynomials.
 
-Range reduction processes one vector at a time, retaining only
-$r_j$ and $s_j$. Horner evaluation then interleaves five independent
-chains, using five remainder registers, five scale registers,
-five polynomial registers, and one shared coefficient register.
-This stage occupies all sixteen YMM registers. Once the polynomial
-is complete, the remainder registers are released, and each $p_j$
-is overwritten by $d_j=\operatorname{FMA}(s_j,p_j,1)$.
-The inputs are reloaded for \texttt{VDIVPS}, and the denominator
-registers are overwritten by the outputs before storing.
+Table~\ref{tab:silu-registers} shows register reuse over each vector's
+lifetime. The input becomes the remainder, the exponent becomes
+$s_j=2^{n_j}$, and the polynomial result becomes the denominator
+and output. This assigns three registers per vector plus one shared
+scratch register, totaling sixteen YMM registers. Original inputs
+are reloaded for division; polynomial coefficients are memory operands.
 
 \begin{table}[htbp]
     \centering
     \small
     \setlength{\tabcolsep}{5pt}
-    \caption{Intended YMM register roles for the 40-output SiLU
-    microkernel. A dash denotes a register whose previous value
-    is no longer needed.}
+    \caption{Fixed YMM allocation for the interleaved 40-output SiLU
+    microkernel. Arrows denote successive uses of the same register;
+    different vectors may be at different stages.}
     \label{tab:silu-registers}
-    \begin{tabular}{@{}lllll@{}}
+    \begin{tabular}{@{}lll@{}}
         \toprule
-        Register & Range reduction & Horner & Denominator & Division \\
+        Register & Vector & Successive uses \\
         \midrule
-        \texttt{ymm0}  & $r_0$ & $r_0$ & --- & Reload $x_0$ \\
-        \texttt{ymm1}  & $r_1$ & $r_1$ & --- & Reload $x_1$ \\
-        \texttt{ymm2}  & $r_2$ & $r_2$ & --- & Reload $x_2$ \\
-        \texttt{ymm3}  & $r_3$ & $r_3$ & --- & Reload $x_3$ \\
-        \texttt{ymm4}  & $r_4$ & $r_4$ & --- & Reload $x_4$ \\
-        \texttt{ymm5}  & $s_0$ & $s_0$ & $s_0$, then free & --- \\
-        \texttt{ymm6}  & $s_1$ & $s_1$ & $s_1$, then free & --- \\
-        \texttt{ymm7}  & $s_2$ & $s_2$ & $s_2$, then free & --- \\
-        \texttt{ymm8}  & $s_3$ & $s_3$ & $s_3$, then free & --- \\
-        \texttt{ymm9}  & $s_4$ & $s_4$ & $s_4$, then free & --- \\
-        \texttt{ymm10} & Current input & $p_0$ & $d_0$ & $y_0$ \\
-        \texttt{ymm11} & Current exponent & $p_1$ & $d_1$ & $y_1$ \\
-        \texttt{ymm12} & --- & $p_2$ & $d_2$ & $y_2$ \\
-        \texttt{ymm13} & --- & $p_3$ & $d_3$ & $y_3$ \\
-        \texttt{ymm14} & --- & $p_4$ & $d_4$ & $y_4$ \\
-        \texttt{ymm15} & Current constant & Coefficient & Constant $1$ & --- \\
+        \texttt{ymm0}  & 0 & $x_0\to -x_0\to r_0\to$ reload $x_0$ \\
+        \texttt{ymm1}  & 1 & $x_1\to -x_1\to r_1\to$ reload $x_1$ \\
+        \texttt{ymm2}  & 2 & $x_2\to -x_2\to r_2\to$ reload $x_2$ \\
+        \texttt{ymm3}  & 3 & $x_3\to -x_3\to r_3\to$ reload $x_3$ \\
+        \texttt{ymm4}  & 4 & $x_4\to -x_4\to r_4\to$ reload $x_4$ \\
+        \texttt{ymm5}  & 0 & Range check $\to n_0\to s_0$ \\
+        \texttt{ymm6}  & 1 & Range check $\to n_1\to s_1$ \\
+        \texttt{ymm7}  & 2 & Range check $\to n_2\to s_2$ \\
+        \texttt{ymm8}  & 3 & Range check $\to n_3\to s_3$ \\
+        \texttt{ymm9}  & 4 & Range check $\to n_4\to s_4$ \\
+        \texttt{ymm10} & 0 & $p_0\to d_0\to y_0$ \\
+        \texttt{ymm11} & 1 & $p_1\to d_1\to y_1$ \\
+        \texttt{ymm12} & 2 & $p_2\to d_2\to y_2$ \\
+        \texttt{ymm13} & 3 & $p_3\to d_3\to y_3$ \\
+        \texttt{ymm14} & 4 & $p_4\to d_4\to y_4$ \\
+        \texttt{ymm15} & Shared & Sign mask for range checks and negation \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-Constants are broadcast on demand rather than retained throughout
-computation. Reloading the input trades additional load traffic for
-register space and exposes five independent polynomial chains.
-The table gives a live-value budget rather than a compiler-enforced
-assignment. The generated Clang Broadwell assembly has no intermediate
-spills on the normal 40-output path; target-compiler allocation and
-performance remain to be checked. Remaining elements use the
-eight-output vector path followed by a scalar tail.
-
+C macros describe the interleaving, and extended inline assembly
+preserves the instruction sequence and register assignment without
+runtime fences. The processor may still execute independent instructions
+out of order. All five range checks precede the first output store;
+exceptional blocks fall back to the eight-output path. A portable
+intrinsics reference uses the same schedule for numerical tests.
+Target measurements against the previous staged version are required
+to assess performance; the register budget alone does not prove optimality.
 
 \subsubsection{Memory Hierarchy and Data Layout}
 
-SiLU traverses contiguous FP32 activations directly, preserving NCHW
-layout without packing or intermediate buffers. The 40-output path
-reloads inputs for division to reduce register pressure, giving two
-logical input reads and one output write per element, excluding
-range checks and constant loads. This adds load traffic but leaves the arithmetic
-operation count unchanged.
+SiLU reads and writes contiguous FP32 activations directly, preserving
+NCHW layout without packing or intermediate buffers. Each input is
+read for range reduction and reloaded for division. A small read-only
+table supplies replicated constants to memory-source instructions.

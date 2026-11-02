@@ -62,6 +62,9 @@ static inline __m256 silu_vector(__m256 x)
 }
 #endif
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
 void silu_f32_vector8(const float *input, float *output, size_t count)
 {
     size_t i = 0;
@@ -98,7 +101,7 @@ static inline void silu_reduce(__m256 x, __m256 *r, __m256 *scale)
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((noinline))
 #endif
-static void silu_block40(const float *input, float *output)
+static void silu_block40_staged(const float *input, float *output)
 {
     /* Validate before exponent conversion; exceptional vectors use vector8. */
     for (size_t j = 0; j < 40; j += 8) {
@@ -169,6 +172,62 @@ static void silu_block40(const float *input, float *output)
     _mm256_storeu_ps(output + 32, p4);
 }
 #endif
+
+void silu_f32_staged40(const float *input, float *output, size_t count)
+{
+    size_t i = 0;
+#ifdef SILU_VECTOR
+    for (; count - i >= 40; i += 40)
+        silu_block40_staged(input + i, output + i);
+#endif
+    silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
+}
+
+#ifdef SILU_VECTOR
+#ifdef SILU_PORTABLE_TEST
+#include "silu40_schedule.h"
+
+/* Test-only semantic reference for the exact shared operation schedule.
+ * The real x86 path below uses fixed-register extended assembly.
+ */
+static void silu_block40(const float *input, float *output)
+{
+    __m256 reg[16];
+#define SILU40_PREPARE(R, N, P, O) do { \
+    __m256 x = _mm256_loadu_ps(input + (O) / 4); \
+    __m256 ax = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), x); \
+    if (_mm256_movemask_ps(_mm256_cmp_ps(ax, _mm256_set1_ps(80.0f), _CMP_NLE_UQ))) { \
+        silu_f32_vector8(input, output, 40); return; \
+    } \
+    __m256 z = _mm256_xor_ps(x, _mm256_set1_ps(silu40_c.c[0][0])); \
+    reg[N] = _mm256_round_ps(_mm256_mul_ps(z, _mm256_set1_ps(silu40_c.c[2][0])), \
+                            _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC); \
+    reg[R] = _mm256_fnmadd_ps(reg[N], _mm256_set1_ps(silu40_c.c[3][0]), z); \
+    reg[R] = _mm256_fnmadd_ps(reg[N], _mm256_set1_ps(silu40_c.c[4][0]), reg[R]); \
+    reg[P] = _mm256_fmadd_ps(_mm256_set1_ps(silu40_c.c[5][0]), reg[R], \
+                             _mm256_set1_ps(silu40_c.c[6][0])); \
+} while (0);
+#define SILU40_HORNER(R, P, C) \
+    reg[P] = _mm256_fmadd_ps(reg[P], reg[R], _mm256_set1_ps(silu40_c.c[(C)/4][0]));
+#define SILU40_FINISH(R, N, P, O) do { \
+    __m256i bits = _mm256_slli_epi32(_mm256_add_epi32( \
+        _mm256_cvttps_epi32(reg[N]), _mm256_set1_epi32(silu40_c.bias[0])), 23); \
+    reg[P] = _mm256_fmadd_ps(_mm256_castsi256_ps(bits), reg[P], _mm256_set1_ps(1.0f)); \
+    reg[P] = _mm256_div_ps(_mm256_loadu_ps(input + (O) / 4), reg[P]); \
+    _mm256_storeu_ps(output + (O) / 4, reg[P]); \
+} while (0);
+    SILU40_SCHEDULE
+#undef SILU40_PREPARE
+#undef SILU40_HORNER
+#undef SILU40_FINISH
+}
+
+#else
+#include "silu40_avx2.h"
+#endif
+
+#endif
+
 
 void silu_f32(const float *input, float *output, size_t count)
 {

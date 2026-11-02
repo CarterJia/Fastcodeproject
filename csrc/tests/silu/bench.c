@@ -15,9 +15,10 @@
 #endif
 
 typedef void (*kernel_fn)(const float *, float *, size_t);
-static kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32};
+static kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32};
+enum { MODE_COUNT = sizeof(kernels)/sizeof(kernels[0]) };
 #ifdef HARDWARE_TIMING
-static const char *names[] = {"scalar", "vector8", "vector40"};
+static const char *names[] = {"scalar", "vector8", "staged40", "vector40"};
 #endif
 static const size_t sizes[] = {39,40,41,79,80,81,160,320,1280,4096,
     16384,65536,262144,1048576,4194304};
@@ -125,17 +126,17 @@ int main(int argc,char **argv) {
 #endif
     for (size_t c=0;c<sizeof sizes/sizeof sizes[0];++c) {
         size_t n=sizes[c];float *x=allocate(n),*y=allocate(n);fill(x,n);
-        for (int m=0;m<3;++m) validate(kernels[m],x,y,n);
-        fprintf(stderr,"Validated %zu elements across all three implementations\n",n);
+        for (int m=0;m<MODE_COUNT;++m) validate(kernels[m],x,y,n);
+        fprintf(stderr,"Validated %zu elements across all four implementations\n",n);
 #ifdef HARDWARE_TIMING
         if (!verify_only) {
-            int reps[3];
-            for (int m=0;m<3;++m) {
+            int reps[MODE_COUNT];
+            for (int m=0;m<MODE_COUNT;++m) {
                 repeat(kernels[m],x,y,n,3);
                 reps[m]=calibrate(kernels[m],x,y,n,target);
             }
-            for (int trial=0;trial<trials;++trial) for (int j=0;j<3;++j) {
-                int m=(trial+j)%3;repeat(kernels[m],x,y,n,2);
+            for (int trial=0;trial<trials;++trial) for (int j=0;j<MODE_COUNT;++j) {
+                int m=(trial+j)%MODE_COUNT;repeat(kernels[m],x,y,n,2);
                 measure(m,x,y,n,reps[m],trial,cpu,fd);
             }
         }

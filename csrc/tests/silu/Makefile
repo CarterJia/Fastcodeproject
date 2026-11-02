@@ -8,14 +8,15 @@ CPPFLAGS += -I../../include
 LDLIBS += -lm
 SOURCE := ../../kernels/silu.c
 HEADER := ../../include/kernels.h
+PRIVATE_HEADERS := ../../kernels/silu40_avx2.h ../../kernels/silu40_schedule.h
 
 .PHONY: all check scalar-check portable-check sanitize asm
 all: $(BUILD)/test $(BUILD)/bench
 $(BUILD):
 	mkdir -p $@
-$(BUILD)/test: test.c $(SOURCE) $(HEADER) portable_test/immintrin.h | $(BUILD)
+$(BUILD)/test: test.c $(SOURCE) $(HEADER) $(PRIVATE_HEADERS) portable_test/immintrin.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALAR_FLAGS) $(ARCH) test.c $(SOURCE) $(LDFLAGS) $(LDLIBS) -o $@
-$(BUILD)/bench: bench.c $(SOURCE) $(HEADER) ../conv1x1_packed/timing.h | $(BUILD)
+$(BUILD)/bench: bench.c $(SOURCE) $(HEADER) $(PRIVATE_HEADERS) ../conv1x1_packed/timing.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALAR_FLAGS) $(ARCH) bench.c $(SOURCE) $(LDFLAGS) $(LDLIBS) -o $@
 check: $(BUILD)/test
 	$(BUILD)/test

@@ -7,9 +7,11 @@ inside the kernel. `count == 0` allows null pointers.
 
 - `silu_f32_scalar`: stable scalar baseline using `expf` and division.
 - `silu_f32_vector8`: original AVX2/FMA eight-output loop, scalar otherwise.
-- `silu_f32`: five-vector (40-output) microkernel, followed by vector8 and
-  scalar tails. AVX2/FMA when compiled with both enabled, scalar otherwise.
-  Neither vector version uses reciprocal approximation.
+- `silu_f32_staged40`: previous stage-by-stage intrinsics implementation.
+- `silu_f32`: five-vector (40-output) interleaved microkernel, followed by
+  vector8 and scalar tails. Uses fixed-register GCC/Clang extended assembly
+  on AVX2/FMA targets; scalar fallback on other hosts.
+  No version uses reciprocal approximation.
 
 For finite values with `|x| <= 80`, set `z=-x`, compute
 `n=round(z*log2(e))`, and use two explicit FMAs with split ln(2) to obtain
@@ -19,7 +21,8 @@ Construct the normal FP32 value `2^n` with integer exponent bits, calculate
 `d=FMA(2^n,P5(r),1)`, and finish with `_mm256_div_ps(x,d)`.
 The real-arithmetic reduced interval is approximately `[-ln(2)/2,ln(2)/2]`.
 
-A 40-output block containing an exceptional value falls back to vector8,
+Each incoming vector is range-checked before reduction. No output is stored
+until all five checks pass. A block with an exceptional value falls back to vector8,
 which uses the stable scalar path only for vectors containing NaN, infinity,
 or any `|x| > 80`, before exponent-bit construction. This avoids overflow or invalid
 integer conversions. The negative-infinity limit is signed negative zero;
@@ -50,7 +53,7 @@ intrinsic shim and ASan/UBSan. It checks algorithm and indexing, **not x86
 hardware behavior or performance**. Tests compare against an independent
 stable double-precision reference using `atol=2e-6`, `rtol=5e-6`, with a
 dense sweep over `[-80,80]`, random FP32 bit patterns, exceptional values,
-signed zeros, unaligned buffers, and lengths covering all vector remainders.
+signed zeros, unaligned buffers, guard pages, and all vector remainders.
 These tolerances are provisional kernel criteria, not measured whole-model
 accuracy guarantees. Real AVX2 validation and target benchmarking are still
 required; this directory currently reports no performance measurements.
@@ -62,17 +65,33 @@ shift/add sequence. `VDIVPS` must remain present and `VRCPPS` absent.
 
 ## Five-vector schedule
 
-Range reduction retains five remainder vectors and five scale vectors.
-Five Horner chains are explicitly interleaved coefficient by coefficient;
-polynomial state uses five more registers, with one current coefficient.
-The intended maximum is 16 live YMM values. Remainders die after Horner;
-polynomial registers become denominators. An empty compiler memory barrier
-(no runtime fence instruction) requires the five original input vectors to
-be reloaded for division instead of staying live across the polynomial.
-The 40-output function is kept out of line to bound register lifetimes;
-its call overhead is included in the benchmark. Register numbers are
-compiler-selected. Inspect target GCC assembly; local Clang assembly is
-not evidence of target GCC allocation or measured speedup.
+The production 40-output path is in `../../kernels/silu40_avx2.h`.
+`../../kernels/silu40_schedule.h` shares the operation sequence and constants
+between native assembly and the test-only portable intrinsics reference.
+C macros organize code; extended assembly fixes the instruction order and
+register assignment. A C macro alone does not constrain compiler scheduling.
+No runtime fences are inserted; the processor can still execute out of order.
+
+Each vector owns three YMM registers: input becomes remainder, exponent
+becomes integer exponent bits and scale, and polynomial state becomes
+denominator and output. `ymm0..4`, `ymm5..9`, and `ymm10..14` hold these
+three roles, respectively; `ymm15` holds the sign mask during incoming
+range checks and negation. Coefficients and other constants use read-only
+replicated memory operands, avoiding long-lived constant registers.
+
+A new vector immediately performs its first Horner update; older vectors
+advance between incoming range reductions. Each polynomial completes its
+own scale construction/division/store promptly, while remaining chains
+continue. The original input is reloaded once for division. This differs
+from preparing every vector before polynomial evaluation. The former
+staged version remains unchanged except for out-of-line vector8 fallback
+and is separately benchmarked. Do not infer a speedup from register fit.
+
+The native assembly has no vector stack accesses. It builds with both
+AT&T (normal compilation) and Intel (`make asm`) dialects. ARM portable
+checks validate the shared arithmetic/schedule, not machine execution.
+Guard-page tests check buffer ends because ASan does not instrument inline
+assembly; run the native test on ece006 before trusting performance results.
 
 ## Baseline and performance on ece006
 
@@ -81,18 +100,19 @@ From the repository root:
 ```sh
 make -C csrc/tests/silu all check CC=gcc
 mkdir -p artifacts
-./build/silu/bench 2 7 30 > artifacts/silu-benchmark.csv
-python3 csrc/tests/silu/summarize.py artifacts/silu-benchmark.csv > artifacts/silu-summary.md
-cat artifacts/silu-summary.md
+./build/silu/bench 2 7 30 > artifacts/silu-interleaved-benchmark.csv
+python3 csrc/tests/silu/summarize.py artifacts/silu-interleaved-benchmark.csv > artifacts/silu-interleaved-summary.md
+cat artifacts/silu-interleaved-summary.md
 make -C csrc/tests/silu asm CC=gcc
 ```
 
 The benchmark takes positional arguments `CPU TRIALS MIN_MS`. CPU 2 is
 pinned; use `-1` to select the first allowed CPU if 2 is unavailable.
-It compares scalar, vector8, and vector40 on identical deterministic
+It compares scalar, vector8, the previous staged40, and the new vector40
+interleaved implementation on identical deterministic
 FP32 data in `[-10,10]`. Sizes range from 39 to 4,194,304 elements,
 including single tiles, tails, cache-sized arrays, and larger arrays.
-All three modes are validated against a double-precision reference before
+All four modes are validated against a double-precision reference before
 measurement. `./build/silu/bench --verify-only` runs these checks without timing.
 
 Each mode is warmed and independently calibrated to at least 30 ms per batch;
@@ -106,9 +126,15 @@ No speedup is claimed until real target results exist.
 The primary metric is elements/core-cycle. CSV also records equivalent
 FLOPs/core-cycle using the common vector-algorithm count of 18 FLOPs per
 element. It is not a retired-FLOP count for scalar expf or scalar tails.
-The summary gives median wall-time speedups against both scalar and vector8,
+The summary gives median wall-time speedups against scalar, vector8, and staged40,
 and throughput relative to the 14.4 FLOPs/core-cycle division bound.
 Do not interpret that bound as a guaranteed target throughput.
 
 Build in a fresh directory after changing compiler/flags, e.g.
 `make -C csrc/tests/silu all check CC=clang BUILD=../../../build/silu-clang`.
+
+
+Use a new results filename as above: previously reported vector40 results
+belong to the staged implementation. They must not be presented as measured
+performance of this interleaved assembly version. The summary script also
+accepts older three-mode CSV files for historical comparisons.

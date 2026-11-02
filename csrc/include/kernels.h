@@ -28,6 +28,8 @@
 void silu_f32(const float *input, float *output, size_t count);
 /* Original one-vector implementation retained for controlled benchmarks. */
 void silu_f32_vector8(const float *input, float *output, size_t count);
+/* Previous stage-by-stage 40-output schedule, for controlled benchmarks. */
+void silu_f32_staged40(const float *input, float *output, size_t count);
 void silu_f32_scalar(const float *input, float *output, size_t count);
 void sigmoid_f32(const float *input, float *output, size_t count);
 void residual_add_f32(const float *a, const float *b,
