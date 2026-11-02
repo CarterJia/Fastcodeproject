@@ -1,0 +1,176 @@
+% Insert into the shared acmart report; requires amsmath and booktabs.
+% Reuses the shared bibliography entry fog2025instruction.
+% Instruction forms checked against Clang -O3 -march=broadwell assembly.
+\subsection{SiLU}
+
+\subsubsection{Kernel Description}
+
+SiLU applies the elementwise activation
+\begin{equation}
+    y_i = \frac{x_i}{1+\exp(-x_i)}.
+    \label{eq:silu-core}
+\end{equation}
+Each output depends only on its corresponding input; an AVX2 vector
+processes eight independent FP32 elements.
+
+The vector path uses range reduction and a degree-five Horner
+polynomial to approximate $\exp(-x)$, with integer operations
+constructing the power-of-two scale. An FMA forms the denominator,
+followed by \texttt{VDIVPS} and a store. These stages are dependent
+within a vector, while different vectors are independent.
+
+Table~\ref{tab:silu-instructions} lists the principal SIMD instructions.
+Tails and vectors containing non-finite values or $|x|>80$ use scalar code.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \caption{Principal SIMD instructions for SiLU on the Xeon
+    E5-2640 v4 (Broadwell). Latency is in core cycles; throughput
+    is in instructions per core cycle. Data from Agner Fog
+    \cite{fog2025instruction}.}
+    \label{tab:silu-instructions}
+    \begin{tabular}{@{}llcc@{}}
+        \toprule
+        Instruction & Functional unit / ports & Latency & Throughput \\
+        \midrule
+        \texttt{VMOVUPS ymm, m256}
+          & Load: p2, p3 & 3 & 2 \\
+        \texttt{VMULPS ymm, ymm, ymm}
+          & Multiply: p0, p1 & 3 & 2 \\
+        \texttt{VROUNDPS ymm, ymm, imm8}
+          & Round: two $\mu$ops on p1 & 6 & 0.5 \\
+        \texttt{VFNMADD*/VFNMSUB*}
+          & FMA: p0, p1 & 5 & 2 \\
+        \texttt{VFMADD213PS/231PS}
+          & FMA: p0, p1 & 5 & 2 \\
+        \texttt{VCVTTPS2DQ ymm, ymm}
+          & Convert: p1 & 3 & 1 \\
+        \texttt{VPADDD ymm, ymm, ymm}
+          & Integer add: p1, p5 & 1 & 2 \\
+        \texttt{VPSLLD ymm, ymm, imm8}
+          & Integer shift: p0 & 1 & 1 \\
+        \texttt{VDIVPS ymm, ymm, ymm}
+          & Divide: $2\times$p0 + p1/p5 & 17 & 0.1 \\
+        \texttt{VMOVUPS m256, ymm}
+          & Store data: p4 & 4 & 1 \\
+        \bottomrule
+    \end{tabular}
+    \smallskip
+
+    \begin{minipage}{\linewidth}
+    \footnotesize
+    \textit{Note:} Constant setup, range checks, and loop control are
+    omitted. The compiler absorbs negation into constants and FMA
+    forms. Store addresses use p2/p3/p7. Memory latencies follow
+    Fog's store/load-chain convention, not standalone cache-access times.
+    \end{minipage}
+\end{table}
+
+\subsubsection{Theoretical Performance Peak}
+
+Table~\ref{tab:silu-flop-count} gives 18 FLOPs per element,
+or $8\times18=144$ per AVX2 vector. Each FMA counts as two FLOPs;
+rounding, integer operations, and memory accesses are excluded.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Floating-point operation count per SiLU element.}
+    \label{tab:silu-flop-count}
+    \begin{tabular}{@{}llr@{}}
+        \toprule
+        Stage & Operations per element & FLOPs \\
+        \midrule
+        Exponent argument $-x\log_2 e$ & 1 multiply & 1 \\
+        Range reduction (split $\ln2$) & 2 FMAs & 4 \\
+        Degree-five Horner polynomial & 5 FMAs & 10 \\
+        Denominator $1+2^nP_5(r)$ & 1 FMA & 2 \\
+        Output $x/d$ & 1 divide & 1 \\
+        \midrule
+        Total & & 18 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Broadwell can execute one 256-bit \texttt{VDIVPS} every ten core
+cycles (Table~\ref{tab:silu-instructions}). Since every vector
+requires one division, its throughput imposes the upper bound
+\begin{equation}
+    P_{\mathrm{SiLU}} \leq \frac{8\times18}{10}
+    = 14.4\ \text{FLOPs/core-cycle}.
+    \label{eq:silu-division-bound}
+\end{equation}
+This is a division-throughput upper bound for the vector path;
+instruction dependencies, other execution resources, and memory
+traffic may further reduce achieved throughput.
+
+\subsubsection{Kernel Design and Implementation}
+
+We implement a 40-output microkernel comprising five independent
+AVX2 vectors. Table~\ref{tab:silu-registers} gives a register budget
+across the complete computation: $x_j$, $r_j$, $s_j=2^{n_j}$,
+$p_j$, $d_j$, and $y_j$ denote the input, reduced argument, scale,
+polynomial result, denominator, and output for vector $j$.
+
+Range reduction processes one vector at a time, retaining only
+$r_j$ and $s_j$. Horner evaluation then interleaves five independent
+chains, using five remainder registers, five scale registers,
+five polynomial registers, and one shared coefficient register.
+This stage occupies all sixteen YMM registers. Once the polynomial
+is complete, the remainder registers are released, and each $p_j$
+is overwritten by $d_j=\operatorname{FMA}(s_j,p_j,1)$.
+The inputs are reloaded for \texttt{VDIVPS}, and the denominator
+registers are overwritten by the outputs before storing.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \caption{Intended YMM register roles for the 40-output SiLU
+    microkernel. A dash denotes a register whose previous value
+    is no longer needed.}
+    \label{tab:silu-registers}
+    \begin{tabular}{@{}lllll@{}}
+        \toprule
+        Register & Range reduction & Horner & Denominator & Division \\
+        \midrule
+        \texttt{ymm0}  & $r_0$ & $r_0$ & --- & Reload $x_0$ \\
+        \texttt{ymm1}  & $r_1$ & $r_1$ & --- & Reload $x_1$ \\
+        \texttt{ymm2}  & $r_2$ & $r_2$ & --- & Reload $x_2$ \\
+        \texttt{ymm3}  & $r_3$ & $r_3$ & --- & Reload $x_3$ \\
+        \texttt{ymm4}  & $r_4$ & $r_4$ & --- & Reload $x_4$ \\
+        \texttt{ymm5}  & $s_0$ & $s_0$ & $s_0$, then free & --- \\
+        \texttt{ymm6}  & $s_1$ & $s_1$ & $s_1$, then free & --- \\
+        \texttt{ymm7}  & $s_2$ & $s_2$ & $s_2$, then free & --- \\
+        \texttt{ymm8}  & $s_3$ & $s_3$ & $s_3$, then free & --- \\
+        \texttt{ymm9}  & $s_4$ & $s_4$ & $s_4$, then free & --- \\
+        \texttt{ymm10} & Current input & $p_0$ & $d_0$ & $y_0$ \\
+        \texttt{ymm11} & Current exponent & $p_1$ & $d_1$ & $y_1$ \\
+        \texttt{ymm12} & --- & $p_2$ & $d_2$ & $y_2$ \\
+        \texttt{ymm13} & --- & $p_3$ & $d_3$ & $y_3$ \\
+        \texttt{ymm14} & --- & $p_4$ & $d_4$ & $y_4$ \\
+        \texttt{ymm15} & Current constant & Coefficient & Constant $1$ & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Constants are broadcast on demand rather than retained throughout
+computation. Reloading the input trades additional load traffic for
+register space and exposes five independent polynomial chains.
+The table gives a live-value budget rather than a compiler-enforced
+assignment. The generated Clang Broadwell assembly has no intermediate
+spills on the normal 40-output path; target-compiler allocation and
+performance remain to be checked. Remaining elements use the
+eight-output vector path followed by a scalar tail.
+
+
+\subsubsection{Memory Hierarchy and Data Layout}
+
+SiLU traverses contiguous FP32 activations directly, preserving NCHW
+layout without packing or intermediate buffers. The 40-output path
+reloads inputs for division to reduce register pressure, giving two
+logical input reads and one output write per element, excluding
+range checks and constant loads. This adds load traffic but leaves the arithmetic
+operation count unchanged.

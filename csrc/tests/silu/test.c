@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef void (*kernel_fn)(const float *, float *, size_t);
 static double max_abs, max_rel;
@@ -17,7 +18,11 @@ static double reference(float x) {
     return x >= 0 ? (double)x / (1.0 + e) : (double)x * e / (1.0 + e);
 }
 
-static void check(kernel_fn fn, const float *x, size_t n) {
+static void check(kernel_fn fn, const float *source, size_t n) {
+    float *input_storage = malloc((n + 1) * sizeof(float));
+    if (!input_storage) exit(2);
+    float *x = input_storage + 1;
+    memcpy(x, source, n * sizeof(float)); /* ASan catches input overreads. */
     float *storage = malloc((n + 2) * sizeof(float));
     if (!storage) exit(2);
     float *y = storage + 1; /* Deliberately unaligned output. */
@@ -46,11 +51,12 @@ static void check(kernel_fn fn, const float *x, size_t n) {
         exit(1);
     }
     free(storage);
+    free(input_storage);
 }
 
 int main(void) {
-    kernel_fn kernels[] = {silu_f32_scalar, silu_f32};
-    const char *names[] = {"scalar", "selected"};
+    kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32};
+    const char *names[] = {"scalar", "vector8", "vector40"};
     float edge[] = {NAN, INFINITY, -INFINITY, FLT_MAX, -FLT_MAX,
         0.0f, -0.0f, FLT_MIN, -FLT_MIN, 0x1p-149f, -0x1p-149f,
         -1000, -104, -90, -80.001f, -80, 80, 80.001f, 90, 1000};
@@ -58,7 +64,7 @@ int main(void) {
     float *base=malloc((n+1)*sizeof(float));
     if (!base) return 2;
     float *x=base+1; /* Deliberately unaligned input. */
-    for (size_t k=0; k<2; ++k) {
+    for (size_t k=0; k<3; ++k) {
         max_abs=max_rel=0; checked=0;
         kernels[k](NULL,NULL,0);
         check(kernels[k], edge, sizeof(edge)/sizeof(edge[0]));
@@ -69,7 +75,19 @@ int main(void) {
         check(kernels[k], fast_edge, sizeof(fast_edge)/sizeof(fast_edge[0]));
         for (size_t i=0;i<n;++i) x[i]=-80.0f+160.0f*(float)i/(float)(n-1);
         check(kernels[k],x,n);
-        for (size_t count=0;count<66;++count) check(kernels[k],x,count);
+        for (size_t count=0;count<130;++count) check(kernels[k],x,count);
+        /* Mixed signs across all five vectors, plus every exceptional lane. */
+        float block[80];
+        for (size_t i=0;i<80;++i) block[i]=(float)i*2.0f-79.0f;
+        check(kernels[k],block,80);
+        for (size_t lane=0;lane<40;++lane) {
+            float saved=block[lane];
+            for (size_t j=0;j<sizeof(edge)/sizeof(edge[0]);++j) {
+                block[lane]=edge[j];
+                check(kernels[k],block,80);
+            }
+            block[lane]=saved;
+        }
         /* Positive and negative normal/subnormal/exceptional bit patterns. */
         uint32_t state=123456789;
         for (size_t i=0;i<n;++i) {

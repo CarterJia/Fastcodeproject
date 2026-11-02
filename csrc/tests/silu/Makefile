@@ -10,11 +10,13 @@ SOURCE := ../../kernels/silu.c
 HEADER := ../../include/kernels.h
 
 .PHONY: all check scalar-check portable-check sanitize asm
-all: $(BUILD)/test
+all: $(BUILD)/test $(BUILD)/bench
 $(BUILD):
 	mkdir -p $@
 $(BUILD)/test: test.c $(SOURCE) $(HEADER) portable_test/immintrin.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALAR_FLAGS) $(ARCH) test.c $(SOURCE) $(LDFLAGS) $(LDLIBS) -o $@
+$(BUILD)/bench: bench.c $(SOURCE) $(HEADER) ../conv1x1_packed/timing.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALAR_FLAGS) $(ARCH) bench.c $(SOURCE) $(LDFLAGS) $(LDLIBS) -o $@
 check: $(BUILD)/test
 	$(BUILD)/test
 scalar-check:

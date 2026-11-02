@@ -6,8 +6,10 @@ nonoverlapping, may be unaligned, and need no padding. No allocation occurs
 inside the kernel. `count == 0` allows null pointers.
 
 - `silu_f32_scalar`: stable scalar baseline using `expf` and division.
-- `silu_f32`: AVX2/FMA when compiled with both enabled, scalar otherwise.
-  Eight elements per vector, scalar tail. No reciprocal approximation.
+- `silu_f32_vector8`: original AVX2/FMA eight-output loop, scalar otherwise.
+- `silu_f32`: five-vector (40-output) microkernel, followed by vector8 and
+  scalar tails. AVX2/FMA when compiled with both enabled, scalar otherwise.
+  Neither vector version uses reciprocal approximation.
 
 For finite values with `|x| <= 80`, set `z=-x`, compute
 `n=round(z*log2(e))`, and use two explicit FMAs with split ln(2) to obtain
@@ -17,8 +19,9 @@ Construct the normal FP32 value `2^n` with integer exponent bits, calculate
 `d=FMA(2^n,P5(r),1)`, and finish with `_mm256_div_ps(x,d)`.
 The real-arithmetic reduced interval is approximately `[-ln(2)/2,ln(2)/2]`.
 
-A vector containing NaN, infinity, or any `|x| > 80` takes the stable scalar
-path before exponent-bit construction. This avoids overflow or invalid
+A 40-output block containing an exceptional value falls back to vector8,
+which uses the stable scalar path only for vectors containing NaN, infinity,
+or any `|x| > 80`, before exponent-bit construction. This avoids overflow or invalid
 integer conversions. The negative-infinity limit is signed negative zero;
 positive infinity and NaN are preserved. This is a numerical approximation,
 not a bitwise replacement for the baseline. Default round-to-nearest with
@@ -55,3 +58,57 @@ required; this directory currently reports no performance measurements.
 Inspect generated assembly when documenting the instruction table. The
 compiler may absorb negation into constants/FMA forms and reorder the integer
 shift/add sequence. `VDIVPS` must remain present and `VRCPPS` absent.
+
+
+## Five-vector schedule
+
+Range reduction retains five remainder vectors and five scale vectors.
+Five Horner chains are explicitly interleaved coefficient by coefficient;
+polynomial state uses five more registers, with one current coefficient.
+The intended maximum is 16 live YMM values. Remainders die after Horner;
+polynomial registers become denominators. An empty compiler memory barrier
+(no runtime fence instruction) requires the five original input vectors to
+be reloaded for division instead of staying live across the polynomial.
+The 40-output function is kept out of line to bound register lifetimes;
+its call overhead is included in the benchmark. Register numbers are
+compiler-selected. Inspect target GCC assembly; local Clang assembly is
+not evidence of target GCC allocation or measured speedup.
+
+## Baseline and performance on ece006
+
+From the repository root:
+
+```sh
+make -C csrc/tests/silu all check CC=gcc
+mkdir -p artifacts
+./build/silu/bench 2 7 30 > artifacts/silu-benchmark.csv
+python3 csrc/tests/silu/summarize.py artifacts/silu-benchmark.csv > artifacts/silu-summary.md
+cat artifacts/silu-summary.md
+make -C csrc/tests/silu asm CC=gcc
+```
+
+The benchmark takes positional arguments `CPU TRIALS MIN_MS`. CPU 2 is
+pinned; use `-1` to select the first allowed CPU if 2 is unavailable.
+It compares scalar, vector8, and vector40 on identical deterministic
+FP32 data in `[-10,10]`. Sizes range from 39 to 4,194,304 elements,
+including single tiles, tails, cache-sized arrays, and larger arrays.
+All three modes are validated against a double-precision reference before
+measurement. `./build/silu/bench --verify-only` runs these checks without timing.
+
+Each mode is warmed and independently calibrated to at least 30 ms per batch;
+seven trials rotate mode order. Allocation and validation are excluded.
+Kernel calls, range checks, reloads, initialization, stores, and tails are
+included. Linux perf measures user-mode actual core cycles. RDTSCP ticks
+are recorded separately and are **not** treated as core cycles. Missing
+perf permissions, multiplexed counters, and CPU migration are errors.
+No speedup is claimed until real target results exist.
+
+The primary metric is elements/core-cycle. CSV also records equivalent
+FLOPs/core-cycle using the common vector-algorithm count of 18 FLOPs per
+element. It is not a retired-FLOP count for scalar expf or scalar tails.
+The summary gives median wall-time speedups against both scalar and vector8,
+and throughput relative to the 14.4 FLOPs/core-cycle division bound.
+Do not interpret that bound as a guaranteed target throughput.
+
+Build in a fresh directory after changing compiler/flags, e.g.
+`make -C csrc/tests/silu all check CC=clang BUILD=../../../build/silu-clang`.
