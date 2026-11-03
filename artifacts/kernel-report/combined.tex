@@ -406,6 +406,32 @@ SIMD/scalar helper. Correctness is checked against a stable double-precision
 reference using
 $|y-y_{\mathrm{ref}}|\leq2\times10^{-6}+5\times10^{-6}|y_{\mathrm{ref}}|$.
 
+Algorithm~\ref{alg:silu-schedule} gives the exact source instruction
+order. $P(j)$ loads and checks vector $j$, computes $n_j,r_j$, and sets
+$p_j=\operatorname{FMA}(1/120,r_j,1/24)$.
+Each $H(j)$ applies the next Horner update
+$p_j\gets\operatorname{FMA}(p_j,r_j,c)$, consuming coefficients
+$1/6,1/2,1,1$ in order for that vector.
+$F(j)$ constructs $s_j=2^{n_j}$, forms $d_j$, reloads $x_j$, divides
+and stores. Operations on each line execute from left to right;
+the processor may execute independent instructions out of order.
+
+\begin{algorithm}[H]
+\caption{SiLU five-vector instruction interleaving}
+\label{alg:silu-schedule}
+\begin{algorithmic}[1]
+\STATE Load the shared sign mask once
+\STATE $P(0);\ P(1);\ H(0)$
+\STATE $P(2);\ H(0);\ H(1)$
+\STATE $P(3);\ H(0);\ H(1);\ H(2)$
+\STATE $P(4);\ H(0);\ F(0)$
+\STATE $H(1);\ H(2);\ H(3);\ H(1);\ F(1)$
+\STATE $H(2);\ H(3);\ H(4);\ H(2);\ F(2)$
+\STATE $H(3);\ H(4);\ H(3);\ F(3)$
+\STATE $H(4);\ H(4);\ F(4)$
+\end{algorithmic}
+\end{algorithm}
+
 \subsubsection{Memory Hierarchy and Data Layout}
 No intermediate layout is needed: SiLU traverses contiguous FP32 values,
 preserving NCHW. Inputs are read for reduction and reloaded for division;
