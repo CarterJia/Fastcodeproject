@@ -50,7 +50,10 @@ def main():
               handlelength=2.0, labelspacing=0.5)
     fig.tight_layout(pad=0.65)
     for extension in ("png", "pdf", "svg"):
-        fig.savefig(HERE / ("silu_yolo_performance."+extension), dpi=300)
+        output = HERE / ("silu_yolo_performance."+extension)
+        fig.savefig(output, dpi=300)
+        if extension == "svg":
+            output.write_text("\n".join(line.rstrip() for line in output.read_text().splitlines())+"\n")
     plt.close(fig)
 
 
