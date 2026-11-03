@@ -174,10 +174,14 @@ on p4, with store-address generation on p2/p3/p7
 for convolution or matrix multiplication are available on this CPU.
 
 \subsubsection{Theoretical Performance Peak}
-Broadwell's two FP32 vector FMAs per cycle give
-$P_{\mathrm{peak}}=2\times8\times2=32$ FLOPs/core-cycle.
-Five-cycle FMA latency requires at least ten independent vector sums
-to sustain this arithmetic ceiling.
+The target machine model and architecture are described in
+Section~\ref{sec:target_machine}.
+The relevant instruction \textbf{latencies and throughputs} are listed
+in Table~\ref{tab:conv3x3-instructions}. The \textbf{theoretical arithmetic
+peak} is $P_{\mathrm{peak}}=2\times8\times2=32$ FLOPs/core-cycle:
+two vector FMAs per cycle, eight FP32 lanes per vector, and two FLOPs
+per lane. The five-cycle FMA latency requires at least $5\times2=10$
+independent accumulation chains to sustain this rate.
 
 \subsubsection{Kernel Design and Implementation}
 A $4\times24$ tile produces \textbf{96 outputs}: four output channels at
@@ -348,8 +352,13 @@ $Y=$YMM; $L=$core cycles; $T=$instructions per core cycle.}
 \end{table}
 
 \subsubsection{Theoretical Performance Peak}
-The vector algorithm counts 18 FLOPs per element, or 144 per vector:
-\begin{table}[htbp]
+The target machine model and architecture are described in
+Section~\ref{sec:target_machine}.
+The relevant instruction \textbf{latencies and throughputs} are listed
+in Tables~\ref{tab:conv3x3-instructions} and \ref{tab:silu-instructions}.
+The vector algorithm counts 18 FLOPs per element, or $8\times18=144$
+per vector:
+\begin{table}[H]
 \centering
 \caption{SiLU FLOPs per element; an FMA counts as two.}
 \label{tab:silu-flops}
@@ -360,9 +369,13 @@ The vector algorithm counts 18 FLOPs per element, or 144 per vector:
 \bottomrule
 \end{tabular}
 \end{table}
-One vector division every ten cycles gives
+Each vector requires one \texttt{VDIVPS}. Its throughput of 0.1
+instructions per core cycle limits processing to one vector every ten
+cycles, giving the \textbf{theoretical upper bound}
 $P_{\mathrm{SiLU}}\leq144/10=14.4$ FLOPs/core-cycle.
-This division-based theoretical ceiling does not establish an attainable
+The denominator uses the division throughput interval, not its 17-cycle
+latency. Other instructions and dependencies may further reduce achievable
+throughput, so this division-based ceiling does not establish an attainable
 peak for the full instruction sequence. Integer operations, rounding and
 memory accesses are excluded from the numerator.
 
