@@ -79,6 +79,7 @@ def main():
             row["sites"] = ";".join(row["sites"])
             writer.writerow(row)
     meta = dict(suite="YOLOv8n SiLU sites from the project Conv workload",
+                kernel_variant="five vectors, original interleaving, one sign-mask load per block",
                 timestamp_utc=stamp, total_silu_calls=data["total_calls"],
                 unique_shapes=len(data["shapes"]), unique_counts=len(data["cases"]),
                 data="shared deterministic synthetic FP32 in [-10,10], not captured activations",

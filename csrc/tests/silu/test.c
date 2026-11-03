@@ -87,26 +87,13 @@ static void check(kernel_fn fn, const float *source, size_t n) {
         fprintf(stderr, "Mismatch at %zu: x=%.9g got=%.9g reference=%.17g\n", i, x[i], got, want);
         exit(1);
     }
-    /* Scheduling/load changes must preserve each non-NaN result bitwise. */
-    if (fn == silu_f32_mask40 || fn == silu_f32_sched40) {
-        float *baseline = malloc((n ? n : 1) * sizeof(float));
-        if (!baseline) exit(2);
-        silu_f32(x, baseline, n);
-        for (size_t i=0; i<n; ++i) {
-            if (!isnan(y[i]) && memcmp(y+i, baseline+i, sizeof(float))) {
-                fprintf(stderr, "Bitwise difference from vector40 at %zu, count=%zu\n", i, n);
-                exit(1);
-            }
-        }
-        free(baseline);
-    }
     free(storage);
     free(input_storage);
 }
 
 int main(void) {
-    kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32, silu_f32_vector32c3, silu_f32_vector24c6, silu_f32_mask40, silu_f32_sched40};
-    const char *names[] = {"scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6", "vector40_mask", "vector40_sched"};
+    kernel_fn kernels[] = {silu_f32_scalar, silu_f32};
+    const char *names[] = {"scalar", "vector40"};
     float edge[] = {NAN, INFINITY, -INFINITY, FLT_MAX, -FLT_MAX,
         0.0f, -0.0f, FLT_MIN, -FLT_MIN, 0x1p-149f, -0x1p-149f,
         -1000, -104, -90, -80.001f, -80, 80, 80.001f, 90, 1000};

@@ -16,10 +16,10 @@
 #endif
 
 typedef void (*kernel_fn)(const float *, float *, size_t);
-static kernel_fn kernels[] = {silu_f32_scalar, silu_f32_vector8, silu_f32_staged40, silu_f32, silu_f32_vector32c3, silu_f32_vector24c6, silu_f32_mask40, silu_f32_sched40};
+static kernel_fn kernels[] = {silu_f32_scalar, silu_f32};
 enum { MODE_COUNT = sizeof(kernels)/sizeof(kernels[0]) };
 #ifdef HARDWARE_TIMING
-static const char *names[] = {"scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6", "vector40_mask", "vector40_sched"};
+static const char *names[] = {"scalar", "vector40"};
 #endif
 static const size_t sizes[] = {23,24,25,31,32,33,39,40,41,79,80,81,160,320,1280,4096,
     16384,65536,262144,1048576,4194304};

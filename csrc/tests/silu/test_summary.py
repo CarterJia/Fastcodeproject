@@ -1,4 +1,4 @@
-"""Exercise comparison summaries for experimental and legacy benchmark CSVs."""
+"""Validate summaries for the scalar reference and default SiLU kernel."""
 import contextlib
 import csv
 import io
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from summarize import summarize
 
-MODES = ("scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6", "vector40_mask", "vector40_sched")
+MODES = ("scalar", "vector40")
 
 
 class SummaryTest(unittest.TestCase):
@@ -35,42 +35,25 @@ class SummaryTest(unittest.TestCase):
                 summarize(path, manifest)
             return result.getvalue()
 
-    def test_all_candidates_have_throughput_and_baseline_comparisons(self):
+    def test_default_kernel_throughput_and_scalar_speedup(self):
         result = self.run_summary()
-        for mode in MODES:
-            self.assertIn(mode, result)
-        self.assertIn("9.000", result)
-        self.assertIn("Speedup / vector40", result)
-        # vector24c6 median 100ns versus vector40 median 150ns.
         row = next(line for line in result.splitlines()
-                   if line.startswith("| 96 | vector24c6 |"))
-        self.assertIn("1.50x", row)
-        self.assertIn("6.00x", row)
+                   if line.startswith("| 96 | vector40 |"))
+        self.assertIn("9.000", row)
+        self.assertIn("2.00x", row)
+        self.assertIn("weighted", result)
 
-    def test_missing_candidate_trial_is_rejected(self):
+    def test_missing_trial_is_rejected(self):
         with self.assertRaises(ValueError):
-            self.run_summary(omit=("vector24c6", 1))
+            self.run_summary(omit=("vector40", 1))
 
-    def test_incomplete_candidate_pair_is_rejected(self):
+    def test_missing_kernel_is_rejected(self):
         with self.assertRaises(ValueError):
-            self.run_summary(modes=MODES[:5])
+            self.run_summary(modes=("scalar",))
 
-    def test_missing_scheduling_candidate_trial_is_rejected(self):
+    def test_removed_experiment_is_rejected(self):
         with self.assertRaises(ValueError):
-            self.run_summary(omit=("vector40_sched", 1))
-
-    def test_incomplete_scheduling_pair_is_rejected(self):
-        with self.assertRaises(ValueError):
-            self.run_summary(modes=MODES[:-1])
-
-    def test_legacy_six_mode_csv(self):
-        self.assertIn("vector24c6", self.run_summary(modes=MODES[:6]))
-
-    def test_legacy_three_and_four_mode_csv(self):
-        for modes in (MODES[:4], ("scalar", "vector8", "vector40")):
-            result = self.run_summary(modes=modes)
-            self.assertIn("vector40", result)
-            self.assertIn("weighted", result)
+            self.run_summary(modes=("scalar", "vector40", "vector40_sched"))
 
 
 if __name__ == "__main__":
