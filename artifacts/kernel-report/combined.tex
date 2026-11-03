@@ -159,24 +159,19 @@ Y_{n,o,h,w}=\sum_{c=0}^{C_{\mathrm{in}}-1}F_{o,c}X_{n,c,h,w}.
 \]
 Bias, batch normalization and activation are excluded.
 
-\textbf{Independent operations.} The independent operations are output
-computations at different batch elements, output channels and spatial
-positions. One AVX2 vector computes eight independent spatial outputs.
-
-\textbf{Dependent instructions.} Within each output computation, loads
-and broadcasts supply the input and weight operands. Successive
-\texttt{VFMADD231PS} instructions depend on the previous partial sum;
-the final store depends on the completed reduction.
-
-\textbf{Functional units.} Loads and broadcasts use load units on p2/p3;
-FMAs use the FMA units on p0/p1; stores use p4 for data and p2/p3/p7
-for address generation (Table~\ref{tab:conv3x3-instructions}).
-
-\textbf{SIMD support.} The target Broadwell CPU supports the required
-AVX2 loads, broadcasts and stores, and 256-bit FP32 FMA instructions.
-
-\textbf{Specialized units.} The target CPU has no dedicated convolution
-or matrix-multiply unit beyond its SIMD/FMA units.
+The \textbf{independent operations} are output computations at different
+batch elements, output channels and spatial positions; one AVX2 vector
+computes eight independent spatial outputs. The \textbf{dependent
+instructions} within each computation begin with input loads and weight
+broadcasts supplying the FMA operands. Successive \texttt{VFMADD231PS}
+instructions depend on the previous partial sum, and the final store
+depends on the completed reduction. The corresponding \textbf{functional
+units} are load units on p2/p3, FMA units on p0/p1, and store-data units
+on p4, with store-address generation on p2/p3/p7
+(Table~\ref{tab:conv3x3-instructions}). Broadwell provides the required
+\textbf{SIMD support} through AVX2 loads, broadcasts and stores, and
+256-bit FP32 FMA instructions. No additional \textbf{specialized units}
+for convolution or matrix multiplication are available on this CPU.
 
 \subsubsection{Theoretical Performance Peak}
 Broadwell's two FP32 vector FMAs per cycle give
@@ -314,28 +309,24 @@ where $P_5(r)=1+r+r^2/2+r^3/6+r^4/24+r^5/120$.
 Since $|r|\leq\ln2/2\approx0.347$ in real arithmetic, the polynomial
 only needs to cover this small interval.
 
-\textbf{Independent operations.} The independent operations are SiLU
-computations for different input elements. Each AVX2 vector contains
-eight independent FP32 elements, and different vectors are independent.
+The \textbf{independent operations} are SiLU computations for different
+input elements; each AVX2 vector contains eight independent FP32 elements,
+and different vectors are independent. The \textbf{dependent instructions}
+within a vector use \texttt{VMULPS} and \texttt{VROUNDPS} to produce $n$,
+two negative FMAs to produce $r$, and five dependent Horner FMAs to produce
+$P_5(r)$. A separate branch converts $n$ to integers, adds 127 and shifts
+left by 23 to construct $2^n$. Both branches feed the denominator FMA;
+\texttt{VDIVPS} depends on this denominator, and the output store depends
+on the division result.
 
-\textbf{Dependent instructions.} Within a vector, \texttt{VMULPS} and
-\texttt{VROUNDPS} produce $n$; two negative FMAs produce $r$, and five
-dependent Horner FMAs produce $P_5(r)$. A separate branch converts $n$
-to integers, adds 127 and shifts left by 23 to construct $2^n$.
-Both branches feed the denominator FMA; \texttt{VDIVPS} depends on this
-denominator, and the output store depends on the division result.
-
-\textbf{Functional units.} Multiplication and FMAs use p0/p1; rounding
-and conversion use p1; integer scale construction uses p1/p5 and p0;
-vector division uses the divider with port usage shown in
-Table~\ref{tab:silu-instructions}. Loads and stores use the units in
-Table~\ref{tab:conv3x3-instructions}.
-
-\textbf{SIMD support.} Broadwell supports all required AVX2/FMA
-instructions, but has no native vector exponential or SiLU instruction.
-
-\textbf{Specialized units.} The target CPU has no dedicated exponential
-or SiLU unit beyond the general arithmetic and SIMD units used here.
+The \textbf{functional units} are p0/p1 for multiplication and FMAs,
+p1 for rounding and conversion, and p1/p5 and p0 for integer scale
+construction. Vector division uses the divider with port usage shown in
+Table~\ref{tab:silu-instructions}; loads and stores use the units in
+Table~\ref{tab:conv3x3-instructions}. Broadwell provides the required
+\textbf{SIMD support} through AVX2/FMA, but has no native vector
+exponential or SiLU instruction. No additional \textbf{specialized units}
+for exponential or SiLU evaluation are available on this CPU.
 Additional instruction timings are listed below.
 \begin{table}[htbp]
 \centering
