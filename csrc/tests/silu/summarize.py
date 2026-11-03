@@ -7,7 +7,7 @@ import statistics
 import sys
 from collections import defaultdict
 
-MODES = ("scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6")
+MODES = ("scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6", "vector40_mask", "vector40_sched")
 
 
 def summarize(path, manifest=None):
@@ -36,7 +36,9 @@ def summarize(path, manifest=None):
     present = {key[1] for key in groups}
     required = {"scalar", "vector8", "vector40"}
     if present & {"vector32c3", "vector24c6"}:
-        required.update(MODES)
+        required.update(MODES[:6])
+    if present & {"vector40_mask", "vector40_sched"}:
+        required.update(("vector40_mask", "vector40_sched"))
     if not required <= present:
         raise ValueError("missing implementation modes: " + str(sorted(required-present)))
     modes = tuple(mode for mode in MODES if mode in present)

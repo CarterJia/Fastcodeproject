@@ -214,7 +214,7 @@ _Alignas(32) static const struct silu40_constants silu40_c = {
  * Each later HORNER advances that stream once. FINISH builds its scale,
  * denominator, quotient and store. All PREPAREs precede the first FINISH.
  */
-#define SILU40_SCHEDULE \
+#define SILU40_STARTUP \
     SILU40_PREPARE(0, 5, 10, 0) \
     SILU40_PREPARE(1, 6, 11, 32) \
     SILU40_HORNER(0, 10, 28) \
@@ -225,7 +225,10 @@ _Alignas(32) static const struct silu40_constants silu40_c = {
     SILU40_HORNER(0, 10, 36) \
     SILU40_HORNER(1, 11, 32) \
     SILU40_HORNER(2, 12, 28) \
-    SILU40_PREPARE(4, 9, 14, 128) \
+    SILU40_PREPARE(4, 9, 14, 128)
+
+#define SILU40_SCHEDULE \
+    SILU40_STARTUP \
     SILU40_HORNER(0, 10, 36) \
     SILU40_FINISH(0, 5, 10, 0) \
     SILU40_HORNER(1, 11, 36) \
@@ -246,21 +249,44 @@ _Alignas(32) static const struct silu40_constants silu40_c = {
     SILU40_HORNER(4, 14, 36) \
     SILU40_FINISH(4, 9, 14, 128)
 
+/* A+B: advance vector 4 earlier; preserve each vector's arithmetic. */
+#define SILU40_RESCHEDULED \
+    SILU40_STARTUP \
+    SILU40_HORNER(0, 10, 36) \
+    SILU40_FINISH(0, 5, 10, 0) \
+    SILU40_HORNER(1, 11, 36) \
+    SILU40_HORNER(2, 12, 32) \
+    SILU40_HORNER(3, 13, 28) \
+    SILU40_HORNER(4, 14, 28) \
+    SILU40_HORNER(1, 11, 36) \
+    SILU40_FINISH(1, 6, 11, 32) \
+    SILU40_HORNER(2, 12, 36) \
+    SILU40_HORNER(3, 13, 32) \
+    SILU40_HORNER(4, 14, 32) \
+    SILU40_HORNER(2, 12, 36) \
+    SILU40_HORNER(3, 13, 36) \
+    SILU40_HORNER(4, 14, 36) \
+    SILU40_FINISH(2, 7, 12, 64) \
+    SILU40_HORNER(3, 13, 36) \
+    SILU40_FINISH(3, 8, 13, 96) \
+    SILU40_HORNER(4, 14, 36) \
+    SILU40_FINISH(4, 9, 14, 128)
+
 #ifdef SILU_PORTABLE_TEST
 
 /* Test-only semantic reference for the exact shared operation schedule.
  * The real x86 path below uses fixed-register extended assembly.
  */
-static void silu_block40(const float *input, float *output)
-{
-    __m256 reg[16];
+#define SILU40_LOAD_MASK reg[15] = _mm256_set1_ps(silu40_c.c[0][0]);
+#define SILU40_PREPARE_MASK SILU40_LOAD_MASK
 #define SILU40_PREPARE(R, N, P, O) do { \
     __m256 x = _mm256_loadu_ps(input + (O) / 4); \
-    __m256 ax = _mm256_andnot_ps(_mm256_set1_ps(-0.0f), x); \
+    SILU40_PREPARE_MASK \
+    __m256 ax = _mm256_andnot_ps(reg[15], x); \
     if (_mm256_movemask_ps(_mm256_cmp_ps(ax, _mm256_set1_ps(80.0f), _CMP_NLE_UQ))) { \
         silu_f32_vector8(input, output, 40); return; \
     } \
-    __m256 z = _mm256_xor_ps(x, _mm256_set1_ps(silu40_c.c[0][0])); \
+    __m256 z = _mm256_xor_ps(x, reg[15]); \
     reg[N] = _mm256_round_ps(_mm256_mul_ps(z, _mm256_set1_ps(silu40_c.c[2][0])), \
                             _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC); \
     reg[R] = _mm256_fnmadd_ps(reg[N], _mm256_set1_ps(silu40_c.c[3][0]), z); \
@@ -277,11 +303,21 @@ static void silu_block40(const float *input, float *output)
     reg[P] = _mm256_div_ps(_mm256_loadu_ps(input + (O) / 4), reg[P]); \
     _mm256_storeu_ps(output + (O) / 4, reg[P]); \
 } while (0);
-    SILU40_SCHEDULE
+#define SILU40_DEFINE_BLOCK(NAME, INIT, SCHEDULE) \
+static void NAME(const float *input, float *output) { \
+    __m256 reg[16]; INIT SCHEDULE \
+}
+SILU40_DEFINE_BLOCK(silu_block40, , SILU40_SCHEDULE)
+#undef SILU40_PREPARE_MASK
+#define SILU40_PREPARE_MASK
+SILU40_DEFINE_BLOCK(silu_block40_mask, SILU40_LOAD_MASK, SILU40_SCHEDULE)
+SILU40_DEFINE_BLOCK(silu_block40_sched, SILU40_LOAD_MASK, SILU40_RESCHEDULED)
+#undef SILU40_DEFINE_BLOCK
+#undef SILU40_LOAD_MASK
+#undef SILU40_PREPARE_MASK
 #undef SILU40_PREPARE
 #undef SILU40_HORNER
 #undef SILU40_FINISH
-}
 
 #else
 /* Five-vector SiLU schedule. Private to silu.c; GCC/Clang AVX2+FMA only.
@@ -290,9 +326,12 @@ static void silu_block40(const float *input, float *output)
  */
 
 
+#define SILU40_LOAD_MASK \
+    "{vmovups 0(%[constants]), %%ymm15|vmovups ymm15, YMMWORD PTR [%[constants]+0]}\n\t"
+#define SILU40_PREPARE_MASK SILU40_LOAD_MASK
 #define SILU40_PREPARE(R, N, P, O) \
     "{vmovups " #O "(%[input]), %%ymm" #R "|vmovups ymm" #R ", YMMWORD PTR [%[input]+" #O "]}\n\t" \
-    "{vmovups 0(%[constants]), %%ymm15|vmovups ymm15, YMMWORD PTR [%[constants]+0]}\n\t" \
+    SILU40_PREPARE_MASK \
     "{vxorps %%ymm15, %%ymm" #R ", %%ymm" #R "|vxorps ymm" #R ", ymm" #R ", ymm15}\n\t" \
     "{vandnps %%ymm" #R ", %%ymm15, %%ymm" #N "|vandnps ymm" #N ", ymm15, ymm" #R "}\n\t" \
     "{vcmpps $22, 32(%[constants]), %%ymm" #N ", %%ymm" #N "|vcmpps ymm" #N ", ymm" #N ", YMMWORD PTR [%[constants]+32], 22}\n\t" \
@@ -320,25 +359,35 @@ static void silu_block40(const float *input, float *output)
 /* Keep the whole register schedule in one extended-asm statement. */
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Woverlength-strings"
-__attribute__((noinline))
-static void silu_block40(const float *input, float *output)
-{
-    int exceptional;
-    __asm__ volatile(
-        "{xorl %k[bad], %k[bad]|xor %k[bad], %k[bad]}\n\t"
-        SILU40_SCHEDULE
-        "jmp 2f\n\t"
-        "1: {movl $1, %k[bad]|mov %k[bad], 1}\n\t"
-        "2:\n\t"
-        : [bad] "=&r" (exceptional)
-        : [input] "r" (input), [output] "r" (output),
-          [constants] "r" (&silu40_c)
-        : "cc", "memory", "ymm0", "ymm1", "ymm2", "ymm3",
-          "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9",
-          "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
-    /* All five range checks precede the first output store. */
-    if (exceptional) silu_f32_vector8(input, output, 40);
+#define SILU40_DEFINE_BLOCK(NAME, INIT, SCHEDULE) \
+__attribute__((noinline)) \
+static void NAME(const float *input, float *output) \
+{ \
+    int exceptional; \
+    __asm__ volatile( \
+        "{xorl %k[bad], %k[bad]|xor %k[bad], %k[bad]}\n\t" \
+        INIT \
+        SCHEDULE \
+        "jmp 2f\n\t" \
+        "1: {movl $1, %k[bad]|mov %k[bad], 1}\n\t" \
+        "2:\n\t" \
+        : [bad] "=&r" (exceptional) \
+        : [input] "r" (input), [output] "r" (output), \
+          [constants] "r" (&silu40_c) \
+        : "cc", "memory", "ymm0", "ymm1", "ymm2", "ymm3", \
+          "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", \
+          "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15"); \
+    /* All five range checks precede the first output store. */ \
+    if (exceptional) silu_f32_vector8(input, output, 40); \
 }
+SILU40_DEFINE_BLOCK(silu_block40, "", SILU40_SCHEDULE)
+#undef SILU40_PREPARE_MASK
+#define SILU40_PREPARE_MASK ""
+SILU40_DEFINE_BLOCK(silu_block40_mask, SILU40_LOAD_MASK, SILU40_SCHEDULE)
+SILU40_DEFINE_BLOCK(silu_block40_sched, SILU40_LOAD_MASK, SILU40_RESCHEDULED)
+#undef SILU40_DEFINE_BLOCK
+#undef SILU40_LOAD_MASK
+#undef SILU40_PREPARE_MASK
 
 #pragma GCC diagnostic pop
 
@@ -381,6 +430,28 @@ void silu_f32_vector24c6(const float *input, float *output, size_t count)
 #ifdef SILU_VECTOR
     for (; count - i >= 24; i += 24)
         silu_block24c6(input + i, output + i);
+#endif
+    silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
+}
+
+/* Five-vector experiment: one sign-mask load per block. */
+void silu_f32_mask40(const float *input, float *output, size_t count)
+{
+    size_t i = 0;
+#ifdef SILU_VECTOR
+    for (; count - i >= 40; i += 40)
+        silu_block40_mask(input + i, output + i);
+#endif
+    silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
+}
+
+/* Five-vector experiment: one mask load and revised Horner interleaving. */
+void silu_f32_sched40(const float *input, float *output, size_t count)
+{
+    size_t i = 0;
+#ifdef SILU_VECTOR
+    for (; count - i >= 40; i += 40)
+        silu_block40_sched(input + i, output + i);
 #endif
     silu_f32_vector8(input ? input + i : input, output ? output + i : output, count - i);
 }

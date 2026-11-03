@@ -9,7 +9,7 @@ from pathlib import Path
 
 from summarize import summarize
 
-MODES = ("scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6")
+MODES = ("scalar", "vector8", "staged40", "vector40", "vector32c3", "vector24c6", "vector40_mask", "vector40_sched")
 
 
 class SummaryTest(unittest.TestCase):
@@ -53,7 +53,18 @@ class SummaryTest(unittest.TestCase):
 
     def test_incomplete_candidate_pair_is_rejected(self):
         with self.assertRaises(ValueError):
+            self.run_summary(modes=MODES[:5])
+
+    def test_missing_scheduling_candidate_trial_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.run_summary(omit=("vector40_sched", 1))
+
+    def test_incomplete_scheduling_pair_is_rejected(self):
+        with self.assertRaises(ValueError):
             self.run_summary(modes=MODES[:-1])
+
+    def test_legacy_six_mode_csv(self):
+        self.assertIn("vector24c6", self.run_summary(modes=MODES[:6]))
 
     def test_legacy_three_and_four_mode_csv(self):
         for modes in (MODES[:4], ("scalar", "vector8", "vector40")):

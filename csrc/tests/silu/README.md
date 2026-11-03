@@ -270,3 +270,60 @@ benchmark mode `vector40` calls `silu_f32`, which calls `silu_block40`.
 Changing `silu.c` rebuilds both executables. The YOLO runner forces a rebuild
 and runs correctness checks before timing. On ARM, `portable-check` uses
 the semantic backend in the same C file, not native assembly performance.
+
+## Five-vector mask and scheduling experiment (eight modes)
+
+Both new implementations are in `../../kernels/silu.c`. The production
+`silu_f32` / `vector40` remains the original baseline.
+
+| Benchmark mode | Entry point | Change |
+|---|---|---|
+| `vector40` | `silu_f32` | Original schedule; sign mask loaded five times per block |
+| `vector40_mask` | `silu_f32_mask40` | A: load sign mask once per block; original schedule |
+| `vector40_sched` | `silu_f32_sched40` | A+B: one mask load plus earlier advancement of vector 4 |
+
+`SILU40_STARTUP` holds the common startup. `SILU40_SCHEDULE` holds the original
+continuation, while `SILU40_RESCHEDULED` holds the approved alternative.
+PREPARE, HORNER and FINISH instruction bodies are shared. A block-definition
+macro emits the baseline with per-vector mask loads and both experimental
+blocks with one initial mask load. Both native assembly and the portable
+semantic backend expand the same schedules.
+
+The alternative advances vector 4's H2/H3/H4 earlier, placing H4 before
+FINISH(2) and H5 after FINISH(3). Per-vector arithmetic and coefficients,
+all sixteen register roles, division, exceptional fallback, input reloads,
+block calls and tail handling are unchanged. This is a scheduling hypothesis,
+not a guaranteed reduction in hardware stall cycles. No cross-block pipeline
+or removal of call/ret/vzeroupper is included in this experiment.
+
+Run on ece006 from the repository root:
+
+```sh
+git pull --ff-only origin updates_works
+python3 csrc/tests/silu/run_yolo.py --cpu 2
+```
+
+The runner now validates and measures eight implementations. Compare
+`vector40_mask` with `vector40` for A, then `vector40_sched` with
+`vector40_mask` for the additional scheduling change. Focus on equivalent
+FLOPs/core-cycle and its seven-batch range. Old three/four/six-mode CSVs
+remain accepted by the summarizer. Each new pair must be complete if present.
+This continues to measure full activation-array calls, not a separate
+fixed-block L1 benchmark.
+
+Correctness tests additionally require each non-NaN output from A and A+B
+to match the original vector40 output bitwise across finite sweeps, random
+FP32 inputs, exceptional values, signed zeros and tails. Existing double
+reference and guard-page tests cover both new implementations as well.
+ARM ASan/UBSan semantics and scalar checks passed locally. x86-64 Clang
+compiled both assembly dialects; inspection confirmed 5/1/1 sign loads,
+unchanged baseline vector instructions, identical A versus A+B vector
+instruction multisets, 5 divisions per block and no YMM spills. Native GCC
+execution and Broadwell performance still require the target run.
+
+To inspect the target assembly after that run:
+
+```sh
+sed -n '/^silu_block40_mask:/,/^[[:space:]]*\.size[[:space:]]*silu_block40_mask/p' build/silu/silu.s
+sed -n '/^silu_block40_sched:/,/^[[:space:]]*\.size[[:space:]]*silu_block40_sched/p' build/silu/silu.s
+```
