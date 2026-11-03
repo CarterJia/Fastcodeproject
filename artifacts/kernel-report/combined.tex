@@ -1,4 +1,5 @@
 \documentclass[acmsmall,nonacm]{acmart}
+\usepackage{algorithm}
 \usepackage{algorithmic}
 \usepackage{textcomp}
 \graphicspath{{figures/}{artifacts/kernel-report/figures/}}
@@ -169,9 +170,13 @@ Five-cycle FMA latency requires at least ten independent vector sums
 to sustain this arithmetic ceiling.
 
 \subsubsection{Kernel Design and Implementation}
-A $4\times24$ tile produces \textbf{96 outputs} with twelve independent
-vector sums. The budget uses all sixteen available YMM registers:
-\begin{table}[htbp]
+A $4\times24$ tile produces \textbf{96 outputs}: four output channels at
+24 consecutive positions in the flattened $H\times W$ map. Each channel
+uses three eight-lane accumulators, giving twelve independent FMA chains,
+more than the ten needed to cover the five-cycle FMA latency. Table~\ref{tab:conv1x1-registers}
+accounts for all sixteen available YMM registers.
+
+\begin{table}[H]
 \centering
 \caption{Conv1x1 register budget and reuse. Physical registers are compiler assigned.}
 \label{tab:conv1x1-registers}
@@ -185,42 +190,72 @@ vector sums. The budget uses all sixteen available YMM registers:
 \bottomrule
 \end{tabular}
 \end{table}
-The input-channel loop remains; output-channel and spatial-vector operations
-are unrolled in \path{csrc/tests/conv1x1_packed/conv1x1.c}:
+
+The input-channel reduction remains a loop; the four output channels and
+three spatial vectors are explicitly unrolled. Each iteration loads 24
+inputs once, broadcasts one weight for each output channel, and issues
+three FMAs per broadcast. Thus three loads and four broadcasts feed twelve
+vector FMAs, or 192 FLOPs. The weight register is overwritten for the next
+output channel; input registers are overwritten only after all four channels
+have used them. Accumulators remain live across the entire reduction and
+are stored only once.
+
+\begin{algorithm}[H]
+\caption{Conv1x1 $4\times24$ full-tile microkernel}
+\label{alg:conv1x1-tile}
 \begin{algorithmic}[1]
-\STATE Zero twelve accumulators $a[o,v]$
+\REQUIRE Packed panel $P[C_{\mathrm{in}}][24]$, four filters $F[4][C_{\mathrm{in}}]$, output tile
+\STATE Zero twelve vector accumulators $a[o,v]$, $o=0,\ldots,3$, $v=A,B,C$
 \FOR{each input channel $c$}
-\STATE Load three spatial vectors $x_A,x_B,x_C$
-\FOR{$o=0,\ldots,3$ \textnormal{(unrolled)}}
-\STATE $w\gets\operatorname{broadcast}(F_{o,c})$
-\STATE Update $a[o,A],a[o,B],a[o,C]$ with three vector FMAs
+  \STATE Load $x_A,x_B,x_C$ from $P[c,0{:}7]$, $P[c,8{:}15]$, $P[c,16{:}23]$
+  \FOR{$o=0,\ldots,3$ \textnormal{(unrolled)}}
+    \STATE $w\gets\operatorname{broadcast}(F[o,c])$
+    \STATE $a[o,A]\gets\operatorname{FMA}(x_A,w,a[o,A])$
+    \STATE $a[o,B]\gets\operatorname{FMA}(x_B,w,a[o,B])$
+    \STATE $a[o,C]\gets\operatorname{FMA}(x_C,w,a[o,C])$
+  \ENDFOR
 \ENDFOR
-\ENDFOR
-\STATE Store twelve completed vectors
+\STATE Store twelve vectors: 24 spatial outputs for each of four channels
 \end{algorithmic}
-Each step performs three loads, four broadcasts and twelve FMAs (192 FLOPs).
-Inputs serve four channels, each weight serves three vectors, and sums remain
-live until the final stores. Spatial tails copy valid lanes from padded tiles;
-channel tails use a one-channel path.
+\end{algorithm}
+
+The outer computation traverses batch, spatial panel, then groups of four
+output channels, reusing one packed panel across all channel groups. Completed
+vectors are written directly to NCHW with output-channel stride $HW$.
+For the last spatial panel, the full tile is computed into a small scratch
+tile and only valid positions are copied; remaining output channels use
+a one-channel vector path. The implementation is in
+\path{csrc/tests/conv1x1_packed/conv1x1.c}.
 
 \subsubsection{Memory Hierarchy and Data Layout}
-We pack the entire input into spatial panels. The layout
-$[N,\lceil HW/24\rceil,C_{\mathrm{in}},24]$ reduces the channel stride
-from $HW$ to 24 floats. A spatial panel is reused across output-channel
-groups; the last panel is zero-padded. Weights retain OIHW, outputs return
-directly to NCHW, and no intermediate partial sums are stored.
+In NCHW, spatial values within a channel are contiguous, but moving to the
+next channel advances by $HW$ floats. We pack the entire input into
+\[
+P:\quad [N,\lceil HW/24\rceil,C_{\mathrm{in}},24].
+\]
+For each batch and spatial panel, 24 values from channel zero are followed
+by 24 from channel one, and so on. The spatial index is flattened in row-major
+order, so a panel may cross image-row boundaries; invalid positions in the
+last panel are zero-filled. This is spatial-panel blocking, not NHWC.
+
+The reduction now advances by 24 floats per input channel, giving three
+contiguous vector loads. The same panel is read again for each group of
+four output channels, creating cache reuse without repacking. A panel occupies
+$96C_{\mathrm{in}}$ bytes: 24~KiB at $C_{\mathrm{in}}=256$ and 36~KiB at
+384, so larger panels may reuse L2 rather than fit entirely in the 32~KiB L1.
+Weights keep OIHW layout and outputs keep NCHW. Since the whole reduction
+stays in registers, no intermediate partial-output buffer is required.
+The workspace is $4N\lceil HW/24\rceil C_{\mathrm{in}}\times24$ bytes;
+each new activation tensor must be packed before computation.
 
 \subsubsection{Baseline and Kernel Performance}
-Both curves use identical synthetic FP32 inputs, weights and shapes;
-scalar C disables vectorization and FP contraction. Seven warmed batches
-use one pinned ece006 thread and actual perf core cycles. Allocation,
-validation and packing are excluded; full-map traversal, tails and stores
-are included. Work is $2NC_{\mathrm{in}}C_{\mathrm{out}}HW$ FLOPs/call.
-For 19 YOLOv8n shapes, scalar C achieves \textbf{0.515--0.858}
-FLOPs/core-cycle (\textbf{1.6\%--2.7\%} of peak), versus
-\textbf{23.60--29.43} (\textbf{73.8\%--92.0\%}, mean 84.7\%).
-The reduction sweep peaks at \textbf{29.85} (\textbf{93.3\%}) for
-$C_{\mathrm{in}}=256$.
+On the same 19 synthetic FP32 YOLOv8n shapes, scalar C achieves
+\textbf{0.515--0.858} FLOPs/core-cycle (\textbf{1.6\%--2.7\%} of peak),
+versus \textbf{23.60--29.43} (\textbf{73.8\%--92.0\%}) for AVX2/FMA,
+using seven warmed batches and perf core cycles on one pinned ece006 thread.
+Figure~\ref{fig:conv1x1-performance} also shows a reduction-sweep maximum of
+\textbf{29.85} (\textbf{93.3\%}) at $C_{\mathrm{in}}=256$; allocation,
+validation and packing are excluded, while traversal, tails and stores are included.
 \begin{figure}[htbp]
 \centering
 \begin{minipage}[t]{0.65\linewidth}

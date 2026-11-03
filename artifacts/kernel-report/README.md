@@ -2,8 +2,8 @@
 
 `combined.tex` preserves the supplied `acmsmall,nonacm` acmart framework,
 project title/subtitle, author information, existing shared sections,
-teammates' Conv3x3 text, and unfinished TODOs/placeholders. The only added
-preamble setting is the figure search path. Our material is marked by
+teammates' Conv3x3 text, and unfinished TODOs/placeholders. Added preamble support consists of the figure search path and the
+`algorithm` package, which supplies ruled algorithm boxes and fixed placement. Our material is marked by
 `BEGIN CARTER` / `END CARTER` and appears in this order:
 
 - 4.1 Conv3x3, Stride 1 (supplied draft)
@@ -67,3 +67,15 @@ python3 plot_report.py
 
 Requires Matplotlib. Original detailed report fragments and original plots
 remain elsewhere in `artifacts/`; they are not needed to compile this source.
+
+## Conv1x1 placement and implementation detail
+
+The Conv1x1 register table uses `[H]` and precedes a ruled
+`algorithm` environment, also `[H]`, containing the complete microkernel
+pseudocode. The algorithm float is indivisible, so its lines cannot split
+across pages. The author preamble includes `\usepackage{algorithm}` in
+addition to the existing `algorithmic` package. Algorithm numbering follows
+the enclosing report automatically. Implementation and packing/cache-layout
+explanations were expanded; performance prose is two sentences plus the plot.
+Only the Conv1x1 content and the necessary package import changed in this edit;
+SiLU and the teammates' supplied content were preserved.
