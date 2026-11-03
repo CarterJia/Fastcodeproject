@@ -157,11 +157,26 @@ The FP32 core (stride~1, no padding, one group) computes
 \[
 Y_{n,o,h,w}=\sum_{c=0}^{C_{\mathrm{in}}-1}F_{o,c}X_{n,c,h,w}.
 \]
-Outputs across channels and spatial positions are independent; successive
-FMA updates to one partial sum are dependent. Eight spatial values form
-one AVX2 vector. Instructions, ports and timings match
-Table~\ref{tab:conv3x3-instructions}; no separate accelerator is used.
 Bias, batch normalization and activation are excluded.
+
+\textbf{Independent operations.} The independent operations are output
+computations at different batch elements, output channels and spatial
+positions. One AVX2 vector computes eight independent spatial outputs.
+
+\textbf{Dependent instructions.} Within each output computation, loads
+and broadcasts supply the input and weight operands. Successive
+\texttt{VFMADD231PS} instructions depend on the previous partial sum;
+the final store depends on the completed reduction.
+
+\textbf{Functional units.} Loads and broadcasts use load units on p2/p3;
+FMAs use the FMA units on p0/p1; stores use p4 for data and p2/p3/p7
+for address generation (Table~\ref{tab:conv3x3-instructions}).
+
+\textbf{SIMD support.} The target Broadwell CPU supports the required
+AVX2 loads, broadcasts and stores, and 256-bit FP32 FMA instructions.
+
+\textbf{Specialized units.} The target CPU has no dedicated convolution
+or matrix-multiply unit beyond its SIMD/FMA units.
 
 \subsubsection{Theoretical Performance Peak}
 Broadwell's two FP32 vector FMAs per cycle give
@@ -290,18 +305,38 @@ one. The theoretical reference is 32.}
 \subsection{SiLU}
 
 \subsubsection{Kernel Description}
-SiLU computes $y_i=x_i/(1+\exp(-x_i))$. Outputs are independent;
-each AVX2 vector contains eight FP32 elements. Range reduction, polynomial,
-denominator and division are dependent within a vector. AVX2 has no native
-exponential/SiLU instruction; no separate accelerator is used. We compute
+SiLU computes $y_i=x_i/(1+\exp(-x_i))$. We approximate the exponential by
 \[
 n=\operatorname{round}(-x\log_2e),\quad r=-x-n\ln2,\quad
-\exp(-x)=2^n\exp(r)\approx2^nP_5(r).
+\exp(-x)=2^n\exp(r)\approx2^nP_5(r),
 \]
-Here $P_5(r)=1+r+r^2/2+r^3/6+r^4/24+r^5/120$.
-Since $|r|\leq\ln2/2\approx0.347$ in real arithmetic, a degree-five polynomial
-only covers a small interval. Loads, stores and FMA variants use
-Table~\ref{tab:conv3x3-instructions}; additional instructions are:
+where $P_5(r)=1+r+r^2/2+r^3/6+r^4/24+r^5/120$.
+Since $|r|\leq\ln2/2\approx0.347$ in real arithmetic, the polynomial
+only needs to cover this small interval.
+
+\textbf{Independent operations.} The independent operations are SiLU
+computations for different input elements. Each AVX2 vector contains
+eight independent FP32 elements, and different vectors are independent.
+
+\textbf{Dependent instructions.} Within a vector, \texttt{VMULPS} and
+\texttt{VROUNDPS} produce $n$; two negative FMAs produce $r$, and five
+dependent Horner FMAs produce $P_5(r)$. A separate branch converts $n$
+to integers, adds 127 and shifts left by 23 to construct $2^n$.
+Both branches feed the denominator FMA; \texttt{VDIVPS} depends on this
+denominator, and the output store depends on the division result.
+
+\textbf{Functional units.} Multiplication and FMAs use p0/p1; rounding
+and conversion use p1; integer scale construction uses p1/p5 and p0;
+vector division uses the divider with port usage shown in
+Table~\ref{tab:silu-instructions}. Loads and stores use the units in
+Table~\ref{tab:conv3x3-instructions}.
+
+\textbf{SIMD support.} Broadwell supports all required AVX2/FMA
+instructions, but has no native vector exponential or SiLU instruction.
+
+\textbf{Specialized units.} The target CPU has no dedicated exponential
+or SiLU unit beyond the general arithmetic and SIMD units used here.
+Additional instruction timings are listed below.
 \begin{table}[htbp]
 \centering
 \caption{Additional SiLU instructions on Broadwell~\cite{fog2025instruction}.
