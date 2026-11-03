@@ -1,6 +1,8 @@
-% Insert into the shared acmart report; requires amsmath and booktabs.
+% Insert into the shared acmart report; requires amsmath, booktabs,
+% graphicx, and caption (acmart supplies the caption package).
 % Reuses the shared bibliography entry fog2025instruction.
-% Instruction forms checked against Clang -O3 -march=broadwell assembly.
+% Instruction forms checked against GCC/Clang Broadwell assembly.
+% Performance source: user-reported ece006 run 20261103T000855578435Z.
 \graphicspath{{artifacts/silu-performance-report/}{silu-performance-report/}}
 \subsection{SiLU}
 
@@ -43,7 +45,7 @@ Tails and vectors containing non-finite values or $|x|>80$ use scalar code.
 
 \begin{table}[htbp]
     \centering
-    \small
+    \footnotesize
     \setlength{\tabcolsep}{4pt}
     \caption{Principal SIMD instructions for SiLU on the Xeon
     E5-2640 v4 (Broadwell). Latency is in core cycles; throughput
@@ -87,11 +89,13 @@ Tails and vectors containing non-finite values or $|x|>80$ use scalar code.
     \end{minipage}
 \end{table}
 
-\subsubsection{Theoretical Performance Peak}
+\subsubsection{Division-Throughput Upper Bound}
 
 Table~\ref{tab:silu-flop-count} gives 18 FLOPs per element,
 or $8\times18=144$ per AVX2 vector. Each FMA counts as two FLOPs;
-rounding, integer operations, and memory accesses are excluded.
+rounding, integer operations, and memory accesses are excluded. This
+count describes our vector algorithm, rather than an intrinsic operation
+count for the mathematical SiLU function.
 
 \begin{table}[htbp]
     \centering
@@ -121,9 +125,11 @@ requires one division, its throughput imposes the upper bound
     = 14.4\ \text{FLOPs/core-cycle}.
     \label{eq:silu-division-bound}
 \end{equation}
-This is a division-throughput upper bound for the vector path;
-instruction dependencies, other execution resources, and memory
-traffic may further reduce achieved throughput.
+This bound considers division throughput alone; it does not establish
+an attainable peak for the complete instruction sequence. Dependencies,
+competition for execution resources, instruction supply, and memory
+traffic may impose tighter limits. A percentage of this bound therefore
+does not measure the fraction of all attainable optimization achieved.
 
 \subsubsection{Kernel Design and Implementation}
 
@@ -136,7 +142,9 @@ Horner updates, and the other retains $n_j$, later becoming the
 scale $s_j=2^{n_j}$. Once the polynomial is complete, the remainder
 register is reused to reload the original input for division, avoiding
 a separate register to preserve $x_j$. Coefficients are memory operands,
-and one shared YMM register holds the sign mask.
+and one shared YMM register holds the sign mask. The selected
+implementation loads that mask once at the start of each 40-output
+block and reuses it across all five vectors.
 
 Under this allocation, the register requirement is
 \begin{equation}
@@ -149,6 +157,51 @@ Thus, at most five output vectors fit in the sixteen available YMM
 registers under this allocation. We choose $k=5$, giving a microkernel
 width of $5\times8=40$ outputs and five independent computation
 streams whose instructions can be interleaved to hide latency.
+
+\begin{figure*}[t]
+\begin{minipage}[t]{0.48\textwidth}
+    \vspace{0pt}
+    \centering
+    \captionof{table}{Grouped YMM allocation for the 40-output SiLU
+    microkernel. For $j=0,\ldots,4$, the first three rows correspond
+    to \texttt{ymm}$j$, \texttt{ymm}$(5+j)$, and
+    \texttt{ymm}$(10+j)$, respectively. Arrows denote register reuse.}
+    \label{tab:silu-registers}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        Registers & Successive uses \\
+        \midrule
+        \texttt{ymm0--ymm4}
+          & $x_j\to -x_j\to r_j\to$ reload $x_j$ \\
+        \texttt{ymm5--ymm9}
+          & Range check $\to n_j\to s_j=2^{n_j}$ \\
+        \texttt{ymm10--ymm14}
+          & $p_j\to d_j\to y_j$ \\
+        \texttt{ymm15}
+          & Shared sign mask; loaded once per block \\
+        \bottomrule
+    \end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+    \vspace{0pt}
+    \centering
+    \includegraphics[width=\linewidth]{silu_yolo_performance.pdf}
+    \caption{SiLU throughput on YOLOv8n activation lengths using the
+    common 18-FLOP-per-element count. Markers show seven-batch medians;
+    whiskers show min--max ranges. The dashed line is the
+    division-throughput upper bound, not an established attainable
+    peak for the full kernel.}
+    \label{fig:silu-yolo-performance}
+    \Description{The adjacent register table groups the sixteen YMM
+    registers into three five-register groups and one shared mask.
+    Default AVX2/FMA SiLU throughput ranges from 9.058 to 9.682
+    equivalent FLOPs per core cycle. Scalar throughput is 0.610 to
+    0.611; a dashed line marks the upper bound of 14.4.}
+\end{minipage}
+\end{figure*}
+
 
 For vector $j$, range reduction computes
 $n_j=\operatorname{round}(-x_j\log_2 e)$ and
@@ -177,37 +230,7 @@ Table~\ref{tab:silu-registers} shows register reuse over each vector's
 lifetime and the resulting fixed allocation of all sixteen YMM
 registers.
 
-\begin{table}[htbp]
-    \centering
-    \small
-    \setlength{\tabcolsep}{5pt}
-    \caption{Fixed YMM allocation for the interleaved 40-output SiLU
-    microkernel. Arrows denote successive uses of the same register;
-    different vectors may be at different stages.}
-    \label{tab:silu-registers}
-    \begin{tabular}{@{}lll@{}}
-        \toprule
-        Register & Vector & Successive uses \\
-        \midrule
-        \texttt{ymm0}  & 0 & $x_0\to -x_0\to r_0\to$ reload $x_0$ \\
-        \texttt{ymm1}  & 1 & $x_1\to -x_1\to r_1\to$ reload $x_1$ \\
-        \texttt{ymm2}  & 2 & $x_2\to -x_2\to r_2\to$ reload $x_2$ \\
-        \texttt{ymm3}  & 3 & $x_3\to -x_3\to r_3\to$ reload $x_3$ \\
-        \texttt{ymm4}  & 4 & $x_4\to -x_4\to r_4\to$ reload $x_4$ \\
-        \texttt{ymm5}  & 0 & Range check $\to n_0\to s_0$ \\
-        \texttt{ymm6}  & 1 & Range check $\to n_1\to s_1$ \\
-        \texttt{ymm7}  & 2 & Range check $\to n_2\to s_2$ \\
-        \texttt{ymm8}  & 3 & Range check $\to n_3\to s_3$ \\
-        \texttt{ymm9}  & 4 & Range check $\to n_4\to s_4$ \\
-        \texttt{ymm10} & 0 & $p_0\to d_0\to y_0$ \\
-        \texttt{ymm11} & 1 & $p_1\to d_1\to y_1$ \\
-        \texttt{ymm12} & 2 & $p_2\to d_2\to y_2$ \\
-        \texttt{ymm13} & 3 & $p_3\to d_3\to y_3$ \\
-        \texttt{ymm14} & 4 & $p_4\to d_4\to y_4$ \\
-        \texttt{ymm15} & Shared & Sign mask for range checks and negation \\
-        \bottomrule
-    \end{tabular}
-\end{table}
+
 
 C macros describe the interleaving, and extended inline assembly
 preserves the instruction sequence and register assignment without
@@ -228,21 +251,31 @@ table supplies replicated constants to memory-source instructions.
 
 \subsubsection{Baseline and Kernel Performance}
 
-Figure~\ref{fig:silu-yolo-performance} shows throughput on ten unique
-activation lengths covering 57 SiLU sites and 13 NCHW shapes in
-YOLOv8n at $1\times3\times640\times640$ input. Measurements use
-synthetic FP32 inputs, one thread pinned to CPU~2 on ece006, and
-seven warmed batches, excluding allocation. The interleaved kernel
-achieves 8.654--9.334~FLOPs/core-cycle, or 60.1\%--64.8\% of the
-14.4~FLOPs/core-cycle division-throughput bound.
+Figure~\ref{fig:silu-yolo-performance} compares the default five-vector
+AVX2/FMA kernel with the scalar C reference on ten unique activation
+lengths covering 57 SiLU sites and 13 NCHW shapes in YOLOv8n at
+$1\times3\times640\times640$ input. Both implementations use the same
+deterministic synthetic FP32 inputs in $[-10,10]$. Measurements use one
+thread pinned to logical CPU~2 on ece006 and seven warmed batches per
+implementation, each targeting at least 30~ms. Linux perf supplies actual
+user-mode core cycles. Allocation and correctness checks are excluded;
+the measured full-array calls include microkernel calls, loop control,
+range checks, loads, reloads, and stores. These are complete-call throughput
+measurements, not isolated L1-resident microkernel measurements.
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.8\linewidth]{silu_yolo_performance.png}
-    \caption{SiLU throughput on YOLOv8n activation lengths. Markers
-    show medians, whiskers show seven-batch min--max ranges, and
-    the dashed line marks the division-throughput bound.}
-    \label{fig:silu-yolo-performance}
-    \Description{Interleaved SiLU throughput ranges from 8.654 to 9.334
-    FLOPs per core cycle, below the 14.4 division-throughput bound.}
-\end{figure}
+The optimized kernel achieves between 9.058 and 9.682 equivalent
+FLOPs per core cycle. This corresponds to 62.9\%--67.2\% of the
+upper bound in Equation~\ref{eq:silu-division-bound}. At lengths of
+51,200 elements and above, the rate ranges from 9.058 to 9.078
+FLOPs per core cycle.
+
+The scalar reference achieves between 0.610 and 0.611 equivalent
+FLOPs per core cycle. Both curves use the common count of 18 FLOPs
+per element from the vector algorithm; the scalar reference calls
+\texttt{expf} and executes a different instruction mix.
+
+Median wall-time speedups over scalar C range from $14.42\times$ to
+$15.64\times$. Weighting the per-length median call times by the 57 site
+frequencies gives 8.8366~ms for the optimized kernel and 128.6241~ms for
+scalar C, a $14.56\times$ speedup. These sums describe isolated warmed
+SiLU calls, not full-model inference.
