@@ -1,307 +1,390 @@
-% Standalone two-page report. Compile from this directory with pdflatex.
-% To insert into a shared report, copy the two kernel sections and provide
-% amsmath, booktabs, caption, graphicx, and the figure files below.
-\documentclass[10pt,letterpaper]{article}
-\usepackage[margin=0.65in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage{newtxtext,newtxmath}
-\usepackage{amsmath,booktabs,graphicx,caption,microtype,titlesec}
-\titlespacing*{\section}{0pt}{0pt}{6pt}
-\usepackage[hidelinks]{hyperref}
+\documentclass[acmsmall,nonacm]{acmart}
+\usepackage{algorithmic}
+\usepackage{textcomp}
 \graphicspath{{figures/}{artifacts/kernel-report/figures/}}
-\captionsetup{font=footnotesize,labelfont=bf,skip=3pt,hypcap=false}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{2pt}
-\setlength{\abovedisplayskip}{4pt}
-\setlength{\belowdisplayskip}{4pt}
-\newcommand{\topic}[1]{\par\smallskip\textbf{#1.}\ }
-\newcommand{\instr}[1]{\texttt{#1}}
-\pagestyle{plain}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
-\fontsize{9}{10.5}\selectfont
-\section*{Conv1x1}
-\noindent
-\begin{minipage}[t]{0.485\textwidth}
-\vspace{0pt}
-\topic{1. Kernel description}
-For stride 1, no padding and one group, the FP32 convolution core is
+
+\title{18-645 Project: Fast YOLOv8}
+\subtitle{Mid-Project Update}
+
+\author{Christopher Zhou}
+\email{czhou5@andrew.cmu.edu}
+
+\author{Huanchen (Carter) Jia}
+\email{
+%% FILL ME IN
+}
+
+\author{Ray Hsieh}
+\email{rayhsieh@andrew.cmu.edu}
+
+\maketitle
+
+\section{Project Overview}
+% Introduce the YOLOv8 workload and optimization scope.
+
+\section{Target Machine and Benchmark Setup}
+\label{sec:target_machine}
+% Machine model and architecture; available registers, SIMD, and specialized units.
+% Shared benchmark methodology and test data; use the same data for testing
+% and performance plots. Include input data types and sizes where applicable.
+
+\section{Division of Kernels}
+\subsection{Person 1: Conv3x3, Strides 1 and 2}
+
+\subsection{Person 2: Conv1x1, SiLU}
+
+\subsection{Person 3}
+
+\section{Kernel Design and Evaluation}
+% Repeat the five characteristic subsections below for each additional kernel.
+% Design and implementation are the main focus of this update.
+
+\subsection{Conv3x3, Stride 1}
+
+\subsubsection{Kernel Description}
+% Independent operations; dependent instructions; functional units;
+% SIMD instructions and specialized units.
+
+A $3 \times 3$ convolution applies $C_{out}$ filters, each with dimensions $C_{in} \times 3 \times 3$, to the input tensor. The input has dimensions $N \times C_{in} \times H \times W$. For each output position, each filter computes an inner product with the corresponding $C_{in} \times 3 \times 3$ patch of the input, producing one output value per output channel, or $C_{out}$ values per output position. The stride determines the spacing between input patches, which in this case is 1.
+
+For a convolution, the fundamental operation is a MAC, or multilpy and accumulate, as each output position requires an accumulation of $C_in \times 3 \times 3$ partial products per output channel. We implemented this with a fused multiply add. The other operations required are load/broadcast, and store.
+
+For one output position, the same input pixel is multiplied with the corresponding weight in each of the $C_{out}$ filters to obtain $C_{out}$ partial products. Similarly, for one output channel, filter weight is reused across all $H_{out} \times W_{out}$ output positions (multiplied with the corresponding input pixel at each position). Both of these are valid dimensions of independent operations (in the output channels and in the output spatial positions). For one output position, the $C_{out}$ partial products can be computed independently of each other, and for one output channel, the $H_{out} \times W_{out}$ partial products can also be computed independently of each other.
+
+Thus the core operation of a SIMD implementation is: load weights and broadcast one input to each weight OR load inputs and broadcast one weight to each input. Next, a vector FMA updates independent output accumulators. Successive updates to the accumulators will depend on the accumulated partial sum. The accumulators remain in registers until the reduction is complete, and then they are stored. Thus the independent chains here are simply FMAs. The kernel must expose enough independent FMAs such that successive updates to the same accumulator do not block, and each load and store should be able to kick off and retire enough FMAs such that they do not become the bottleneck in the kernel.
+
+Table~\ref{tab:conv3x3-instructions}, shows the instructions required for the kernel, as well as the functional units used.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{SIMD ops for Conv3x3 kernel on Xeon E5 2640 V4 Broadwell, using Agner Fog's instruction tables~\cite{fog2025instruction}}
+    \label{tab:conv3x3-instructions}
+    \begin{tabular}{llll}
+        \toprule
+        Instruction & Functional unit / ports & Latency (cycles) & Throughput (IPC)\\
+        \midrule
+        Load (\texttt{VMOVUPS ymm, m256}) & Load units: p2, p3 & 3 & 2\\
+        Broadcast (\texttt{VBROADCASTSS ymm, m32}) & Load units: p2, p3 & 5 & 2\\
+        FMA (\texttt{VFMADD231PS ymm, ymm, ymm}) & FMA units: p0, p1 & 5 & 2\\
+        Store (\texttt{VMOVUPS m256, ymm}) & Store unit: p4 & 4 & 1\\
+        \bottomrule
+    \end{tabular}
+    \smallskip
+    \footnotesize
+    \textit{Note:} Stores use p4 for data and p2/3/7 for address generation.
+\end{table}
+
+\subsubsection{Theoretical Performance Peak}
+% Instruction latency and throughput; theoretical kernel peak and its derivation.
+% TODO: add a port table like the slides
+
+As described in Section~\ref{sec:target_machine} TODO: FILL ME IN, we used ece006. This machine uses the Intel Xeon E5 2640 V4, a Broadwell architecture CPU. The instructions available on the machine used to implement the kernel, as well as their latency and throughput, are shown in Table~\ref{tab:conv3x3-instructions}.
+% TODO: describe architecture? cache, ports, etc.?
+
+From the table, we can see that there are two available FMA units (available on ports 0 and 1), and each FMA has a latency of 5 cycles.
+
+Whether broadcasting pixels to loaded weights or broadcasting weights to loaded pixels for FMA, each broadcasted vector feeds one FMA with each loaded vector. Therefore, $b$ broadcasts and $l$ loads are able to feed $b \times l$ FMAs. Since $Latency_{broadcast}, Latency_{load} \leq Latency_{FMA}$, this means that if a kernel is sufficiently large such that $b + l \leq b \times l$, the latency of FMAs will be greater than the latency of the broadcasts and loads required to start them. It's also clear that since $C_{in} \times 3 \times 3$ FMAs are required for each store, stores will not be the bottlenecking instruction. Therefore, FMAs are the bottlenecking instruction for this kernel. There are more FMAs in the kernel than the loads + broadcasts required to kick them off and the stores required to retire them, so other than the prologue and epilogue, at steady state the latency of the loads, broadcasts, and stores will be fully hidden by the FMAs.
+
+Since we have two available FMA units, each of which is pipelined, under steady state they can both complete one FMA per cycle. We are operating on data of format fp32, so each SIMD vector contains 8 values. Therefore, the theoretical peak performance is $2 \frac{\text{FLOPs}}{\text{FMA}} \times 8 \frac{\text{FMA}}{\text{SIMD FMA}} \times 2 \frac{\text{SIMD FMA}}{\text{cycle}}  = 32\frac{\text{FLOPs}}{\text{cycle}}$ at steady state.
+
+\subsubsection{Kernel Design and Implementation}
+% Number of outputs; required versus available registers; register allocation
+% for inputs, outputs, and temporaries; register reuse; implementable design.
+
+The machine has 16 ymm registers available, so we aimed to create the largest kernel that fit in the available kernels, i.e. one that used as many registers as possible. Furthermore, since we have 2 FMA units, each with a latency of 5 cycles, we need at least 10 independent FMAs to fully hide the FMA latency and achieve the maximum throughput (completing 2 FMAs per cycle).
+
+% TODO: double check the claim about packing.
+We chose to load a vector of weights and broadcast a pixel to to the weights for FMA, instead of the other way around. This had two benefits. First, this makes it much simpler to support stride 2 convolutions with the same kernel, and second, this approach is more sensitive to packing weights (while the other benefits more from packing inputs). Packing weights has less of an impact on performance because unlike inputs, which need to be packed before every convolution for each new input, weights only need to be packed once, when they are loaded.
+
+Since we are SIMD loading vectors of weights, the weight dimension of the kernel will be a multiple of 8. The two clear candidates were 8 and 16 (1 and 2 SIMD loads), since all 3x3 convolutions in YOLOv8 have $C_{out}$ divisible by 16. Any higher would require remainder kernels.
+
+With 8 weights, the most pixels that can be broadcast is 14, requiring $1 \times 14 = 14$ accumulators, 1 weight register, and 1 register for the broadcast pixel (this can be overwritten and reused by the next pixel broadcast), for a total of 16 registers. It would compute 8 * 14 = 112 outputs. However, this output tile would require 1 load and 14 broadcasts to feed 14 FMAs, and since FMAs have the same latency as broadcasts, this design wouldn't be able to fully hide the load latency, which is reflected in our performance benchmarks.
+
+With 16 weights, the most pixels that can be broadcast is 6. This requires $2 \times 6 = 12$ accumulators, 2 weight register, and 1 register for the broadcast pixel, for a total of 15 registers. It computes 96 outputs. This kernel has $b \times l \geq b + l$, so it is able to fully hide the load and broadcast latency. This is the main kernel design we settled on.
+
+% TODO: double check the register renaming claim
+Also, it's important to note that both the $14 \times 8$ and $6 \times 16$ output tiles rely on register renaming to avoid register spilling. The register used for pixel broadcasts can only be overwritten once the broadcast and corresponding FMAs complete. However this is a false dependency (WAW), so the processor is able to remove it via register renaming behind the scenes provided there are enough physical registers available. Checking the generated assembly confirms that no register spilling occurs.
+
+TODO: performance graph with comparison?
+
+TODO: register allocation table
+TODO: pseudocode for high level implementation + also maybe a brief explanation of the outer loop and microkernel concept
+
+We previously established that
+
+\subsubsection{Memory Hierarchy and Data Layout}
+% Describe any intermediate layout, or justify why none is required.
+
+ - Talk about HWIO instead of OIHW
+ - NHWC instead of NCHW
+ - packing, and the problem it solves
+ - perhaps a computation demonstrating/proving that bad cache utilization is what's happening on the convolutions with poor perf?
+
+\subsubsection{Baseline and Kernel Performance}
+% Plots for baseline code and the implemented kernel on the same test data.
+% Vary types/sizes if applicable; compare both implementations to theoretical peak.
+
+\subsection{Conv3x3, Stride 2}
+
+\subsubsection{Kernel Description}
+% Independent operations; dependent instructions within each operation;
+% functional units; applicable SIMD instructions and specialized units.
+
+\subsubsection{Theoretical Performance Peak}
+% Instruction latency and throughput; theoretical kernel peak and its derivation.
+
+\subsubsection{Kernel Design and Implementation}
+% Number of outputs; required versus available registers; register allocation
+% for inputs, outputs, and temporaries; register reuse; implementable design.
+
+\subsubsection{Memory Hierarchy and Data Layout}
+% Describe any intermediate layout, or justify why none is required.
+
+\subsubsection{Baseline and Kernel Performance}
+% Plots for baseline code and the implemented kernel on the same test data.
+% Vary types/sizes if applicable; compare both implementations to theoretical peak.
+
+% BEGIN CARTER: Conv1x1 and SiLU
+\subsection{Conv1x1}
+
+\subsubsection{Kernel Description}
+The FP32 core (stride~1, no padding, one group) computes
 \[
-Y_{n,o,h,w}=\sum_{c=0}^{C_{\rm in}-1}F_{o,c}X_{n,c,h,w}.
+Y_{n,o,h,w}=\sum_{c=0}^{C_{\mathrm{in}}-1}F_{o,c}X_{n,c,h,w}.
 \]
-Input and output use NCHW layout; bias, batch normalization and activation
-are excluded. Different output channels and spatial positions are independent.
-For one output, successive FMA updates along $c$ are dependent. AVX2 processes
-eight spatial positions per vector; FMA combines multiplication and addition.
-The target is one CPU core on ece006: Intel Xeon E5-2640 v4, Broadwell,
-with AVX2/FMA and sixteen 256-bit YMM registers. No separate convolution
-accelerator is used.
+Outputs across channels and spatial positions are independent; successive
+FMA updates to one partial sum are dependent. Eight spatial values form
+one AVX2 vector. Instructions, ports and timings match
+Table~\ref{tab:conv3x3-instructions}; no separate accelerator is used.
+Bias, batch normalization and activation are excluded.
 
-\captionof{table}{Conv1x1 instruction resources on Broadwell~\cite{fog}.
-$Y$ denotes a YMM register; $M$ denotes memory. Latency $L$ is in core
-cycles; throughput $T$ is instructions per core cycle.}
-\label{tab:conv-insns}
+\subsubsection{Theoretical Performance Peak}
+Broadwell's two FP32 vector FMAs per cycle give
+$P_{\mathrm{peak}}=2\times8\times2=32$ FLOPs/core-cycle.
+Five-cycle FMA latency requires at least ten independent vector sums
+to sustain this arithmetic ceiling.
+
+\subsubsection{Kernel Design and Implementation}
+A $4\times24$ tile produces \textbf{96 outputs} with twelve independent
+vector sums. The budget uses all sixteen available YMM registers:
+\begin{table}[htbp]
 \centering
-{\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llrr@{}}
-\toprule Instruction & Unit / ports & $L$ & $T$\\\midrule
-\instr{VMOVUPS Y,M256} & Load: p2,p3 & 3 & 2\\
-\instr{VBROADCASTSS Y,M32} & Load: p2,p3 & 5 & 2\\
-\instr{VFMADD231PS Y,Y,Y} & FMA: p0,p1 & 5 & 2\\
-\instr{VMOVUPS M256,Y} & Store: p4 & 4 & 1\\\bottomrule
-\end{tabular}}\par
-\raggedright
-{\footnotesize Memory latencies use Fog's store/load-chain convention.
-Stores also require address generation on p2/p3/p7.}
-
-\topic{2. Performance peak}
-Two vector FMAs per cycle, eight FP32 lanes and two FLOPs per FMA lane give
-\[
-P_{\rm peak}=2\times8\times2=32\ \text{FLOPs/core-cycle}.
-\]
-This is the arithmetic ceiling; data supply and dependencies can lower
-achieved throughput. Five-cycle FMA latency requires at least
-$5\times2=10$ independent accumulation chains to sustain that rate.
-
-\topic{3. Register design}
-We compute four output channels at 24 spatial positions: \textbf{96 outputs}
-per full tile. Twelve independent vector sums exceed the ten-chain requirement.
-\captionof{table}{Conv1x1 live-value register budget: 16 of 16 YMMs.}
-\label{tab:conv-regs}
-\centering
-{\small\setlength{\tabcolsep}{5pt}
+\caption{Conv1x1 register budget and reuse. Physical registers are compiler assigned.}
+\label{tab:conv1x1-registers}
+\small
 \begin{tabular}{@{}rl@{}}
-\toprule Count & Role / reuse\\\midrule
-12 & $a[o,v]$: output partial sums, $o=0{:}3$, $v=A,B,C$\\
-3 & $x_A,x_B,x_C$: inputs shared by all four channels\\
-1 & $w$: broadcast weight shared by three spatial vectors\\\bottomrule
-\end{tabular}}\par
-\raggedright
-The compiler assigns physical registers. Inputs and $w$ are reused at
-each reduction step; partial sums remain live until the final stores.
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\textwidth}
-\vspace{0pt}
-\topic{3. Implementation}
-The input-channel reduction is a loop; the four output channels and three
-spatial vectors are explicitly unrolled. The full-tile arithmetic is:
-\begin{quote}\small
-$a[o,v]\gets0$ for all twelve sums.\\
-For each input channel $c$:\\
-\hspace*{1em}Load $x_A,x_B,x_C$ from its packed 24-value slice.\\
-\hspace*{1em}For $o=0,1,2,3$ \textit{(unrolled)}:\\
-\hspace*{2em}$w\gets\operatorname{broadcast}(F_{o,c})$.\\
-\hspace*{2em}$a[o,v]\gets\operatorname{FMA}(x_v,w,a[o,v])$\\
-\hspace*{2em}for $v=A,B,C$ \textit{(unrolled)}.\\
-Store the twelve completed vectors to the output tile.
-\end{quote}
-Each reduction step performs three loads, four broadcasts and twelve vector
-FMAs, or 192 FLOPs. The same input vectors serve four output channels;
-each weight serves 24 positions. Partial sums require no intermediate stores.
-Spatial tails use padded panels and valid-output copies; channel tails use
-a one-channel path. The measured implementation is
-\instr{csrc/tests/conv1x1\_packed/conv1x1.c}.
+\toprule YMMs & Role / reuse \\
+\midrule
+12 & $a[o,v]$: partial sums, $o=0,\ldots,3$, $v=A,B,C$ \\
+3 & $x_A,x_B,x_C$: input vectors reused across four output channels \\
+1 & $w$: broadcast weight reused across three spatial vectors \\
+\bottomrule
+\end{tabular}
+\end{table}
+The input-channel loop remains; output-channel and spatial-vector operations
+are unrolled in \path{csrc/tests/conv1x1_packed/conv1x1.c}:
+\begin{algorithmic}[1]
+\STATE Zero twelve accumulators $a[o,v]$
+\FOR{each input channel $c$}
+\STATE Load three spatial vectors $x_A,x_B,x_C$
+\FOR{$o=0,\ldots,3$ \textnormal{(unrolled)}}
+\STATE $w\gets\operatorname{broadcast}(F_{o,c})$
+\STATE Update $a[o,A],a[o,B],a[o,C]$ with three vector FMAs
+\ENDFOR
+\ENDFOR
+\STATE Store twelve completed vectors
+\end{algorithmic}
+Each step performs three loads, four broadcasts and twelve FMAs (192 FLOPs).
+Inputs serve four channels, each weight serves three vectors, and sums remain
+live until the final stores. Spatial tails copy valid lanes from padded tiles;
+channel tails use a one-channel path.
 
-\topic{4. Memory hierarchy and layout}
-NCHW spatial values are contiguous, but adjacent input channels are $HW$
-floats apart. We pack the whole input before computation into
-\[
-[N,\lceil HW/24\rceil,C_{\rm in},24].
-\]
-This is spatial-panel blocking, not NHWC: each channel's 24 spatial values
-are adjacent, so the channel stride becomes 24 floats. The final panel is
-zero-padded. A panel is reused across all groups of four output channels;
-weights retain OIHW layout and outputs are stored directly in NCHW.
-Panels reuse cache across output-channel groups. The reduction is not
-cache-blocked, so no partial outputs are written to memory.
-Packing is excluded from the reported compute measurements.
+\subsubsection{Memory Hierarchy and Data Layout}
+We pack the entire input into spatial panels. The layout
+$[N,\lceil HW/24\rceil,C_{\mathrm{in}},24]$ reduces the channel stride
+from $HW$ to 24 floats. A spatial panel is reused across output-channel
+groups; the last panel is zero-padded. Weights retain OIHW, outputs return
+directly to NCHW, and no intermediate partial sums are stored.
 
-\topic{5. Baseline and measured performance}
-Both curves use identical synthetic FP32 inputs, weights and shapes.
-The baseline is scalar C with vectorization and FP contraction disabled.
-Measurements use one pinned thread, warmed buffers, seven batches and
-Linux perf core cycles. Allocation, validation and packing are excluded;
-full-map traversal, tails, calls and stores are included.
-Useful work is $2NC_{\rm in}C_{\rm out}HW$ FLOPs per call.
-
-Across 19 YOLOv8n shapes, scalar C achieves \textbf{0.515--0.858}
-FLOPs/core-cycle (\textbf{1.6\%--2.7\%} of peak); AVX2/FMA achieves
+\subsubsection{Baseline and Kernel Performance}
+Both curves use identical synthetic FP32 inputs, weights and shapes;
+scalar C disables vectorization and FP contraction. Seven warmed batches
+use one pinned ece006 thread and actual perf core cycles. Allocation,
+validation and packing are excluded; full-map traversal, tails and stores
+are included. Work is $2NC_{\mathrm{in}}C_{\mathrm{out}}HW$ FLOPs/call.
+For 19 YOLOv8n shapes, scalar C achieves \textbf{0.515--0.858}
+FLOPs/core-cycle (\textbf{1.6\%--2.7\%} of peak), versus
 \textbf{23.60--29.43} (\textbf{73.8\%--92.0\%}, mean 84.7\%).
-For one $4\times24$ tile with $C_{\rm in}=32,64,\ldots,512$, the optimized
-rate peaks at \textbf{29.85 FLOPs/core-cycle}, or \textbf{93.3\%}, at
-$C_{\rm in}=256$. These are compute-only kernel results, not full-model inference.
-\end{minipage}
-
-\vfill
-\noindent
-\begin{minipage}[t]{0.65\textwidth}
-\vspace{0pt}
+The reduction sweep peaks at \textbf{29.85} (\textbf{93.3\%}) for
+$C_{\mathrm{in}}=256$.
+\begin{figure}[htbp]
 \centering
+\begin{minipage}[t]{0.65\linewidth}
+\vspace{0pt}
 \includegraphics[width=\linewidth]{conv1x1_yolo.pdf}
-\captionof{figure}{Conv1x1 on 19 YOLOv8n FP32 shapes, $N=1$.
-Labels specify $C_{\rm in}\!\to\!C_{\rm out}$ and $H\times W$.
-Points are seven-batch medians; whiskers are min--max. Packing is excluded.}
-\label{fig:conv-yolo}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.33\textwidth}
+\begin{minipage}[t]{0.33\linewidth}
 \vspace{0pt}
-\centering
 \includegraphics[width=\linewidth]{conv1x1_reduction.pdf}
-\captionof{figure}{Fixed-tile reduction sweep:
-$N=1$, $C_{\rm out}=4$, $H=1$, $W=24$. Same statistics and counting as the
-YOLO plot; packing excluded.}
-\label{fig:conv-reduction}
 \end{minipage}
+\caption{Conv1x1: left, 19 YOLOv8n shapes ($N=1$), labeled by
+$C_{\mathrm{in}}\!\to\!C_{\mathrm{out}}$ and $H\times W$; right, one tile
+with $C_{\mathrm{out}}=4$, $H=1$, $W=24$ and varying $C_{\mathrm{in}}$.
+Points are seven-batch medians; whiskers are min--max. Packing is excluded.}
+\label{fig:conv1x1-performance}
+\Description{The AVX2 kernel reaches 23.60 to 29.43 FLOPs per core cycle on
+YOLO shapes, and up to 29.85 in the reduction sweep; scalar C remains below
+one. The theoretical reference is 32.}
+\end{figure}
 
-\clearpage
-\section*{SiLU}
-\noindent
-\begin{minipage}[t]{0.485\textwidth}
-\vspace{0pt}
-\topic{1. Kernel description}
+\subsection{SiLU}
+
+\subsubsection{Kernel Description}
 SiLU computes $y_i=x_i/(1+\exp(-x_i))$. Outputs are independent;
-one AVX2 vector holds eight FP32 elements. Within a vector, range reduction,
-polynomial evaluation, denominator and division form a dependency chain.
-The target is the same Broadwell CPU core with sixteen YMMs.
-AVX2 has no native exponential or SiLU instruction, so we approximate
+each AVX2 vector contains eight FP32 elements. Range reduction, polynomial,
+denominator and division are dependent within a vector. AVX2 has no native
+exponential/SiLU instruction; no separate accelerator is used. We compute
 \[
-\begin{aligned}
-n&=\operatorname{round}(-x\log_2e),\qquad r=-x-n\ln2,\\
-\exp(-x)&=2^n\exp(r)\approx2^nP_5(r).
-\end{aligned}
+n=\operatorname{round}(-x\log_2e),\quad r=-x-n\ln2,\quad
+\exp(-x)=2^n\exp(r)\approx2^nP_5(r).
 \]
-Nearest-integer reduction gives $|r|\leq\ln2/2\approx0.347$ in real arithmetic,
-so the degree-five polynomial covers a small interval. No separate activation accelerator
-is used. Integer operations construct $2^n$; SIMD division finishes the output.
-
-\captionof{table}{SiLU instruction resources on Broadwell~\cite{fog}.
-$Y=$YMM; $L=$core cycles; $T=$instructions/core-cycle.
-Arithmetic timings use register operands.}
-\label{tab:silu-insns}
+Since $|r|\leq\ln2/2\approx0.347$ in real arithmetic, a degree-five polynomial
+only covers a small interval. Loads, stores and FMA variants use
+Table~\ref{tab:conv3x3-instructions}; additional instructions are:
+\begin{table}[htbp]
 \centering
-{\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Additional SiLU instructions on Broadwell~\cite{fog2025instruction}.
+$Y=$YMM; $L=$core cycles; $T=$instructions per core cycle.}
+\label{tab:silu-instructions}
+\small
 \begin{tabular}{@{}llrr@{}}
-\toprule Instruction & Unit / ports & $L$ & $T$\\\midrule
-\instr{VMOVUPS Y,M256} & Load: p2,p3 & 3 & 2\\
-\instr{VMULPS Y,Y,Y} & Multiply: p0,p1 & 3 & 2\\
-\instr{VROUNDPS Y,Y,imm8} & Round: $2\times$p1 & 6 & 0.5\\
-\instr{VFNMADD231PS Y,Y,Y} & FMA: p0,p1 & 5 & 2\\
-\instr{VFMADD213PS Y,Y,Y} & FMA: p0,p1 & 5 & 2\\
-\instr{VCVTTPS2DQ Y,Y} & Convert: p1 & 3 & 1\\
-\instr{VPADDD Y,Y,Y} & Integer add: p1,p5 & 1 & 2\\
-\instr{VPSLLD Y,Y,imm8} & Shift: p0 & 1 & 1\\
-\instr{VDIVPS Y,Y,Y} & Divide: $2\times$p0+p1/p5 & 17 & 0.1\\
-\instr{VMOVUPS M256,Y} & Store: p4 & 4 & 1\\\bottomrule
-\end{tabular}}\par
-\raggedright
-{\footnotesize Memory operands also use load resources. Checks and loop control are omitted.}
+\toprule Instruction & Functional unit / ports & $L$ & $T$ \\
+\midrule
+\texttt{VMULPS Y,Y,Y} & Multiply: p0,p1 & 3 & 2 \\
+\texttt{VROUNDPS Y,Y,imm8} & Round: $2\times$p1 & 6 & 0.5 \\
+\texttt{VCVTTPS2DQ Y,Y} & Convert: p1 & 3 & 1 \\
+\texttt{VPADDD Y,Y,Y} & Integer add: p1,p5 & 1 & 2 \\
+\texttt{VPSLLD Y,Y,imm8} & Shift: p0 & 1 & 1 \\
+\texttt{VDIVPS Y,Y,Y} & Divide: $2\times$p0+p1/p5 & 17 & 0.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\topic{2. Performance peak}
-Our algorithm counts 18 FLOPs per element, or 144 per vector.
-\captionof{table}{FLOPs per SiLU element; FMA counts as two.}
+\subsubsection{Theoretical Performance Peak}
+The vector algorithm counts 18 FLOPs per element, or 144 per vector:
+\begin{table}[htbp]
+\centering
+\caption{SiLU FLOPs per element; an FMA counts as two.}
 \label{tab:silu-flops}
-\centering
-{\footnotesize\setlength{\tabcolsep}{4pt}
+\small
 \begin{tabular}{@{}lrrrrrr@{}}
-\toprule Stage & Mul. & Reduce & Horner & Denom. & Div. & Total\\\midrule
-FLOPs & 1 & 4 & 10 & 2 & 1 & 18\\\bottomrule
-\end{tabular}}\par
-\raggedright
-Broadwell accepts one vector division per ten cycles, giving
-\[
-P_{\rm SiLU}\leq\frac{8\times18}{10}
-=14.4\ \text{FLOPs/core-cycle}.
-\]
-This theoretical ceiling considers division throughput alone; the complete
-instruction sequence may have a lower attainable rate. Rounding, integer
-operations and memory traffic are excluded from the FLOP numerator.
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\textwidth}
-\vspace{0pt}
-\topic{3. Design and implementation}
-For $k$ output vectors, each needs two auxiliary registers: remainder
-$r_j$ and exponent $n_j$, later reused as $s_j=2^{n_j}$. The output register
-holds $p_j\to d_j\to y_j$. Reloading $x_j$ into the expired remainder
+\toprule Stage & Multiply & Reduce & Horner & Denominator & Divide & Total \\
+\midrule FLOPs & 1 & 4 & 10 & 2 & 1 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+One vector division every ten cycles gives
+$P_{\mathrm{SiLU}}\leq144/10=14.4$ FLOPs/core-cycle.
+This division-based theoretical ceiling does not establish an attainable
+peak for the full instruction sequence. Integer operations, rounding and
+memory accesses are excluded from the numerator.
+
+\subsubsection{Kernel Design and Implementation}
+Each output-vector register holds $p_j\to d_j\to y_j$, with two auxiliary
+YMMs for $r_j$ and $n_j\to s_j$. Reloading $x_j$ into the expired remainder
 register avoids a fourth value. One shared sign mask gives
-\[
-R(k)=k+2k+1\leq16 \quad\Longrightarrow\quad k\leq5.
-\]
-We choose \textbf{five vectors, or 40 outputs}, using all 16 YMMs
-(Table~\ref{tab:silu-regs}). Coefficients are memory operands; the sign mask
-loads \textbf{once per block} and serves all five vectors.
+$R(k)=3k+1\leq16$: choose \textbf{five vectors, or 40 outputs}, using all
+sixteen YMMs. The mask loads \textbf{once per block}; coefficients are memory operands.
 
-Multiply and round to obtain $n$. Compute $r$ with two negative FMAs using
-$\ln2_{\rm hi}=0.693359375$ and
-$\ln2_{\rm lo}\approx-0.00021219444$. Evaluate $P_5$ by initializing
-$p=1/120$ and performing five updates $p\gets\operatorname{FMA}(p,r,a)$,
-with $a=1/24,1/6,1/2,1,1$. Construct the scale using
-\[
-s=\operatorname{reinterpret}_{\rm FP32}
-  ((\operatorname{int}(n)+127)\ll23).
-\]
-The integer add supplies the FP32 exponent bias; the shift places it in
-the exponent field. The accepted range keeps $2^n$ normal. Finally,
-$d\gets\operatorname{FMA}(s,p,1)$; reload $x$, compute $x/d$ with
-\instr{VDIVPS}, and store.
+Multiply/round for $n$; reduce $r$ with two negative FMAs using
+$\ln2_{\mathrm{hi}}=0.693359375$ and
+$\ln2_{\mathrm{lo}}\approx-0.00021219444$. Initialize $p=1/120$;
+apply five Horner FMAs with coefficients $1/24,1/6,1/2,1,1$.
+Integer conversion, add~127 and shift~23 construct the FP32 bits of $s=2^n$.
+Compute $d=\operatorname{FMA}(s,p,1)$, reload $x$, divide $x/d$, and store.
+Macros and inline assembly in \path{csrc/kernels/silu.c} interleave five
+vectors' range reductions and Horner updates, finishing each polynomial
+with scale/divide/store. All five checks precede stores. Non-finite values,
+$|x|>80$, and tails use the private SIMD/scalar helper.
 
-The schedule interleaves range reduction and Horner updates across five
-vectors; completed polynomials proceed directly to scale, divide and store.
-Macros and inline assembly in \instr{csrc/kernels/silu.c} fix the sequence
-and registers; hardware still executes out of order. All five range checks
-precede stores. Exceptional chunks and tails use a private SIMD/scalar helper.
+\subsubsection{Memory Hierarchy and Data Layout}
+No intermediate layout is needed: SiLU traverses contiguous FP32 values,
+preserving NCHW. Inputs are read for reduction and reloaded for division;
+constants use a small read-only table. Conv1x1 already outputs NCHW, so
+this boundary requires no conversion.
 
-\topic{4. Memory hierarchy and layout}
-No intermediate layout is needed: elementwise SiLU traverses contiguous
-FP32 values and preserves the convolution's NCHW output. Inputs are read
-for reduction and reloaded for division. A small read-only constant table
-is shared; there is no packing or intermediate output buffer.
-
-\topic{5. Baseline and measured performance}
-Both implementations use identical seeded FP32 inputs in $[-10,10]$,
-over ten lengths covering 57 YOLOv8n sites and 13 shapes at
-$1\times3\times640\times640$ input. Seven warmed batches target 30~ms
-each on CPU~2 of ece006, using perf core cycles. Allocation and validation
-are excluded; full-array calls, checks, loads, stores and tails are included.
-
-Scalar C achieves \textbf{0.610--0.611} equivalent FLOPs/core-cycle,
-about \textbf{4.2\%} of the division-based ceiling. The default kernel
-achieves \textbf{9.058--9.682}, or \textbf{62.9\%--67.2\%}; lengths
-of at least 51,200 achieve 9.058--9.078. Both curves use the same
-18-FLOP-per-element algorithm count; scalar \instr{expf} has a different
-instruction mix. These are complete-call, not isolated L1-only measurements.
-\end{minipage}
-
-\vfill
-\noindent
-\begin{minipage}[t]{0.485\textwidth}
+\subsubsection{Baseline and Kernel Performance}
+The same-data protocol uses seeded FP32 values in $[-10,10]$, ten lengths
+covering 57 YOLOv8n sites and 13 shapes at $1\times3\times640\times640$ input,
+seven warmed batches and perf core cycles on ece006 CPU~2. Allocation and
+validation are excluded; complete-array calls, checks, loads and stores are included.
+Scalar C reaches \textbf{0.610--0.611} equivalent FLOPs/core-cycle
+(\textbf{4.2\%} of the ceiling); the default kernel reaches
+\textbf{9.058--9.682} (\textbf{62.9\%--67.2\%}). Both use the common
+18-FLOP-per-element count; scalar \texttt{expf} has a different instruction mix.
+\begin{figure}[htbp]
+\begin{minipage}[t]{0.48\linewidth}
 \vspace{0pt}
 \centering
-\captionof{table}{SiLU register allocation, verified against default-A
-assembly. For $j=0,\ldots,4$, the first three rows map to registers
-$j$, $5+j$, and $10+j$. Arrows denote successive reuse.}
-\label{tab:silu-regs}
-{\small\setlength{\tabcolsep}{4pt}
+\captionof{table}{SiLU register allocation. For $j=0,\ldots,4$, the first
+three rows use registers $j$, $5+j$, and $10+j$. Arrows denote reuse.}
+\label{tab:silu-registers}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}ll@{}}
-\toprule Registers & Successive uses\\\midrule
-\instr{ymm0--ymm4} & $x_j\to-x_j\to r_j\to$ reload $x_j$\\
-\instr{ymm5--ymm9} & Check $\to n_j\to s_j$\\
-\instr{ymm10--ymm14} & $p_j\to d_j\to y_j$\\
-\instr{ymm15} & Shared sign mask; loaded once per block\\\bottomrule
-\end{tabular}}
+\toprule Registers & Successive uses \\
+\midrule
+\texttt{ymm0--4} & $x_j\to-x_j\to r_j\to$ reload $x_j$ \\
+\texttt{ymm5--9} & Check $\to n_j\to s_j$ \\
+\texttt{ymm10--14} & $p_j\to d_j\to y_j$ \\
+\texttt{ymm15} & Shared sign mask; one load/block \\
+\bottomrule
+\end{tabular}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.485\textwidth}
+\begin{minipage}[t]{0.48\linewidth}
 \vspace{0pt}
 \centering
 \includegraphics[width=\linewidth]{silu_yolo.pdf}
-\captionof{figure}{Default five-vector SiLU and scalar C on the same FP32
-lengths. Points are seven-batch medians; whiskers are min--max. The
-14.4 line is the division-based theoretical ceiling.}
-\label{fig:silu-yolo}
+\caption{Default five-vector SiLU and scalar C on identical FP32 lengths.
+Points are seven-batch medians; whiskers are min--max. The theoretical
+reference 14.4 is division-based.}
+\label{fig:silu-performance}
+\Description{The adjacent table groups sixteen YMMs into three groups of
+five plus one sign mask. AVX2 throughput is 9.058 to 9.682 equivalent FLOPs
+per core cycle; scalar throughput is 0.610 to 0.611.}
 \end{minipage}
+\end{figure}
 
-\vspace{2pt}
-{\footnotesize\textbf{Instruction data:} [1] Agner Fog, \textit{Instruction Tables},
-20 September 2025. \url{https://www.agner.org/optimize/instruction_tables.pdf}.}
-\makeatletter
-\immediate\write\@auxout{\string\bibcite{fog}{1}}
-\makeatother
+% END CARTER: Conv1x1 and SiLU
+
+\section{Shared Memory Layout Across Kernels}
+% Examine whether a single intermediate layout can serve multiple kernels.
+
+\begin{thebibliography}{9}
+\bibitem{fog2025instruction}
+Agner Fog.
+\textit{Instruction Tables: Lists of Instruction Latencies,
+Throughputs and Micro-operation Breakdowns for Intel,
+AMD, and VIA CPUs}.
+Updated September 20, 2025.
+\url{https://www.agner.org/optimize/instruction_tables.pdf}.
+\end{thebibliography}
 \end{document}
+
+%%
+
+Ray's Draft Structure for Maxpooling
+
+- how does the kernel work (text + assisting image + pseudo code)
+
+- throughput to show why the size and how good it is
+
+- how does it pipeline
+
+- how are the registers used
+
+%%

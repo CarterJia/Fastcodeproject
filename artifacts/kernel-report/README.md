@@ -1,11 +1,24 @@
-# Combined kernel report
+# Combined project report in the supplied framework
 
-`combined.tex` is the single LaTeX source for both kernels. `combined.pdf`
-is the verified two-page preview: Conv1x1 on page 1, SiLU on page 2.
-This is a standalone report with 9 pt body text, two columns and 0.65-inch
-margins. It is also possible to copy the two kernel sections into an existing
-report; the preamble lists required packages. Figures are relative to
-`figures/`. Table 5 groups SiLU register roles and sits beside the SiLU plot.
+`combined.tex` preserves the supplied `acmsmall,nonacm` acmart framework,
+project title/subtitle, author information, existing shared sections,
+teammates' Conv3x3 text, and unfinished TODOs/placeholders. The only added
+preamble setting is the figure search path. Our material is marked by
+`BEGIN CARTER` / `END CARTER` and appears in this order:
+
+- 4.1 Conv3x3, Stride 1 (supplied draft)
+- 4.2 Conv3x3, Stride 2 (supplied placeholder)
+- 4.3 Conv1x1 (filled)
+- 4.4 SiLU (filled)
+- Shared Memory Layout Across Kernels (supplied placeholder)
+
+Both added kernels use the framework's five subsubsection headings.
+There are no standalone article settings, custom margins, custom body
+fonts, two-column page boxes, or manual page breaks. Final pagination
+follows the supplied class and its float placement; the preview includes
+the existing teammates' draft, not just our kernels. Table 5 is the compact
+SiLU register table alongside the SiLU throughput plot. Baseline and
+optimized peak fractions are reported; speedup discussion is omitted.
 
 Compile twice from this directory:
 
@@ -14,15 +27,11 @@ pdflatex -interaction=nonstopmode -halt-on-error combined.tex
 pdflatex -interaction=nonstopmode -halt-on-error combined.tex
 ```
 
-`combined-overleaf.zip` contains this single source, preview, figures,
-plotting script, and input summaries. Upload/extract it into Overleaf and
-set `combined.tex` as the main document.
-
-The text covers kernel dependencies, architecture/instruction resources,
-peak derivations, output counts, register allocation/reuse, implementation,
-layout rationale, and scalar versus optimized performance as fractions of
-peak. It emphasizes the register/implementation design. Speedup and wall-time
-results are omitted because they are not grading criteria.
+`combined.pdf` previews the full supplied framework with the insertion.
+`combined-overleaf.zip` includes the single combined source, figures,
+preview and supporting data. Upload/extract into Overleaf and select
+`combined.tex` as the main document. Other authors' TODOs and empty email
+placeholder remain for the team to finish.
 
 ## Data provenance and scope
 
