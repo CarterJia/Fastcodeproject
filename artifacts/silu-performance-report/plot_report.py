@@ -35,7 +35,7 @@ def main():
                     capsize=2.5, markersize=3.5, linewidth=1.2,
                     elinewidth=0.8, label=label)
     ax.axhline(14.4, color="#666666", linestyle="--", linewidth=1.0,
-               label="Division-throughput upper bound (14.4)")
+               label="Theoretical peak (14.4)")
     ax.set_ylim(0, 15.3)
     ax.set_yticks([0, 3, 6, 9, 12, 15])
     ax.set_ylabel("Equivalent FLOPs/core-cycle")
