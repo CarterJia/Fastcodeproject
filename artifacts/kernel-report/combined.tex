@@ -174,7 +174,9 @@ A $4\times24$ tile produces \textbf{96 outputs}: four output channels at
 24 consecutive positions in the flattened $H\times W$ map. Each channel
 uses three eight-lane accumulators, giving twelve independent FMA chains,
 more than the ten needed to cover the five-cycle FMA latency. Table~\ref{tab:conv1x1-registers}
-accounts for all sixteen available YMM registers.
+accounts for all sixteen available YMM registers. This tile combines enough
+independent sums to cover FMA latency with reuse in both dimensions: each
+input vector serves four output channels and each weight serves three vectors.
 
 \begin{table}[H]
 \centering
@@ -195,7 +197,11 @@ The input-channel reduction remains a loop; the four output channels and
 three spatial vectors are explicitly unrolled. Each iteration loads 24
 inputs once, broadcasts one weight for each output channel, and issues
 three FMAs per broadcast. Thus three loads and four broadcasts feed twelve
-vector FMAs, or 192 FLOPs. The weight register is overwritten for the next
+vector FMAs, or 192 FLOPs. Assuming L1 hits, the seven load/broadcast
+instructions require at least $7/2=3.5$ cycles, while twelve vector FMAs
+require at least $12/2=6$ cycles; load-port throughput alone therefore does
+not prevent this tile from approaching the FMA ceiling. The weight register
+is overwritten for the next
 output channel; input registers are overwritten only after all four channels
 have used them. Accumulators remain live across the entire reduction and
 are stored only once.
@@ -246,16 +252,21 @@ $96C_{\mathrm{in}}$ bytes: 24~KiB at $C_{\mathrm{in}}=256$ and 36~KiB at
 Weights keep OIHW layout and outputs keep NCHW. Since the whole reduction
 stays in registers, no intermediate partial-output buffer is required.
 The workspace is $4N\lceil HW/24\rceil C_{\mathrm{in}}\times24$ bytes;
-each new activation tensor must be packed before computation.
+each new activation tensor must be packed before computation. We time the
+prepacked computation to isolate kernel throughput; these measurements do
+not include the cost of preparing each new activation tensor.
 
 \subsubsection{Baseline and Kernel Performance}
-On the same 19 synthetic FP32 YOLOv8n shapes, scalar C achieves
+On the same 19 synthetic FP32 YOLOv8n shapes, scalar C (compiled with
+vectorization and FP contraction disabled) achieves
 \textbf{0.515--0.858} FLOPs/core-cycle (\textbf{1.6\%--2.7\%} of peak),
 versus \textbf{23.60--29.43} (\textbf{73.8\%--92.0\%}) for AVX2/FMA,
 using seven warmed batches and perf core cycles on one pinned ece006 thread.
 Figure~\ref{fig:conv1x1-performance} also shows a reduction-sweep maximum of
-\textbf{29.85} (\textbf{93.3\%}) at $C_{\mathrm{in}}=256$; allocation,
-validation and packing are excluded, while traversal, tails and stores are included.
+\textbf{29.85} (\textbf{93.3\%}) at $C_{\mathrm{in}}=256$; throughput counts
+$2NC_{\mathrm{in}}C_{\mathrm{out}}HW$ useful FLOPs per call, excluding padded-lane
+work, and timing excludes allocation, validation and packing while including
+traversal, tails and stores.
 \begin{figure}[htbp]
 \centering
 \begin{minipage}[t]{0.65\linewidth}
@@ -287,6 +298,7 @@ exponential/SiLU instruction; no separate accelerator is used. We compute
 n=\operatorname{round}(-x\log_2e),\quad r=-x-n\ln2,\quad
 \exp(-x)=2^n\exp(r)\approx2^nP_5(r).
 \]
+Here $P_5(r)=1+r+r^2/2+r^3/6+r^4/24+r^5/120$.
 Since $|r|\leq\ln2/2\approx0.347$ in real arithmetic, a degree-five polynomial
 only covers a small interval. Loads, stores and FMA variants use
 Table~\ref{tab:conv3x3-instructions}; additional instructions are:
@@ -334,6 +346,10 @@ YMMs for $r_j$ and $n_j\to s_j$. Reloading $x_j$ into the expired remainder
 register avoids a fourth value. One shared sign mask gives
 $R(k)=3k+1\leq16$: choose \textbf{five vectors, or 40 outputs}, using all
 sixteen YMMs. The mask loads \textbf{once per block}; coefficients are memory operands.
+Five streams expose independent work across the dependent Horner updates.
+Measured four- and three-vector variants with more register-held constants
+did not improve aggregate throughput, supporting this choice without
+establishing global optimality.
 
 Multiply/round for $n$; reduce $r$ with two negative FMAs using
 $\ln2_{\mathrm{hi}}=0.693359375$ and
@@ -341,10 +357,15 @@ $\ln2_{\mathrm{lo}}\approx-0.00021219444$. Initialize $p=1/120$;
 apply five Horner FMAs with coefficients $1/24,1/6,1/2,1,1$.
 Integer conversion, add~127 and shift~23 construct the FP32 bits of $s=2^n$.
 Compute $d=\operatorname{FMA}(s,p,1)$, reload $x$, divide $x/d$, and store.
-Macros and inline assembly in \path{csrc/kernels/silu.c} interleave five
-vectors' range reductions and Horner updates, finishing each polynomial
-with scale/divide/store. All five checks precede stores. Non-finite values,
-$|x|>80$, and tails use the private SIMD/scalar helper.
+Macros and inline assembly in \path{csrc/kernels/silu.c} fix the interleaving:
+each newly prepared vector completes range reduction and its first Horner
+update; older vectors advance between preparations of later vectors.
+Once all five range checks pass, a completed polynomial can proceed to
+scale construction, division and storage while other vectors continue their
+Horner updates. Non-finite values, $|x|>80$, and tails use the private
+SIMD/scalar helper. Correctness is checked against a stable double-precision
+reference using
+$|y-y_{\mathrm{ref}}|\leq2\times10^{-6}+5\times10^{-6}|y_{\mathrm{ref}}|$.
 
 \subsubsection{Memory Hierarchy and Data Layout}
 No intermediate layout is needed: SiLU traverses contiguous FP32 values,
