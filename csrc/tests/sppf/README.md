@@ -1,7 +1,55 @@
-# SPPF layer tests
+# YOLOv8 SPPF correctness tests
 
-Owner: Ray. Reserved for independent reference cases, correctness tests,
-and benchmarks after the layer interface is agreed. No runnable tests yet.
+`sppf_forward_f32` computes the complete block: 1x1 convolution + SiLU,
+three sequential 5x5 stride-1 pools, ordered channel concatenation, and
+another 1x1 convolution + SiLU. Both convolutions use BN-folded parameters.
+This is the original YOLOv8 activation configuration, without a shortcut.
 
-Reuse the public Conv API from `../../include/conv.h`; keep the existing
-`../conv/` and `../conv_microkernel/` test workflows unchanged.
+The layer reuses the production max-pool kernel. The new `conv1x1` kernel
+extends the project's experimental AVX2 4-output-channel by 24-position tile
+to complete feature maps with bias, activation, and exact spatial/channel
+remainders. The experimental `conv2d_f32` API only computes a partial tile,
+requires AVX-512, and cannot run this workload on Broadwell. Its source and
+existing convolution test workflows are unchanged. No BLAS dependency is added.
+
+## API and workspace
+
+Include `sppf.h`; compile `layers/sppf.c`, `layers/maxpool.c`,
+`kernels/conv1x1.c`, and `kernels/maxpool.c`, linking `-lm`.
+AVX2 and FMA are required; per-function target attributes avoid global ISA flags.
+Input/output are contiguous FP32 NCHW; weights are OIHW. All storage is
+caller-owned and disjoint. Bias may be NULL. No allocation occurs in the layer.
+
+```c
+SppfConfig config = {.cin = 256, .cout = 256};
+size_t count = sppf_workspace_floats(&config, 20, 20);
+/* Allocate input, output, weights, and count floats of scratch. */
+int status = sppf_forward_f32(input, output, 1, 20, 20,
+                             &config, &weights, scratch, count);
+```
+
+Hidden channels are `cin/2`. Workspace is reused per image across a batch:
+`[A | pool(A) | pool(pool(A)) | pool(pool(pool(A))) | pooling scratch]`.
+The first four slices already have concat order, eliminating a separate copy.
+At `[1,256,20,20]`, workspace is 205,280 floats / 821,120 bytes.
+
+## Run on ECE006
+
+Sync current files, including uncommitted changes, and verify hostname -s is
+ece006 before running the following from the repository root. Clang is used
+for sanitizers because ECE006's GCC sanitizer runtime is missing.
+
+```sh
+make -C csrc/tests/sppf all check sanitize
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  python3 csrc/tests/sppf/export_reference.py . \
+  build/sppf/reference.bin build/sppf/libsppf.so
+```
+
+The exporter requires the existing checkpoint, eight existing 640x640 images,
+and the project's PyTorch/Ultralytics environment. It verifies eight full
+outputs and 32 intermediate tensors against PyTorch within
+2e-4 + 2e-4 * abs(reference). C tests independently use scalar
+double-accumulating convolution and direct 25-position pooling for 220 cases,
+including tails, batches, missing biases, unaligned buffers, scratch poisoning,
+and invalid arguments. ASan/UBSan checks the same independently allocated cases.
