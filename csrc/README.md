@@ -1,10 +1,9 @@
 # C implementation skeleton
 
 All kernels are written in C (C11). Python remains the reference and export
-layer. Chris's convolution kernel and an independent scalar C2f reference are
-implemented. Ray's AVX2 max pooling and AVX2/FMA SPPF are also implemented;
-the remaining kernels, layers, and full-model inference still
-provide structure and proposed contracts.
+layer. The C implementation includes convolution, SiLU, a scalar C2f
+reference, AVX2 max pooling, and AVX2/FMA SPPF. Full-model inference
+and the detection head are still pending.
 
 ## Build
 
@@ -20,9 +19,12 @@ make benchmarks
 
 `make test` currently reports five skipped suites, not numerical correctness.
 The inference executable without `--help` and both benchmark placeholders exit
-with an error until implemented. Except for Conv and max pooling, kernel declarations have no
-implementations; calling them will produce a link error until implemented.
+with an error until implemented. The residual, sigmoid, and box decoding
+declarations still lack standalone implementations.
 The root Makefile discovers sources in `layers/` as well as `kernels/`.
+SiLU now has a scalar baseline and AVX2/FMA implementation using polynomial
+exponential approximation and vector division. Standalone validation commands
+and numerical limits are documented in [`tests/silu/`](tests/silu/README.md).
 Conv correctness and performance tests have separate, unchanged Makefiles in
 [`tests/conv/`](tests/conv/README.md) and
 [`tests/conv_microkernel/`](tests/conv_microkernel/README.md).
@@ -58,10 +60,10 @@ The planned shared implementation can reuse Conv blocks and Ray's Concat layer;
 SPPF currently uses the AVX2/FMA conv1x1 kernel with fused SiLU.
 The planned Conv blocks call `conv2d_f32` and
 apply SiLU separately. The Conv kernel has no activation or runtime batch normalization;
-use BN-folded weights. `kernels/silu.c` is the shared activation placeholder.
+use BN-folded weights. `kernels/silu.c` implements the shared activation.
 Keep Chris's Conv implementation, ABI, and both standalone test directories
 unchanged when developing other layers. `tests/c2f/` provides runnable scalar
-reference comparisons; `tests/sppf/` remains reserved for future layer tests.
+reference comparisons; [`tests/sppf/`](tests/sppf/README.md) covers the SPPF layer.
 
 Shared integration work includes model scheduling, memory management,
 export/load format, end-to-end correctness tests, and benchmarks. Assign
