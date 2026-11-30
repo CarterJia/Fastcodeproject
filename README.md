@@ -16,6 +16,7 @@ Fastcodeproject/
 │   │   ├── conv.h                  # Chris: existing convolution ABI (unchanged)
 │   │   ├── conv_block.h            # Conv block interface placeholder
 │   │   ├── c2f.h, upsample.h       # Carter: layer interface placeholders
+│   │   ├── maxpool.h               # Ray: checked max-pool API and workspace sizing
 │   │   ├── sppf.h, concat.h        # Ray: layer interface placeholders
 │   │   ├── detect.h                # Detect interface placeholder; owner TBD
 │   │   ├── model.h                 # Placeholder for full-model interfaces
@@ -27,6 +28,7 @@ Fastcodeproject/
 │   │   ├── conv_block.c            # Chris: Conv composition; reuses kernels/conv.c
 │   │   ├── c2f.c                   # Carter: C2f and internal Bottlenecks
 │   │   ├── upsample.c              # Carter: nearest-neighbor upsampling
+│   │   ├── maxpool.c               # Ray: max-pool validation and kernel dispatch
 │   │   ├── sppf.c                  # Ray: SPPF composition
 │   │   ├── concat.c                # Ray: channel concatenation
 │   │   └── detect.c                # Detect composition; owner TBD
@@ -34,7 +36,7 @@ Fastcodeproject/
 │   ├── io.c                        # Planned weight and input loading
 │   ├── kernels/
 │   │   ├── conv.c                  # Chris: convolution plus bias
-│   │   ├── maxpool.c               # Ray: 5x5 max pooling
+│   │   ├── maxpool.c               # Ray: AVX2 separable 5x5 max pooling
 │   │   ├── dfl.c                   # Detect: softmax and weighted sum; owner TBD
 │   │   ├── silu.c                  # Shared Conv-block activation
 │   │   ├── sigmoid.c               # Detect: class sigmoid; owner TBD
@@ -78,7 +80,8 @@ implementation with its public ABI in `include/conv.h` and standalone tests in
 `csrc/tests/conv/` and `csrc/tests/conv_microkernel/`. These paths and workflows
 are preserved. `csrc/layers/c2f.c` now provides an independent scalar correctness
 baseline, with a caller-owned-buffer API in `csrc/include/c2f.h` and PyTorch
-comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Other kernels and
+comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Ray's AVX2 separable
+max-pool kernel uses caller-owned scratch. Other kernels and
 layers, full-model inference, and export tools remain scaffolding. Shared
 integration interfaces still need to be agreed; activations use FP32 NCHW.
 

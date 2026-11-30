@@ -2,7 +2,8 @@
 
 All kernels are written in C (C11). Python remains the reference and export
 layer. Chris's convolution kernel and an independent scalar C2f reference are
-implemented; the remaining kernels, layers, and full-model inference still
+implemented. Ray's AVX2 max pooling is also implemented;
+the remaining kernels, layers, and full-model inference still
 provide structure and proposed contracts.
 
 ## Build
@@ -19,7 +20,7 @@ make benchmarks
 
 `make test` currently reports five skipped suites, not numerical correctness.
 The inference executable without `--help` and both benchmark placeholders exit
-with an error until implemented. Except for Conv, kernel declarations have no
+with an error until implemented. Except for Conv and max pooling, kernel declarations have no
 implementations; calling them will produce a link error until implemented.
 The root Makefile discovers sources in `layers/` as well as `kernels/`.
 Conv correctness and performance tests have separate, unchanged Makefiles in
@@ -43,8 +44,12 @@ Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 `layers/` contains one implementation per layer type, reused throughout the
 model. `kernels/` contains reusable primitive computations. Each layer has a
 matching header in `include/`; `conv_block.h` is distinct from Chris's existing
-`conv.h`. Apart from the scalar C2f reference, new layer headers and C files
-are placeholders, not implemented APIs.
+`conv.h`. Apart from C2f and max pooling, new layer headers and C files
+are placeholders, not implemented APIs. Max pooling is exposed separately in
+`include/maxpool.h`: `maxpool5x5_workspace_floats` and `maxpool5x5_f32` accept
+caller-owned buffers, preserve NCHW dimensions, and require an AVX2 CPU.
+`layers/maxpool.c` owns workspace sizing and argument validation;
+`kernels/maxpool.c` only pads scratch and computes pooling maxima.
 Upsample and Concat moved from `kernels/` to `layers/`; do not duplicate them.
 
 C2f includes its Bottleneck composition. Its current scalar reference contains

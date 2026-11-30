@@ -4,6 +4,7 @@
 #include "conv_block.h"
 #include "c2f.h"
 #include "upsample.h"
+#include "maxpool.h"
 #include "sppf.h"
 #include "concat.h"
 #include "detect.h"
