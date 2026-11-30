@@ -2,7 +2,7 @@
 
 All kernels are written in C (C11). Python remains the reference and export
 layer. Chris's convolution kernel and an independent scalar C2f reference are
-implemented. Ray's AVX2 max pooling is also implemented;
+implemented. Ray's AVX2 max pooling and AVX2/FMA SPPF are also implemented;
 the remaining kernels, layers, and full-model inference still
 provide structure and proposed contracts.
 
@@ -44,7 +44,7 @@ Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 `layers/` contains one implementation per layer type, reused throughout the
 model. `kernels/` contains reusable primitive computations. Each layer has a
 matching header in `include/`; `conv_block.h` is distinct from Chris's existing
-`conv.h`. Apart from C2f and max pooling, new layer headers and C files
+`conv.h`. Apart from C2f, max pooling, and SPPF, new layer headers and C files
 are placeholders, not implemented APIs. Max pooling is exposed separately in
 `include/maxpool.h`: `maxpool5x5_workspace_floats` and `maxpool5x5_f32` accept
 caller-owned buffers, preserve NCHW dimensions, and require an AVX2 CPU.
@@ -55,7 +55,8 @@ Upsample and Concat moved from `kernels/` to `layers/`; do not duplicate them.
 C2f includes its Bottleneck composition. Its current scalar reference contains
 its own convolution/SiLU/add loops and places branches in concatenation order.
 The planned shared implementation can reuse Conv blocks and Ray's Concat layer;
-SPPF is also planned to reuse Conv blocks. These blocks call `conv2d_f32` and
+SPPF currently uses the AVX2/FMA conv1x1 kernel with fused SiLU.
+The planned Conv blocks call `conv2d_f32` and
 apply SiLU separately. The Conv kernel has no activation or runtime batch normalization;
 use BN-folded weights. `kernels/silu.c` is the shared activation placeholder.
 Keep Chris's Conv implementation, ABI, and both standalone test directories

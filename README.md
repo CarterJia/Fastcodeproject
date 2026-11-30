@@ -17,7 +17,7 @@ Fastcodeproject/
 │   │   ├── conv_block.h            # Conv block interface placeholder
 │   │   ├── c2f.h, upsample.h       # Carter: layer interface placeholders
 │   │   ├── maxpool.h               # Ray: checked max-pool API and workspace sizing
-│   │   ├── sppf.h, concat.h        # Ray: layer interface placeholders
+│   │   ├── sppf.h, concat.h        # Ray: SPPF API and Concat placeholder
 │   │   ├── detect.h                # Detect interface placeholder; owner TBD
 │   │   ├── model.h                 # Placeholder for full-model interfaces
 │   │   └── io.h                    # Placeholder for data-loading interfaces
@@ -81,7 +81,7 @@ implementation with its public ABI in `include/conv.h` and standalone tests in
 are preserved. `csrc/layers/c2f.c` now provides an independent scalar correctness
 baseline, with a caller-owned-buffer API in `csrc/include/c2f.h` and PyTorch
 comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Ray's AVX2 separable
-max-pool kernel uses caller-owned scratch. Other kernels and
+max-pool kernel and AVX2/FMA SPPF layer use caller-owned scratch. Other kernels and
 layers, full-model inference, and export tools remain scaffolding. Shared
 integration interfaces still need to be agreed; activations use FP32 NCHW.
 
