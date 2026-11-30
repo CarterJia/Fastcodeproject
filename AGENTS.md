@@ -1,0 +1,7 @@
+# Code execution
+
+- Run all project code execution on ECE006 (`rayhsieh@ece006.ece.local.cmu.edu`) via SSH automatically, including builds, tests, benchmarks, analysis scripts, and assembly generation. Do not run project code locally or on another host unless the user explicitly requests it.
+- Local file inspection, editing, Git operations, and SSH/file-transfer tooling are allowed to prepare remote execution. Sync the current working files, including relevant uncommitted changes, before running them remotely, and verify the remote hostname is `ece006`.
+- Reuse one authenticated SSH connection for the conversation, with keepalives (`ServerAliveInterval=30`, `ServerAliveCountMax=6`) and a persistent interactive session or supported connection multiplexing. Reconnect only if necessary.
+- Prefer existing SSH keys or an agent. Whenever a password is required, always open a visible interactive authentication window with masked input for the user. Do not rely on an agent-only terminal session that the user cannot see. Never request the password in chat, read it back, or put it in tool arguments, command lines, environment variables, files, logs, or conversation output. Preserve host-key verification.
+- If authentication or connectivity prevents remote execution, report the blocker and request the safe authentication/network action needed; do not silently fall back to local execution.
