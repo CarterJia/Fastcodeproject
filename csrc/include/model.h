@@ -3,6 +3,28 @@
 
 #include "tensor.h"
 
-/* TODO: Define model weights, loading, forward execution, and release interfaces. */
+enum { YOLO_INPUT_SIDE = 640, YOLO_FEATURES = 22, YOLO_CONVOLUTIONS = 63,
+       YOLO_CLASSES = 80, YOLO_BOX_BINS = 16 };
+
+typedef struct {
+    int cin, cout, kernel;
+    float *weight, *bias;
+} YoloConv;
+
+/* Single-image YOLOv8n. All pointers are views owned by this model.
+ * parameters stores each convolution's OIHW weights followed by its bias.
+ * first_conv[i] indexes the first convolution of module i (22 is Detect).
+ * predictions uses [1, 4 + classes, 1, candidates] in contiguous storage. */
+typedef struct {
+    Tensor input, features[YOLO_FEATURES], predictions;
+    size_t first_conv[YOLO_FEATURES + 1];
+    YoloConv conv[YOLO_CONVOLUTIONS];
+    float *parameters, *scratch;
+    size_t parameter_count, scratch_count;
+} YoloModel;
+
+/* Allocate once. Fill parameters and input.data before using the model. */
+YoloModel *yolo_model_create(void);
+void yolo_model_destroy(YoloModel *model);
 
 #endif

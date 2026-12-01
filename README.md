@@ -19,10 +19,10 @@ Fastcodeproject/
 │   │   ├── maxpool.h               # Ray: checked max-pool API and workspace sizing
 │   │   ├── sppf.h, concat.h        # Ray: SPPF API and Concat placeholder
 │   │   ├── detect.h                # Detect interface placeholder; owner TBD
-│   │   ├── model.h                 # Placeholder for full-model interfaces
-│   │   └── io.h                    # Placeholder for data-loading interfaces
+│   │   ├── model.h                 # Native model setup and buffer ownership
+│   │   └── io.h                    # Raw FP32 input and weight loading
 │   ├── main.c                      # Program entry point
-│   ├── model.c                     # Planned layer scheduling and skip connections
+│   ├── model.c                     # Allocation and release of native model storage
 │   ├── blocks.c                    # Compatibility placeholder; assembly is in layers/
 │   ├── layers/                     # One implementation per layer type
 │   │   ├── conv_block.c            # Chris: Conv composition; reuses kernels/conv.c
@@ -33,7 +33,7 @@ Fastcodeproject/
 │   │   ├── concat.c                # Ray: channel concatenation
 │   │   └── detect.c                # Detect composition; owner TBD
 │   ├── tensor.c                    # Planned tensor allocation and release
-│   ├── io.c                        # Planned weight and input loading
+│   ├── io.c                        # Exact-size FP32 file reader
 │   ├── kernels/
 │   │   ├── conv.c                  # Chris: convolution plus bias
 │   │   ├── maxpool.c               # Ray: AVX2 separable 5x5 max pooling
@@ -51,7 +51,7 @@ Fastcodeproject/
 ├── tests/                          # Correctness-test entry points (currently skipped)
 ├── benchmarks/                     # Kernel and full-model benchmark placeholders
 ├── tools/
-│   ├── export_weights.py           # Placeholder for exporting BN-folded weights
+│   ├── export_weights.py           # Optional offline checkpoint converter
 │   └── export_test_vectors.py      # Placeholder for exporting inputs/reference outputs
 ├── test_data/                      # Input images for the Python baselines
 ├── yolov8n.pt                      # Pretrained checkpoint used by Python
@@ -70,10 +70,9 @@ layer headers, while `blocks.c` remains a compatibility placeholder. Headers dec
 shared interfaces, while `.c` files implement them and are compiled and linked
 by the Makefile. All kernels use C, and code comments use English.
 
-The Python baselines provide reference behavior. The planned export tools will
-produce weights and test vectors for the C implementation; C does not directly
-load the `.pt` checkpoint. Model assembly, memory management, export/loading,
-testing, and benchmarking are shared integration tasks that need assigned owners.
+The Python baselines provide reference behavior. The native program loads fused
+weights and a preprocessed image into model-owned buffers. Full-model execution
+and validation are pending. [Native setup and file format](csrc/README.md#build)
 
 **Current status:** Chris's `kernels/conv.c` contains an AVX-512 convolution
 implementation with its public ABI in `include/conv.h` and standalone tests in
@@ -82,14 +81,14 @@ are preserved. `csrc/layers/c2f.c` now provides an independent scalar correctnes
 baseline, with a caller-owned-buffer API in `csrc/include/c2f.h` and PyTorch
 comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Ray's AVX2 separable
 max-pool kernel and AVX2/FMA SPPF layer use caller-owned scratch. Other kernels and
-layers, full-model inference, and export tools remain scaffolding. Shared
+layers, full-model inference, and test-vector export remain scaffolding. Shared
 integration interfaces still need to be agreed; activations use FP32 NCHW.
 
 On ECE006 (`ece006.ece.local.cmu.edu`), the Linux AVX2 project machine, from the repository root:
 
 ```bash
-make                    # Build the C skeleton, including layers/
-./build/yolov8n --help   # Display the skeleton status
+make                    # Build the native executable
+./build/yolov8n --setup weights.f32 input.f32
 make test               # Currently reports five skipped integration test suites
 make benchmarks         # Build benchmark placeholders; no timing results yet
 ```
@@ -570,10 +569,7 @@ Source locations identify computation definitions or call sites in this reposito
 
 These nine entries describe functionality, not nine mandatory separate kernels. Conv, SiLU, and residual addition can be fused; so can DFL and decoding. Concat and Upsample mainly move data and need not receive the same optimization priority as convolution.
 
-## C implementation skeleton
+## Native C implementation
 
-The team C11 implementation lives in [`csrc/`](csrc/README.md). Run `make`
-to build the skeleton, `make test` to run the test entry points, and
-`make benchmarks` to build the benchmark entry points. Kernels, inference,
-and numerical tests are not implemented yet; test placeholders report skips.
-See the C README for ownership, proposed data contracts, and integration steps.
+Run `make` to build the native executable. `make test` and `make benchmarks`
+are separate targets. [C interfaces and build instructions](csrc/README.md)

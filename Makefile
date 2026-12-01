@@ -15,6 +15,8 @@ BENCH_BINS := $(BUILD)/benchmarks/bench_kernels $(BUILD)/benchmarks/bench_model
 .PHONY: all test benchmarks
 all: $(BUILD)/yolov8n
 
+$(BUILD)/csrc/kernels/conv.o: override CFLAGS += -mavx2 -mfma
+
 $(BUILD)/yolov8n: $(BUILD)/csrc/main.o $(CORE_OBJECTS)
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
