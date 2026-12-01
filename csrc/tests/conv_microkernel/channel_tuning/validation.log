@@ -1,0 +1,4 @@
+clang -O1 -g -mavx2 -mfma -fsanitize=address,undefined bench.c kernels.c -lm -o sanitize
+./sanitize check
+PASS 288 reference/unaligned/guard cases
+shape,ci,co,hi,wi,k,variant,name,tile,stride,round,ns,fpc,gflops

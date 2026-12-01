@@ -34,83 +34,128 @@
  * Thus 16 filters, each with 3*3*3=27 weights; other layers differ.
  */
 
-void conv2d_f32(float *x,float *y,float *w,float *b,int ni,int wi,int hi,int wo,int ho,int ci,int co,int s,int k) {
-    if(k==3) tile_k3(x,y,w,b,ni,wi,hi,wo,ho,ci,co,s,k);
-    else if(k==1) tile_k1(x,y,w,b,ni,wi,hi,wo,ho,ci,co,s,k);
-    else abort();
-}
-
 // k fixed at 3
-void tile_k3 (
-    float *x, float *y, float *w, float *b, int ni, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
+void conv2d_f32s1 (
+    float *x, float *y, float *w, float *b, int in, int iw, int ih, int wi, int hi, int wo, int ho, int ci, int co, int s, int k
 ) {
     // stride 1, no bias
     #pragma GCC unroll 1
-    for (int ico = 0; ico < co; ico+=4) {
-        // init 3 * 4 vectors of y to zero
+    for (int ico = 0; ico < co; ico+=16) { // ci
+        // init 6 * 2 vectors of y to 0. each group of 2 is 16 output channels for one pixel
         __m256 y00 = _mm256_setzero_ps();
         __m256 y01 = _mm256_setzero_ps();
-        __m256 y02 = _mm256_setzero_ps();
-        __m256 y03 = _mm256_setzero_ps();
 
         __m256 y10 = _mm256_setzero_ps();
         __m256 y11 = _mm256_setzero_ps();
-        __m256 y12 = _mm256_setzero_ps();
-        __m256 y13 = _mm256_setzero_ps();
 
         __m256 y20 = _mm256_setzero_ps();
         __m256 y21 = _mm256_setzero_ps();
-        __m256 y22 = _mm256_setzero_ps();
-        __m256 y23 = _mm256_setzero_ps();
-        #pragma GCC unroll 1
-        for (int ici = 0; ici < ci; ici++) {
+
+        __m256 y30 = _mm256_setzero_ps();
+        __m256 y31 = _mm256_setzero_ps();
+
+        __m256 y40 = _mm256_setzero_ps();
+        __m256 y41 = _mm256_setzero_ps();
+
+        __m256 y50 = _mm256_setzero_ps();
+        __m256 y51 = _mm256_setzero_ps();
+
+        #pragma GCC unroll 3
+        for (int ikh = 0; ikh < 3; ikh++) { // kernel height
             #pragma GCC unroll 3
-            for (int ik = 0; ik < 3; ik++) {
-                #pragma GCC unroll 3
-                for (int jk = 0; jk < 3; jk++) {
+            for (int ikw = 0; ikw < 3; ikw++) { // kernel width
+                #pragma GCC unroll 1
+                for (int ici = 0; ici < ci; ici++) { // ci
 
-                    // 3 vectors of a
-                    __m256 x0 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 0 * 8);
-                    __m256 x1 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 1 * 8);
-                    __m256 x2 = _mm256_loadu_ps(x + ni * (ci * hi * wi) + (ici * (hi * wi)) + ik * wi + jk + 2 * 8);
+                    // 2 vectors of w
+                    __m256 w0 = _mm256_loadu_ps(w + 
+                                                    ikh * (3 * ci * co) +   // kernel height index
+                                                    ikw * (ci * co) +       // kernel width index
+                                                    ici * co +              // input channel index
+                                                    ico +                   // output channel index
+                                                    0);
+                    __m256 w1 = _mm256_loadu_ps(w + 
+                                                    ikh * (3 * ci * co) + 
+                                                    ikw * (ci * co) + 
+                                                    ici * co + 
+                                                    ico + 
+                                                    8);
 
-                    // 4 channels of w
-                    __m256 w0 = _mm256_broadcast_ss(w + ((ico + 0) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
-                    y00 = _mm256_fmadd_ps(x0, w0, y00);
-                    y10 = _mm256_fmadd_ps(x1, w0, y10);
-                    y20 = _mm256_fmadd_ps(x2, w0, y20);
-                    __m256 w1 = _mm256_broadcast_ss(w + ((ico + 1) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
-                    y01 = _mm256_fmadd_ps(x0, w1, y01);
-                    y11 = _mm256_fmadd_ps(x1, w1, y11);
-                    y21 = _mm256_fmadd_ps(x2, w1, y21);
+                    // 6 pixels of x
+                    // x(0, 0)
+                    __m256 x0 = _mm256_broadcast_ss(x + 
+                                                    in * (hi * wi * ci) +               // batch index
+                                                    ((ih+0) + ikh) * (wi * ci) +    // input height index
+                                                    ((iw+0) + ikw) * ci +           // input width index
+                                                    ici);                               // input channel index
+                    y00 = _mm256_fmadd_ps(w0, x0, y00);
+                    y01 = _mm256_fmadd_ps(w1, x0, y01);
 
-                    // FMA
-                    __m256 w2 = _mm256_broadcast_ss(w + ((ico + 2) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
-                    y02 = _mm256_fmadd_ps(x0, w2, y02);
-                    y12 = _mm256_fmadd_ps(x1, w2, y12);
-                    y22 = _mm256_fmadd_ps(x2, w2, y22);
-                    __m256 w3 = _mm256_broadcast_ss(w + ((ico + 3) * (ci * k * k)) + (ici * (k * k)) +(ik * k) + (jk));
-                    y03 = _mm256_fmadd_ps(x0, w3, y03);
-                    y13 = _mm256_fmadd_ps(x1, w3, y13);
-                    y23 = _mm256_fmadd_ps(x2, w3, y23);
+                    // x(0, 1)
+                    __m256 x1 = _mm256_broadcast_ss(x + 
+                                                    in * (hi * wi * ci) + 
+                                                    ((ih+0) + ikh) * (wi * ci) +
+                                                    ((iw+1) + ikw) * ci + 
+                                                    ici);
+                    y10 = _mm256_fmadd_ps(w0, x1, y10);
+                    y11 = _mm256_fmadd_ps(w1, x1, y11);
+
+                    // x(0, 2)
+                    __m256 x2 = _mm256_broadcast_ss(x + 
+                                                    in * (hi * wi * ci) + 
+                                                    ((ih+0) + ikh) * (wi * ci) +
+                                                    ((iw+2) + ikw) * ci + 
+                                                    ici);
+                    y20 = _mm256_fmadd_ps(w0, x2, y20);
+                    y21 = _mm256_fmadd_ps(w1, x2, y21);
+
+                    // x(0, 3)
+                    __m256 x3 = _mm256_broadcast_ss(x + 
+                                                    in * (hi * wi * ci) + 
+                                                    ((ih+0) + ikh) * (wi * ci) +
+                                                    ((iw+3) + ikw) * ci + 
+                                                    ici);
+                    y30 = _mm256_fmadd_ps(w0, x3, y30);
+                    y31 = _mm256_fmadd_ps(w1, x3, y31);
+
+                    // x(0, 4)
+                    __m256 x4 = _mm256_broadcast_ss(x + 
+                                                    in * (hi * wi * ci) + 
+                                                    ((ih+0) + ikh) * (wi * ci) +
+                                                    ((iw+4) + ikw) * ci + 
+                                                    ici);
+                    y40 = _mm256_fmadd_ps(w0, x4, y40);
+                    y41 = _mm256_fmadd_ps(w1, x4, y41);
+
+                    // x(0, 5)
+                    __m256 x5 = _mm256_broadcast_ss(x + 
+                                                    in * (hi * wi * ci) + 
+                                                    ((ih+0) + ikh) * (wi * ci) +
+                                                    ((iw+5) + ikw) * ci + 
+                                                    ici);
+                    y50 = _mm256_fmadd_ps(w0, x5, y50);
+                    y51 = _mm256_fmadd_ps(w1, x5, y51);
                 }
             }
         }
         // store
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 0 * 8, y00);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 0 * 8, y01);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 0 * 8, y02);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 0 * 8, y03);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+0) * (co)) + ico + 0, y00);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+0) * (co)) + ico + 8, y01);
 
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 1 * 8, y10);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 1 * 8, y11);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 1 * 8, y12);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 1 * 8, y13);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+1) * (co)) + ico + 0, y10);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+1) * (co)) + ico + 8, y11);
 
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 0) * (wo * ho)) + 2 * 8, y20);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 1) * (wo * ho)) + 2 * 8, y21);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 2) * (wo * ho)) + 2 * 8, y22);
-        _mm256_storeu_ps(y + ni * (co * ho * wo) + ((ico + 3) * (wo * ho)) + 2 * 8, y23);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+2) * (co)) + ico + 0, y20);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+2) * (co)) + ico + 8, y21);
+
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+3) * (co)) + ico + 0, y30);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+3) * (co)) + ico + 8, y31);
+
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+4) * (co)) + ico + 0, y40);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+4) * (co)) + ico + 8, y41);
+
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+5) * (co)) + ico + 0, y50);
+        _mm256_storeu_ps(y + in * (ho * wo * co) + ((ih+0) * (wo * co)) + ((iw+5) * (co)) + ico + 8, y51);
     }
 }
 

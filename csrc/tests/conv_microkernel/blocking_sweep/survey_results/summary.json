@@ -1,0 +1,434 @@
+[
+  [
+    "ece019",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          2,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 23.08152,
+        "confirm_fpc": 22.72734,
+        "baseline_fpc": 19.02229
+      },
+      {
+        "shape": 1,
+        "config": [
+          2,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 23.57772,
+        "confirm_fpc": 23.26604,
+        "baseline_fpc": 19.29547
+      },
+      {
+        "shape": 2,
+        "config": [
+          3,
+          128,
+          16,
+          1
+        ],
+        "sweep_fpc": 20.30519,
+        "confirm_fpc": 19.88097,
+        "baseline_fpc": 19.80008
+      },
+      {
+        "shape": 3,
+        "config": [
+          4,
+          16,
+          64,
+          1
+        ],
+        "sweep_fpc": 23.25662,
+        "confirm_fpc": 22.42468,
+        "baseline_fpc": 19.12015
+      }
+    ]
+  ],
+  [
+    "ece020",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          3,
+          32,
+          16,
+          1
+        ],
+        "sweep_fpc": 22.11604,
+        "confirm_fpc": 22.20439,
+        "baseline_fpc": 18.82397
+      },
+      {
+        "shape": 1,
+        "config": [
+          2,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 23.79688,
+        "confirm_fpc": 23.25613,
+        "baseline_fpc": 19.57874
+      },
+      {
+        "shape": 2,
+        "config": [
+          4,
+          128,
+          64,
+          4
+        ],
+        "sweep_fpc": 20.17068,
+        "confirm_fpc": 20.03484,
+        "baseline_fpc": 19.42942
+      },
+      {
+        "shape": 3,
+        "config": [
+          1,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 23.56545,
+        "confirm_fpc": 22.47903,
+        "baseline_fpc": 19.03383
+      }
+    ]
+  ],
+  [
+    "ece022",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          2,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 21.56647,
+        "confirm_fpc": 22.17309,
+        "baseline_fpc": 18.55052
+      },
+      {
+        "shape": 1,
+        "config": [
+          4,
+          16,
+          64,
+          1
+        ],
+        "sweep_fpc": 23.53778,
+        "confirm_fpc": 22.35514,
+        "baseline_fpc": 18.7699
+      },
+      {
+        "shape": 2,
+        "config": [
+          3,
+          64,
+          16,
+          1
+        ],
+        "sweep_fpc": 20.18767,
+        "confirm_fpc": 15.66647,
+        "baseline_fpc": 15.77859
+      },
+      {
+        "shape": 3,
+        "config": [
+          1,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 22.98937,
+        "confirm_fpc": 20.78564,
+        "baseline_fpc": 17.25542
+      }
+    ]
+  ],
+  [
+    "ece024",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          3,
+          32,
+          64,
+          1
+        ],
+        "sweep_fpc": 20.67716,
+        "confirm_fpc": 21.27298,
+        "baseline_fpc": 18.09665
+      },
+      {
+        "shape": 1,
+        "config": [
+          4,
+          16,
+          64,
+          1
+        ],
+        "sweep_fpc": 21.46544,
+        "confirm_fpc": 22.02677,
+        "baseline_fpc": 19.0543
+      },
+      {
+        "shape": 2,
+        "config": [
+          2,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 15.79847,
+        "confirm_fpc": 15.67034,
+        "baseline_fpc": 15.5795
+      },
+      {
+        "shape": 3,
+        "config": [
+          4,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 17.91484,
+        "confirm_fpc": 17.79328,
+        "baseline_fpc": 14.83264
+      }
+    ]
+  ],
+  [
+    "ece023",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          2,
+          32,
+          64,
+          4
+        ],
+        "sweep_fpc": 17.47474,
+        "confirm_fpc": 27.63723,
+        "baseline_fpc": 25.72107
+      },
+      {
+        "shape": 1,
+        "config": [
+          1,
+          8,
+          64,
+          1
+        ],
+        "sweep_fpc": 19.86234,
+        "confirm_fpc": 25.27776,
+        "baseline_fpc": 26.89961
+      },
+      {
+        "shape": 2,
+        "config": [
+          3,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 15.48431,
+        "confirm_fpc": 22.81481,
+        "baseline_fpc": 23.20978
+      },
+      {
+        "shape": 3,
+        "config": [
+          1,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 26.67321,
+        "confirm_fpc": 26.95455,
+        "baseline_fpc": 24.48236
+      }
+    ]
+  ],
+  [
+    "ece017",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          3,
+          16,
+          16,
+          4
+        ],
+        "sweep_fpc": 21.35048,
+        "confirm_fpc": 19.63897,
+        "baseline_fpc": 17.9285
+      },
+      {
+        "shape": 1,
+        "config": [
+          4,
+          16,
+          16,
+          4
+        ],
+        "sweep_fpc": 25.63872,
+        "confirm_fpc": 20.42972,
+        "baseline_fpc": 20.56632
+      },
+      {
+        "shape": 2,
+        "config": [
+          3,
+          128,
+          16,
+          4
+        ],
+        "sweep_fpc": 22.90699,
+        "confirm_fpc": 17.62151,
+        "baseline_fpc": 17.85152
+      },
+      {
+        "shape": 3,
+        "config": [
+          1,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 24.79846,
+        "confirm_fpc": 21.76983,
+        "baseline_fpc": 16.4739
+      }
+    ]
+  ],
+  [
+    "ece021",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          2,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 26.10759,
+        "confirm_fpc": 25.98558,
+        "baseline_fpc": 21.72906
+      },
+      {
+        "shape": 1,
+        "config": [
+          3,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 26.90322,
+        "confirm_fpc": 26.7398,
+        "baseline_fpc": 22.75478
+      },
+      {
+        "shape": 2,
+        "config": [
+          3,
+          128,
+          16,
+          1
+        ],
+        "sweep_fpc": 23.28545,
+        "confirm_fpc": 23.32633,
+        "baseline_fpc": 23.40575
+      },
+      {
+        "shape": 3,
+        "config": [
+          4,
+          16,
+          64,
+          1
+        ],
+        "sweep_fpc": 26.78104,
+        "confirm_fpc": 25.72402,
+        "baseline_fpc": 21.9411
+      }
+    ]
+  ],
+  [
+    "ece018",
+    "OK",
+    [
+      {
+        "shape": 0,
+        "config": [
+          2,
+          32,
+          64,
+          4
+        ],
+        "sweep_fpc": 25.93514,
+        "confirm_fpc": 26.1738,
+        "baseline_fpc": 22.05939
+      },
+      {
+        "shape": 1,
+        "config": [
+          2,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 27.13625,
+        "confirm_fpc": 27.00056,
+        "baseline_fpc": 23.16068
+      },
+      {
+        "shape": 2,
+        "config": [
+          2,
+          32,
+          16,
+          4
+        ],
+        "sweep_fpc": 23.25274,
+        "confirm_fpc": 23.10473,
+        "baseline_fpc": 23.24058
+      },
+      {
+        "shape": 3,
+        "config": [
+          3,
+          16,
+          64,
+          4
+        ],
+        "sweep_fpc": 26.79979,
+        "confirm_fpc": 26.57806,
+        "baseline_fpc": 21.89507
+      }
+    ]
+  ]
+]

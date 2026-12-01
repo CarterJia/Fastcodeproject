@@ -1,0 +1,4 @@
+shape,ci,co,hi,wi,k,variant,name,tile,stride,round,ns,fpc,gflops,actual_fpc,core_GHz,instructions_per_output
+4,64,64,80,80,3,0,t6_k3_s1_u1,6,1,0,29157.347,23.76365,75.85875,nan,nan,nan
+4,64,64,80,80,3,0,t6_k3_s1_u1,6,1,1,29480.256,23.50336,75.02784,nan,nan,nan
+4,64,64,80,80,3,0,t6_k3_s1_u1,6,1,2,33694.682,20.56371,65.64359,nan,nan,nan

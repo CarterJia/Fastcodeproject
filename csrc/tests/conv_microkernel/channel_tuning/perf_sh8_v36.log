@@ -1,0 +1,6 @@
+PASS 1 reference/unaligned/guard cases
+4763233903,,cycles:u,1735652403,100.00,,
+17432866835,,instructions:u,1735652403,100.00,3.66,insn per cycle
+65664381,,l1d.replacement:u,1735652403,100.00,,
+20159,,l2_rqsts.miss:u,1735652403,100.00,,
+14493897,,idq_uops_not_delivered.core:u,1735652403,100.00,,

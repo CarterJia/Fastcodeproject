@@ -1,0 +1,147 @@
+Iterations:        100
+Instructions:      2400
+Total Cycles:      614
+Total uOps:        2400
+
+Dispatch Width:    6
+uOps Per Cycle:    3.91
+IPC:               3.91
+Block RThroughput: 6.0
+
+
+Instruction Info:
+[1]: #uOps
+[2]: Latency
+[3]: RThroughput
+[4]: MayLoad
+[5]: MayStore
+[6]: HasSideEffects (U)
+
+[1]    [2]    [3]    [4]    [5]    [6]    Instructions:
+ 1      7     0.50    *                   vmovups	ymm13, ymmword ptr [rdx]
+ 1      7     0.50    *                   vmovups	ymm12, ymmword ptr [rdx + 32]
+ 1      7     0.50    *                   vbroadcastss	ymm14, dword ptr [rax]
+ 1      4     0.50                        vfmadd231ps	ymm11, ymm14, ymm13
+ 1      4     0.50                        vfmadd231ps	ymm10, ymm14, ymm12
+ 1      7     0.50    *                   vbroadcastss	ymm14, dword ptr [r11 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm9, ymm14, ymm13
+ 1      4     0.50                        vfmadd231ps	ymm8, ymm14, ymm12
+ 1      7     0.50    *                   vbroadcastss	ymm14, dword ptr [r10 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm7, ymm14, ymm13
+ 1      4     0.50                        vfmadd231ps	ymm6, ymm14, ymm12
+ 1      7     0.50    *                   vbroadcastss	ymm14, dword ptr [r9 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm5, ymm14, ymm13
+ 1      4     0.50                        vfmadd231ps	ymm4, ymm14, ymm12
+ 1      7     0.50    *                   vbroadcastss	ymm14, dword ptr [r8 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm3, ymm14, ymm13
+ 1      4     0.50                        vfmadd231ps	ymm2, ymm14, ymm12
+ 1      7     0.50    *                   vbroadcastss	ymm14, dword ptr [rdi + rax]
+ 1      4     0.50                        vfmadd231ps	ymm1, ymm14, ymm13
+ 1      4     0.50                        vfmadd231ps	ymm0, ymm14, ymm12
+ 1      1     0.25                        add	rax, 4
+ 1      1     0.25                        add	rdx, 64
+ 1      1     0.25                        cmp	rsi, rax
+ 1      1     0.50                        jne	Lloop
+
+
+Dynamic Dispatch Stall Cycles:
+RAT     - Register unavailable:                      0
+RCU     - Retire tokens unavailable:                 0
+SCHEDQ  - Scheduler full:                            543  (88.4%)
+LQ      - Load queue full:                           0
+SQ      - Store queue full:                          0
+GROUP   - Static restrictions on the dispatch group: 0
+USH     - Uncategorised Structural Hazard:           0
+
+
+Dispatch Logic - number of cycles where we saw N micro opcodes dispatched:
+[# dispatched], [# cycles]
+ 0,              33  (5.4%)
+ 2,              1  (0.2%)
+ 3,              178  (29.0%)
+ 4,              183  (29.8%)
+ 5,              182  (29.6%)
+ 6,              37  (6.0%)
+
+
+Schedulers - number of cycles where we saw N micro opcodes issued:
+[# issued], [# cycles]
+ 0,          6  (1.0%)
+ 2,          30  (4.9%)
+ 3,          182  (29.6%)
+ 4,          193  (31.4%)
+ 5,          196  (31.9%)
+ 6,          7  (1.1%)
+
+Scheduler's queue usage:
+[1] Resource name.
+[2] Average number of used buffer entries.
+[3] Maximum number of used buffer entries.
+[4] Total number of buffer entries.
+
+ [1]            [2]        [3]        [4]
+SKXPortAny       56         60         60
+
+
+Retire Control Unit - number of cycles where we saw N instructions retired:
+[# retired], [# cycles]
+ 0,           12  (2.0%)
+ 1,           1  (0.2%)
+ 2,           1  (0.2%)
+ 3,           500  (81.4%)
+ 6,           1  (0.2%)
+ 9,           99  (16.1%)
+
+Total ROB Entries:                224
+Max Used ROB Entries:             138  ( 61.6% )
+Average Used ROB Entries per cy:  127  ( 56.7% )
+
+
+Register File statistics:
+Total number of mappings created:    2500
+Max number of mappings used:         144
+
+
+Resources:
+[0]   - SKXDivider
+[1]   - SKXFPDivider
+[2]   - SKXPort0
+[3]   - SKXPort1
+[4]   - SKXPort2
+[5]   - SKXPort3
+[6]   - SKXPort4
+[7]   - SKXPort5
+[8]   - SKXPort6
+[9]   - SKXPort7
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    
+ -      -     6.01   6.01   4.00   4.00    -     1.98   2.00    -     
+
+Resource pressure by instruction:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    Instructions:
+ -      -      -      -      -     1.00    -      -      -      -     vmovups	ymm13, ymmword ptr [rdx]
+ -      -      -      -     1.00    -      -      -      -      -     vmovups	ymm12, ymmword ptr [rdx + 32]
+ -      -      -      -      -     1.00    -      -      -      -     vbroadcastss	ymm14, dword ptr [rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm11, ymm14, ymm13
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm10, ymm14, ymm12
+ -      -      -      -     1.00    -      -      -      -      -     vbroadcastss	ymm14, dword ptr [r11 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm9, ymm14, ymm13
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm8, ymm14, ymm12
+ -      -      -      -      -     1.00    -      -      -      -     vbroadcastss	ymm14, dword ptr [r10 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm7, ymm14, ymm13
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm6, ymm14, ymm12
+ -      -      -      -     1.00    -      -      -      -      -     vbroadcastss	ymm14, dword ptr [r9 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm5, ymm14, ymm13
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm4, ymm14, ymm12
+ -      -      -      -      -     1.00    -      -      -      -     vbroadcastss	ymm14, dword ptr [r8 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm3, ymm14, ymm13
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm2, ymm14, ymm12
+ -      -      -      -     1.00    -      -      -      -      -     vbroadcastss	ymm14, dword ptr [rdi + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm1, ymm14, ymm13
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm0, ymm14, ymm12
+ -      -      -      -      -      -      -     0.98   0.02    -     add	rax, 4
+ -      -      -      -      -      -      -     0.02   0.98    -     add	rdx, 64
+ -      -      -     0.01    -      -      -     0.98   0.01    -     cmp	rsi, rax
+ -      -     0.01    -      -      -      -      -     0.99    -     jne	Lloop

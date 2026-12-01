@@ -1,27 +1,17 @@
-ROOT := ../../..
-PYTHON ?= $(ROOT)/.venv/bin/python
-CC = cc
-CFLAGS ?= -O3 -std=c11 -Wall -Wextra -Wpedantic
-CPPFLAGS += -I$(ROOT)/csrc/include
+CC = gcc
+CPPFLAGS += -I../../include
+CFLAGS ?= -O3 -std=c11 -mavx2 -mfma -mtune=skylake -Wall -Wextra
 LDLIBS += -lm
-BUILD ?= $(ROOT)/build/conv
-DATA ?= $(ROOT)/artifacts/conv/small
-SUITE ?= small
-ITERATIONS ?= 10
-WARMUP ?= 2
-.PHONY: all generate test bench FORCE
-all: $(BUILD)/driver
+KERNEL := ../../kernels/conv.c
 
-# Rebuild this small executable on each make, including after flag changes.
-$(BUILD)/driver: driver.c $(ROOT)/csrc/kernels/conv.c $(ROOT)/csrc/include/conv.h FORCE
-	@mkdir -p $(BUILD)
-	$(CC) $(CPPFLAGS) $(CFLAGS) driver.c $(ROOT)/csrc/kernels/conv.c $(LDFLAGS) $(LDLIBS) -o $@
+.PHONY: all clean
+all: driver conv.s
 
-generate:
-	$(PYTHON) generate.py --suite $(SUITE) --output $(DATA)
+driver: driver.c $(KERNEL) ../../include/conv.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) driver.c $(KERNEL) $(LDFLAGS) $(LDLIBS) -o $@
 
-test: all
-	$(BUILD)/driver $(DATA)/manifest.txt 0 0
+conv.s: $(KERNEL) ../../include/conv.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -S -masm=intel $(KERNEL) -o $@
 
-bench: all
-	$(BUILD)/driver $(DATA)/manifest.txt $(ITERATIONS) $(WARMUP)
+clean:
+	rm -f driver conv.s

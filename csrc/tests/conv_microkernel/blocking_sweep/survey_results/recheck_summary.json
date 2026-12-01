@@ -1,0 +1,257 @@
+[
+  [
+    "ece018",
+    [
+      {
+        "shape": 0,
+        "cfg": 32,
+        "results": {
+          "baseline": {
+            "fpc": 21.95077,
+            "gflops": 70.07153,
+            "ns": 101009.473,
+            "min_fpc": 21.77009,
+            "max_fpc": 22.01581
+          },
+          "blocked": {
+            "fpc": 25.9315,
+            "gflops": 82.77895,
+            "ns": 85503.48,
+            "min_fpc": 24.70968,
+            "max_fpc": 26.06308
+          }
+        }
+      },
+      {
+        "shape": 1,
+        "cfg": 28,
+        "results": {
+          "baseline": {
+            "fpc": 23.13853,
+            "gflops": 73.86319,
+            "ns": 71868.221,
+            "min_fpc": 22.98017,
+            "max_fpc": 23.26182
+          },
+          "blocked": {
+            "fpc": 26.95143,
+            "gflops": 86.03478,
+            "ns": 61700.814,
+            "min_fpc": 24.93735,
+            "max_fpc": 27.17809
+          }
+        }
+      },
+      {
+        "shape": 2,
+        "cfg": 28,
+        "results": {
+          "baseline": {
+            "fpc": 23.24792,
+            "gflops": 74.21239,
+            "ns": 71530.053,
+            "min_fpc": 22.9445,
+            "max_fpc": 23.38517
+          },
+          "blocked": {
+            "fpc": 22.42466,
+            "gflops": 71.58435,
+            "ns": 74156.094,
+            "min_fpc": 21.73406,
+            "max_fpc": 22.53296
+          }
+        }
+      },
+      {
+        "shape": 3,
+        "cfg": 48,
+        "results": {
+          "baseline": {
+            "fpc": 22.1284,
+            "gflops": 70.63859,
+            "ns": 300595.828,
+            "min_fpc": 21.83114,
+            "max_fpc": 22.14959
+          },
+          "blocked": {
+            "fpc": 26.62189,
+            "gflops": 84.98272,
+            "ns": 249858.621,
+            "min_fpc": 26.14793,
+            "max_fpc": 26.77094
+          }
+        }
+      }
+    ]
+  ],
+  [
+    "ece021",
+    [
+      {
+        "shape": 0,
+        "cfg": 32,
+        "results": {
+          "baseline": {
+            "fpc": 19.06033,
+            "gflops": 60.84456,
+            "ns": 116327.385,
+            "min_fpc": 16.03202,
+            "max_fpc": 20.85093
+          },
+          "blocked": {
+            "fpc": 19.17,
+            "gflops": 61.19373,
+            "ns": 115663.617,
+            "min_fpc": 17.56171,
+            "max_fpc": 24.92349
+          }
+        }
+      },
+      {
+        "shape": 1,
+        "cfg": 28,
+        "results": {
+          "baseline": {
+            "fpc": 22.86483,
+            "gflops": 72.98941,
+            "ns": 72728.579,
+            "min_fpc": 21.01574,
+            "max_fpc": 26.38489
+          },
+          "blocked": {
+            "fpc": 25.6371,
+            "gflops": 81.83908,
+            "ns": 64864.07,
+            "min_fpc": 22.42275,
+            "max_fpc": 26.97813
+          }
+        }
+      },
+      {
+        "shape": 2,
+        "cfg": 28,
+        "results": {
+          "baseline": {
+            "fpc": 23.30042,
+            "gflops": 74.37988,
+            "ns": 71368.982,
+            "min_fpc": 22.55221,
+            "max_fpc": 23.42679
+          },
+          "blocked": {
+            "fpc": 22.46848,
+            "gflops": 71.72419,
+            "ns": 74011.512,
+            "min_fpc": 21.22644,
+            "max_fpc": 22.69782
+          }
+        }
+      },
+      {
+        "shape": 3,
+        "cfg": 48,
+        "results": {
+          "baseline": {
+            "fpc": 22.0548,
+            "gflops": 70.40353,
+            "ns": 301599.418,
+            "min_fpc": 20.40189,
+            "max_fpc": 22.24113
+          },
+          "blocked": {
+            "fpc": 26.46676,
+            "gflops": 84.48743,
+            "ns": 251323.336,
+            "min_fpc": 21.5538,
+            "max_fpc": 26.72425
+          }
+        }
+      }
+    ]
+  ],
+  [
+    "ece023",
+    [
+      {
+        "shape": 0,
+        "cfg": 32,
+        "results": {
+          "baseline": {
+            "fpc": 19.38807,
+            "gflops": 61.89053,
+            "ns": 114361.41,
+            "min_fpc": 14.73572,
+            "max_fpc": 21.86332
+          },
+          "blocked": {
+            "fpc": 20.28845,
+            "gflops": 64.76454,
+            "ns": 109286.465,
+            "min_fpc": 18.30729,
+            "max_fpc": 25.41995
+          }
+        }
+      },
+      {
+        "shape": 1,
+        "cfg": 28,
+        "results": {
+          "baseline": {
+            "fpc": 23.09675,
+            "gflops": 73.72955,
+            "ns": 71998.487,
+            "min_fpc": 21.55552,
+            "max_fpc": 23.25282
+          },
+          "blocked": {
+            "fpc": 26.98227,
+            "gflops": 86.13296,
+            "ns": 61630.481,
+            "min_fpc": 26.06013,
+            "max_fpc": 27.12667
+          }
+        }
+      },
+      {
+        "shape": 2,
+        "cfg": 28,
+        "results": {
+          "baseline": {
+            "fpc": 23.3263,
+            "gflops": 74.4623,
+            "ns": 71289.98,
+            "min_fpc": 22.66638,
+            "max_fpc": 27.18368
+          },
+          "blocked": {
+            "fpc": 22.25912,
+            "gflops": 71.05567,
+            "ns": 74707.841,
+            "min_fpc": 19.62389,
+            "max_fpc": 22.74689
+          }
+        }
+      },
+      {
+        "shape": 3,
+        "cfg": 48,
+        "results": {
+          "baseline": {
+            "fpc": 21.84685,
+            "gflops": 69.73969,
+            "ns": 304470.281,
+            "min_fpc": 20.98978,
+            "max_fpc": 22.07313
+          },
+          "blocked": {
+            "fpc": 26.51268,
+            "gflops": 84.63401,
+            "ns": 250888.074,
+            "min_fpc": 22.69011,
+            "max_fpc": 26.62215
+          }
+        }
+      }
+    ]
+  ]
+]

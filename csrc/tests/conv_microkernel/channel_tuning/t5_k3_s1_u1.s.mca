@@ -1,0 +1,139 @@
+Iterations:        100
+Instructions:      2100
+Total Cycles:      514
+Total uOps:        2100
+
+Dispatch Width:    6
+uOps Per Cycle:    4.09
+IPC:               4.09
+Block RThroughput: 5.0
+
+
+Instruction Info:
+[1]: #uOps
+[2]: Latency
+[3]: RThroughput
+[4]: MayLoad
+[5]: MayStore
+[6]: HasSideEffects (U)
+
+[1]    [2]    [3]    [4]    [5]    [6]    Instructions:
+ 1      7     0.50    *                   vmovups	ymm11, ymmword ptr [rdx]
+ 1      7     0.50    *                   vmovups	ymm10, ymmword ptr [rdx + 32]
+ 1      7     0.50    *                   vbroadcastss	ymm12, dword ptr [rax]
+ 1      1     0.25                        add	rdx, 64
+ 1      4     0.50                        vfmadd231ps	ymm9, ymm12, ymm11
+ 1      4     0.50                        vfmadd231ps	ymm8, ymm12, ymm10
+ 1      7     0.50    *                   vbroadcastss	ymm12, dword ptr [r15 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm7, ymm12, ymm11
+ 1      4     0.50                        vfmadd231ps	ymm6, ymm12, ymm10
+ 1      7     0.50    *                   vbroadcastss	ymm12, dword ptr [r13 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm5, ymm12, ymm11
+ 1      4     0.50                        vfmadd231ps	ymm4, ymm12, ymm10
+ 1      7     0.50    *                   vbroadcastss	ymm12, dword ptr [r11 + rax]
+ 1      4     0.50                        vfmadd231ps	ymm3, ymm12, ymm11
+ 1      4     0.50                        vfmadd231ps	ymm2, ymm12, ymm10
+ 1      7     0.50    *                   vbroadcastss	ymm12, dword ptr [r10 + rax]
+ 1      1     0.25                        add	rax, 4
+ 1      4     0.50                        vfmadd231ps	ymm1, ymm12, ymm11
+ 1      4     0.50                        vfmadd231ps	ymm0, ymm12, ymm10
+ 1      1     0.25                        cmp	r9, rax
+ 1      1     0.50                        jne	Lloop
+
+
+Dynamic Dispatch Stall Cycles:
+RAT     - Register unavailable:                      0
+RCU     - Retire tokens unavailable:                 0
+SCHEDQ  - Scheduler full:                            433  (84.2%)
+LQ      - Load queue full:                           0
+SQ      - Store queue full:                          0
+GROUP   - Static restrictions on the dispatch group: 0
+USH     - Uncategorised Structural Hazard:           0
+
+
+Dispatch Logic - number of cycles where we saw N micro opcodes dispatched:
+[# dispatched], [# cycles]
+ 0,              34  (6.6%)
+ 3,              86  (16.7%)
+ 4,              174  (33.9%)
+ 5,              174  (33.9%)
+ 6,              46  (8.9%)
+
+
+Schedulers - number of cycles where we saw N micro opcodes issued:
+[# issued], [# cycles]
+ 0,          6  (1.2%)
+ 2,          29  (5.6%)
+ 3,          92  (17.9%)
+ 4,          181  (35.2%)
+ 5,          194  (37.7%)
+ 6,          12  (2.3%)
+
+Scheduler's queue usage:
+[1] Resource name.
+[2] Average number of used buffer entries.
+[3] Maximum number of used buffer entries.
+[4] Total number of buffer entries.
+
+ [1]            [2]        [3]        [4]
+SKXPortAny       55         60         60
+
+
+Retire Control Unit - number of cycles where we saw N instructions retired:
+[# retired], [# cycles]
+ 0,           12  (2.3%)
+ 2,           2  (0.4%)
+ 3,           300  (58.4%)
+ 4,           101  (19.6%)
+ 8,           99  (19.3%)
+
+Total ROB Entries:                224
+Max Used ROB Entries:             143  ( 63.8% )
+Average Used ROB Entries per cy:  131  ( 58.5% )
+
+
+Register File statistics:
+Total number of mappings created:    2200
+Max number of mappings used:         149
+
+
+Resources:
+[0]   - SKXDivider
+[1]   - SKXFPDivider
+[2]   - SKXPort0
+[3]   - SKXPort1
+[4]   - SKXPort2
+[5]   - SKXPort3
+[6]   - SKXPort4
+[7]   - SKXPort5
+[8]   - SKXPort6
+[9]   - SKXPort7
+
+
+Resource pressure per iteration:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    
+ -      -     5.02   5.02   3.50   3.50    -     1.97   1.99    -     
+
+Resource pressure by instruction:
+[0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]    Instructions:
+ -      -      -      -     0.50   0.50    -      -      -      -     vmovups	ymm11, ymmword ptr [rdx]
+ -      -      -      -     0.50   0.50    -      -      -      -     vmovups	ymm10, ymmword ptr [rdx + 32]
+ -      -      -      -     0.50   0.50    -      -      -      -     vbroadcastss	ymm12, dword ptr [rax]
+ -      -     0.01    -      -      -      -     0.97   0.02    -     add	rdx, 64
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm9, ymm12, ymm11
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm8, ymm12, ymm10
+ -      -      -      -     0.50   0.50    -      -      -      -     vbroadcastss	ymm12, dword ptr [r15 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm7, ymm12, ymm11
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm6, ymm12, ymm10
+ -      -      -      -     0.50   0.50    -      -      -      -     vbroadcastss	ymm12, dword ptr [r13 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm5, ymm12, ymm11
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm4, ymm12, ymm10
+ -      -      -      -     0.50   0.50    -      -      -      -     vbroadcastss	ymm12, dword ptr [r11 + rax]
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm3, ymm12, ymm11
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm2, ymm12, ymm10
+ -      -      -      -     0.50   0.50    -      -      -      -     vbroadcastss	ymm12, dword ptr [r10 + rax]
+ -      -      -      -      -      -      -     1.00    -      -     add	rax, 4
+ -      -      -     1.00    -      -      -      -      -      -     vfmadd231ps	ymm1, ymm12, ymm11
+ -      -     1.00    -      -      -      -      -      -      -     vfmadd231ps	ymm0, ymm12, ymm10
+ -      -      -     0.02    -      -      -      -     0.98    -     cmp	r9, rax
+ -      -     0.01    -      -      -      -      -     0.99    -     jne	Lloop

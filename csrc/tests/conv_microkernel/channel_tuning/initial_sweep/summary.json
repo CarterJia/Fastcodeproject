@@ -1,0 +1,8642 @@
+[
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u1",
+    "ns": 479.118,
+    "fpc": 16.94769,
+    "gflops": 54.09939
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u2",
+    "ns": 452.858,
+    "fpc": 17.93021,
+    "gflops": 57.23651
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u4",
+    "ns": 445.98,
+    "fpc": 18.20669,
+    "gflops": 58.11915
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u8",
+    "ns": 475.271,
+    "fpc": 17.08482,
+    "gflops": 54.53731
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 436.642,
+    "fpc": 18.59608,
+    "gflops": 59.3621
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 445.914,
+    "fpc": 18.20951,
+    "gflops": 58.12774
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u1",
+    "ns": 452.518,
+    "fpc": 17.94367,
+    "gflops": 57.27945
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u2",
+    "ns": 514.483,
+    "fpc": 15.7825,
+    "gflops": 50.38066
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u4",
+    "ns": 646.611,
+    "fpc": 12.55764,
+    "gflops": 40.0859
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u8",
+    "ns": 470.187,
+    "fpc": 17.26957,
+    "gflops": 55.12706
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 567.62,
+    "fpc": 14.3052,
+    "gflops": 45.66439
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 534.809,
+    "fpc": 15.18306,
+    "gflops": 48.46589
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u1",
+    "ns": 669.562,
+    "fpc": 12.12711,
+    "gflops": 38.7119
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u2",
+    "ns": 482.824,
+    "fpc": 16.81759,
+    "gflops": 53.68413
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u4",
+    "ns": 449.913,
+    "fpc": 18.04756,
+    "gflops": 57.61117
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u8",
+    "ns": 450.244,
+    "fpc": 18.03427,
+    "gflops": 57.56874
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 472.471,
+    "fpc": 17.18615,
+    "gflops": 54.86053
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 457.863,
+    "fpc": 17.73428,
+    "gflops": 56.61084
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u1",
+    "ns": 450.265,
+    "fpc": 18.03343,
+    "gflops": 57.56606
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u2",
+    "ns": 461.462,
+    "fpc": 17.59588,
+    "gflops": 56.16927
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u4",
+    "ns": 540.365,
+    "fpc": 15.02675,
+    "gflops": 47.96761
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u8",
+    "ns": 575.851,
+    "fpc": 14.10056,
+    "gflops": 45.01164
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 445.455,
+    "fpc": 18.22904,
+    "gflops": 58.18769
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 482.429,
+    "fpc": 16.83133,
+    "gflops": 53.72808
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u1",
+    "ns": 936.598,
+    "fpc": 23.11892,
+    "gflops": 73.79901
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u2",
+    "ns": 920.881,
+    "fpc": 23.51324,
+    "gflops": 75.05855
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u4",
+    "ns": 933.056,
+    "fpc": 23.20649,
+    "gflops": 74.07919
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u8",
+    "ns": 949.799,
+    "fpc": 22.79731,
+    "gflops": 72.77329
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 999.897,
+    "fpc": 21.65546,
+    "gflops": 69.12709
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 1246.877,
+    "fpc": 17.36595,
+    "gflops": 55.43448
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u1",
+    "ns": 1064.324,
+    "fpc": 20.34452,
+    "gflops": 64.94265
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u2",
+    "ns": 911.536,
+    "fpc": 23.75432,
+    "gflops": 75.82804
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u4",
+    "ns": 959.64,
+    "fpc": 22.56356,
+    "gflops": 72.02701
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u8",
+    "ns": 942.252,
+    "fpc": 22.98017,
+    "gflops": 73.35618
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 956.879,
+    "fpc": 22.62907,
+    "gflops": 72.23486
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 930.94,
+    "fpc": 23.25916,
+    "gflops": 74.24752
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u1",
+    "ns": 1079.334,
+    "fpc": 20.06138,
+    "gflops": 64.03948
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u2",
+    "ns": 1020.663,
+    "fpc": 21.21449,
+    "gflops": 67.72067
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u4",
+    "ns": 976.412,
+    "fpc": 22.17594,
+    "gflops": 70.78978
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u8",
+    "ns": 951.721,
+    "fpc": 22.75149,
+    "gflops": 72.62629
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 925.162,
+    "fpc": 23.40468,
+    "gflops": 74.71123
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 969.882,
+    "fpc": 22.32528,
+    "gflops": 71.26639
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u1",
+    "ns": 993.667,
+    "fpc": 21.79086,
+    "gflops": 69.56053
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u2",
+    "ns": 1067.303,
+    "fpc": 20.28747,
+    "gflops": 64.76134
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u4",
+    "ns": 1045.393,
+    "fpc": 20.71327,
+    "gflops": 66.11866
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u8",
+    "ns": 963.08,
+    "fpc": 22.48329,
+    "gflops": 71.76971
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 1003.221,
+    "fpc": 21.58336,
+    "gflops": 68.89806
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 1018.258,
+    "fpc": 21.2646,
+    "gflops": 67.88066
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u1",
+    "ns": 1716.246,
+    "fpc": 25.23292,
+    "gflops": 80.54789
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u2",
+    "ns": 2436.096,
+    "fpc": 17.77676,
+    "gflops": 56.74654
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u4",
+    "ns": 1772.788,
+    "fpc": 24.42852,
+    "gflops": 77.97886
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u8",
+    "ns": 1784.422,
+    "fpc": 24.26884,
+    "gflops": 77.47048
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 1683.351,
+    "fpc": 25.7263,
+    "gflops": 82.1219
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 1994.526,
+    "fpc": 21.71233,
+    "gflops": 69.3097
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u1",
+    "ns": 2462.7,
+    "fpc": 17.585,
+    "gflops": 56.13352
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u2",
+    "ns": 1901.761,
+    "fpc": 22.77178,
+    "gflops": 72.69053
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u4",
+    "ns": 1695.969,
+    "fpc": 25.53506,
+    "gflops": 81.51094
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u8",
+    "ns": 1839.07,
+    "fpc": 23.54795,
+    "gflops": 75.16841
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 2374.008,
+    "fpc": 18.24194,
+    "gflops": 58.23063
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 2103.85,
+    "fpc": 20.58436,
+    "gflops": 65.7081
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u1",
+    "ns": 1866.354,
+    "fpc": 23.20342,
+    "gflops": 74.06955
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u2",
+    "ns": 1687.596,
+    "fpc": 25.66125,
+    "gflops": 81.91533
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u4",
+    "ns": 2270.424,
+    "fpc": 19.07431,
+    "gflops": 60.8873
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u8",
+    "ns": 2493.439,
+    "fpc": 17.36826,
+    "gflops": 55.44151
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 2488.534,
+    "fpc": 17.40232,
+    "gflops": 55.55077
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 2504.577,
+    "fpc": 17.29094,
+    "gflops": 55.19496
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u1",
+    "ns": 2420.979,
+    "fpc": 17.88794,
+    "gflops": 57.10087
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u2",
+    "ns": 2339.242,
+    "fpc": 18.51293,
+    "gflops": 59.09606
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u4",
+    "ns": 2249.591,
+    "fpc": 19.25074,
+    "gflops": 61.45118
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u8",
+    "ns": 2138.066,
+    "fpc": 20.25473,
+    "gflops": 64.65657
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 1980.278,
+    "fpc": 21.86854,
+    "gflops": 69.80837
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 2072.918,
+    "fpc": 20.89122,
+    "gflops": 66.68861
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u1",
+    "ns": 14375.137,
+    "fpc": 24.10075,
+    "gflops": 76.93283
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u2",
+    "ns": 14204.033,
+    "fpc": 24.39073,
+    "gflops": 77.85958
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u4",
+    "ns": 19484.277,
+    "fpc": 17.78114,
+    "gflops": 56.75961
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u8",
+    "ns": 14551.86,
+    "fpc": 23.80774,
+    "gflops": 75.99853
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 13206.85,
+    "fpc": 26.23234,
+    "gflops": 83.73837
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 13206.719,
+    "fpc": 26.2326,
+    "gflops": 83.7392
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u1",
+    "ns": 13954.777,
+    "fpc": 24.82639,
+    "gflops": 79.25028
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u2",
+    "ns": 13529.297,
+    "fpc": 25.60718,
+    "gflops": 81.74261
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u4",
+    "ns": 14252.887,
+    "fpc": 24.30733,
+    "gflops": 77.5927
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u8",
+    "ns": 15582.203,
+    "fpc": 22.23346,
+    "gflops": 70.97328
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 16230.754,
+    "fpc": 21.34504,
+    "gflops": 68.13732
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 15416.758,
+    "fpc": 22.47234,
+    "gflops": 71.73493
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u1",
+    "ns": 13224.397,
+    "fpc": 26.19753,
+    "gflops": 83.62726
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u2",
+    "ns": 13418.961,
+    "fpc": 25.81776,
+    "gflops": 82.41473
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u4",
+    "ns": 13746.902,
+    "fpc": 25.20182,
+    "gflops": 80.44867
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u8",
+    "ns": 13340.74,
+    "fpc": 25.96909,
+    "gflops": 82.89795
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 13820.078,
+    "fpc": 25.06872,
+    "gflops": 80.0227
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 13850.594,
+    "fpc": 25.01314,
+    "gflops": 79.8464
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u1",
+    "ns": 14248.156,
+    "fpc": 24.31521,
+    "gflops": 77.61846
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u2",
+    "ns": 13931.98,
+    "fpc": 24.867,
+    "gflops": 79.37996
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u4",
+    "ns": 13860.592,
+    "fpc": 24.99506,
+    "gflops": 79.7888
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u8",
+    "ns": 14481.551,
+    "fpc": 23.92367,
+    "gflops": 76.36751
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 15819.519,
+    "fpc": 21.89993,
+    "gflops": 69.90857
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 16169.353,
+    "fpc": 21.4261,
+    "gflops": 68.39606
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u1",
+    "ns": 28781.507,
+    "fpc": 24.0746,
+    "gflops": 76.84935
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u2",
+    "ns": 29632.539,
+    "fpc": 23.38284,
+    "gflops": 74.64227
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u4",
+    "ns": 28735.559,
+    "fpc": 24.11276,
+    "gflops": 76.97223
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u8",
+    "ns": 29540.969,
+    "fpc": 23.45534,
+    "gflops": 74.87365
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 31828.766,
+    "fpc": 21.7697,
+    "gflops": 69.49186
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 30171.289,
+    "fpc": 22.96532,
+    "gflops": 73.30943
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u1",
+    "ns": 31226.965,
+    "fpc": 22.18892,
+    "gflops": 70.83109
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u2",
+    "ns": 34815.375,
+    "fpc": 19.90195,
+    "gflops": 63.53055
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u4",
+    "ns": 31441.199,
+    "fpc": 22.03773,
+    "gflops": 70.34846
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u8",
+    "ns": 32341.773,
+    "fpc": 21.42433,
+    "gflops": 68.38957
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 29305.297,
+    "fpc": 23.64394,
+    "gflops": 75.47578
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 31494.086,
+    "fpc": 22.00106,
+    "gflops": 70.23033
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u1",
+    "ns": 33112.945,
+    "fpc": 20.92512,
+    "gflops": 66.79684
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u2",
+    "ns": 33522.547,
+    "fpc": 20.66969,
+    "gflops": 65.98067
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u4",
+    "ns": 43766.336,
+    "fpc": 15.83185,
+    "gflops": 50.53747
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u8",
+    "ns": 29034.321,
+    "fpc": 23.86488,
+    "gflops": 76.18019
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 31060.211,
+    "fpc": 22.30804,
+    "gflops": 71.21136
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 30567.063,
+    "fpc": 22.6682,
+    "gflops": 72.36024
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u1",
+    "ns": 31728.375,
+    "fpc": 21.8383,
+    "gflops": 69.71173
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u2",
+    "ns": 33440.227,
+    "fpc": 20.72063,
+    "gflops": 66.14309
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u4",
+    "ns": 31186.399,
+    "fpc": 22.21814,
+    "gflops": 70.92323
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u8",
+    "ns": 30788.965,
+    "fpc": 22.50462,
+    "gflops": 71.83873
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 31877.992,
+    "fpc": 21.73576,
+    "gflops": 69.38455
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 31369.946,
+    "fpc": 22.08778,
+    "gflops": 70.50825
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u1",
+    "ns": 115225.623,
+    "fpc": 24.05385,
+    "gflops": 76.78292
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u2",
+    "ns": 117296.75,
+    "fpc": 23.62905,
+    "gflops": 75.42715
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u4",
+    "ns": 117670.532,
+    "fpc": 23.55368,
+    "gflops": 75.18756
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u8",
+    "ns": 111777.281,
+    "fpc": 24.7955,
+    "gflops": 79.15168
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 122429.969,
+    "fpc": 22.63802,
+    "gflops": 72.26466
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 119018.265,
+    "fpc": 23.28695,
+    "gflops": 74.33615
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u1",
+    "ns": 129706.623,
+    "fpc": 21.36825,
+    "gflops": 68.21055
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u2",
+    "ns": 119660.126,
+    "fpc": 23.16203,
+    "gflops": 73.93741
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u4",
+    "ns": 117025.0,
+    "fpc": 23.6836,
+    "gflops": 75.60231
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u8",
+    "ns": 116325.953,
+    "fpc": 23.82596,
+    "gflops": 76.05663
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 120069.61,
+    "fpc": 23.08305,
+    "gflops": 73.68526
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 121370.265,
+    "fpc": 22.83567,
+    "gflops": 72.89561
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u1",
+    "ns": 120546.876,
+    "fpc": 22.99165,
+    "gflops": 73.39352
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u2",
+    "ns": 119684.75,
+    "fpc": 23.15727,
+    "gflops": 73.9222
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u4",
+    "ns": 117508.844,
+    "fpc": 23.58606,
+    "gflops": 75.29101
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u8",
+    "ns": 120176.626,
+    "fpc": 23.06249,
+    "gflops": 73.61964
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 126905.203,
+    "fpc": 21.83979,
+    "gflops": 69.71629
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 128775.937,
+    "fpc": 21.52267,
+    "gflops": 68.70352
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u1",
+    "ns": 123564.609,
+    "fpc": 22.43015,
+    "gflops": 71.60108
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u2",
+    "ns": 121495.954,
+    "fpc": 22.81204,
+    "gflops": 72.8202
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u4",
+    "ns": 121548.719,
+    "fpc": 22.80224,
+    "gflops": 72.78859
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u8",
+    "ns": 127461.719,
+    "fpc": 21.74433,
+    "gflops": 69.4119
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 123224.328,
+    "fpc": 22.49205,
+    "gflops": 71.79881
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 124331.156,
+    "fpc": 22.29205,
+    "gflops": 71.15964
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u1",
+    "ns": 246525.626,
+    "fpc": 22.48542,
+    "gflops": 71.77639
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u2",
+    "ns": 240060.905,
+    "fpc": 23.09109,
+    "gflops": 73.70929
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u4",
+    "ns": 239009.969,
+    "fpc": 23.19248,
+    "gflops": 74.0334
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u8",
+    "ns": 239757.439,
+    "fpc": 23.12009,
+    "gflops": 73.80259
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 251482.626,
+    "fpc": 22.04279,
+    "gflops": 70.3616
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 243917.002,
+    "fpc": 22.72588,
+    "gflops": 72.54402
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u1",
+    "ns": 242908.245,
+    "fpc": 22.82111,
+    "gflops": 72.84528
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u2",
+    "ns": 243380.655,
+    "fpc": 22.77592,
+    "gflops": 72.70389
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u4",
+    "ns": 242129.623,
+    "fpc": 22.89377,
+    "gflops": 73.07953
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u8",
+    "ns": 251075.689,
+    "fpc": 22.07843,
+    "gflops": 70.47564
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 256422.001,
+    "fpc": 21.61765,
+    "gflops": 69.00625
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 252692.811,
+    "fpc": 21.93704,
+    "gflops": 70.02463
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u1",
+    "ns": 255122.563,
+    "fpc": 21.72764,
+    "gflops": 69.35772
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u2",
+    "ns": 255966.625,
+    "fpc": 21.65662,
+    "gflops": 69.12901
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u4",
+    "ns": 257138.003,
+    "fpc": 21.55802,
+    "gflops": 68.8141
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u8",
+    "ns": 244742.754,
+    "fpc": 22.6498,
+    "gflops": 72.29926
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 256484.062,
+    "fpc": 21.61302,
+    "gflops": 68.98955
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 260913.745,
+    "fpc": 21.24607,
+    "gflops": 67.81827
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u1",
+    "ns": 254787.315,
+    "fpc": 21.75691,
+    "gflops": 69.44898
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u2",
+    "ns": 265118.251,
+    "fpc": 20.90899,
+    "gflops": 66.74275
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u4",
+    "ns": 252714.686,
+    "fpc": 21.93521,
+    "gflops": 70.01857
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u8",
+    "ns": 256562.125,
+    "fpc": 21.60644,
+    "gflops": 68.96856
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 258858.687,
+    "fpc": 21.41466,
+    "gflops": 68.35668
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 271497.498,
+    "fpc": 20.41773,
+    "gflops": 65.17452
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u1",
+    "ns": 711.112,
+    "fpc": 27.06615,
+    "gflops": 86.3999
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u2",
+    "ns": 690.179,
+    "fpc": 27.88703,
+    "gflops": 89.02044
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u4",
+    "ns": 687.021,
+    "fpc": 28.01528,
+    "gflops": 89.4296
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u8",
+    "ns": 729.598,
+    "fpc": 26.38035,
+    "gflops": 84.21078
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 698.545,
+    "fpc": 27.55313,
+    "gflops": 87.95429
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 709.115,
+    "fpc": 27.14235,
+    "gflops": 86.64324
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u1",
+    "ns": 707.892,
+    "fpc": 27.18923,
+    "gflops": 86.79292
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u2",
+    "ns": 725.145,
+    "fpc": 26.54235,
+    "gflops": 84.72787
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u4",
+    "ns": 693.487,
+    "fpc": 27.75402,
+    "gflops": 88.59576
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u8",
+    "ns": 697.468,
+    "fpc": 27.59561,
+    "gflops": 88.09011
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 716.607,
+    "fpc": 26.85864,
+    "gflops": 85.73733
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 709.045,
+    "fpc": 27.14509,
+    "gflops": 86.65179
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u1",
+    "ns": 715.446,
+    "fpc": 26.90244,
+    "gflops": 85.8765
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u2",
+    "ns": 714.364,
+    "fpc": 26.943,
+    "gflops": 86.00662
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u4",
+    "ns": 691.353,
+    "fpc": 27.83965,
+    "gflops": 88.86918
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u8",
+    "ns": 715.52,
+    "fpc": 26.89944,
+    "gflops": 85.8676
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 722.291,
+    "fpc": 26.64724,
+    "gflops": 85.06271
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 688.131,
+    "fpc": 27.97,
+    "gflops": 89.28528
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u1",
+    "ns": 713.1,
+    "fpc": 26.9907,
+    "gflops": 86.15907
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u2",
+    "ns": 697.882,
+    "fpc": 27.57922,
+    "gflops": 88.03779
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u4",
+    "ns": 688.721,
+    "fpc": 27.9461,
+    "gflops": 89.20889
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u8",
+    "ns": 710.05,
+    "fpc": 27.10665,
+    "gflops": 86.52916
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 722.002,
+    "fpc": 26.65788,
+    "gflops": 85.0967
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 692.966,
+    "fpc": 27.77494,
+    "gflops": 88.6623
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u1",
+    "ns": 1418.185,
+    "fpc": 27.14325,
+    "gflops": 86.64599
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u2",
+    "ns": 1344.833,
+    "fpc": 28.62371,
+    "gflops": 91.37197
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u4",
+    "ns": 1343.509,
+    "fpc": 28.65194,
+    "gflops": 91.46198
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u8",
+    "ns": 1340.875,
+    "fpc": 28.70823,
+    "gflops": 91.64167
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 1365.443,
+    "fpc": 28.19167,
+    "gflops": 89.99278
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 1388.801,
+    "fpc": 27.71756,
+    "gflops": 88.47923
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u1",
+    "ns": 1455.072,
+    "fpc": 26.45518,
+    "gflops": 84.4494
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u2",
+    "ns": 1490.081,
+    "fpc": 25.83357,
+    "gflops": 82.46531
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u4",
+    "ns": 1392.226,
+    "fpc": 27.64941,
+    "gflops": 88.26153
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u8",
+    "ns": 1398.333,
+    "fpc": 27.52862,
+    "gflops": 87.87606
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 1357.812,
+    "fpc": 28.35012,
+    "gflops": 90.49855
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 1373.538,
+    "fpc": 28.02564,
+    "gflops": 89.46238
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u1",
+    "ns": 1403.999,
+    "fpc": 27.41752,
+    "gflops": 87.52141
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u2",
+    "ns": 1342.795,
+    "fpc": 28.66716,
+    "gflops": 91.51064
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u4",
+    "ns": 1386.98,
+    "fpc": 27.75397,
+    "gflops": 88.59537
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u8",
+    "ns": 1340.72,
+    "fpc": 28.71162,
+    "gflops": 91.65223
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 1391.279,
+    "fpc": 27.66821,
+    "gflops": 88.32161
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 1353.454,
+    "fpc": 28.44141,
+    "gflops": 90.78994
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u1",
+    "ns": 1419.143,
+    "fpc": 27.12489,
+    "gflops": 86.58748
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u2",
+    "ns": 1363.216,
+    "fpc": 28.23772,
+    "gflops": 90.1398
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u4",
+    "ns": 1360.807,
+    "fpc": 28.28772,
+    "gflops": 90.29935
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u8",
+    "ns": 1397.336,
+    "fpc": 27.54828,
+    "gflops": 87.93877
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 1363.932,
+    "fpc": 28.22293,
+    "gflops": 90.09249
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 1362.112,
+    "fpc": 28.26064,
+    "gflops": 90.21287
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u1",
+    "ns": 2785.313,
+    "fpc": 27.64082,
+    "gflops": 88.23425
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u2",
+    "ns": 2969.271,
+    "fpc": 25.92834,
+    "gflops": 82.76779
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u4",
+    "ns": 2768.33,
+    "fpc": 27.81039,
+    "gflops": 88.77554
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u8",
+    "ns": 2704.767,
+    "fpc": 28.46397,
+    "gflops": 90.86181
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 2682.119,
+    "fpc": 28.70425,
+    "gflops": 91.62904
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 2653.986,
+    "fpc": 29.00853,
+    "gflops": 92.60033
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u1",
+    "ns": 2836.507,
+    "fpc": 27.14197,
+    "gflops": 86.64178
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u2",
+    "ns": 2742.216,
+    "fpc": 28.07531,
+    "gflops": 89.62094
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u4",
+    "ns": 2705.049,
+    "fpc": 28.461,
+    "gflops": 90.85232
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u8",
+    "ns": 2712.105,
+    "fpc": 28.38695,
+    "gflops": 90.61596
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 2727.839,
+    "fpc": 28.22317,
+    "gflops": 90.09328
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 2657.857,
+    "fpc": 28.96631,
+    "gflops": 92.46547
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u1",
+    "ns": 2828.812,
+    "fpc": 27.21578,
+    "gflops": 86.87747
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u2",
+    "ns": 2692.892,
+    "fpc": 28.58944,
+    "gflops": 91.26249
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u4",
+    "ns": 2754.87,
+    "fpc": 27.94628,
+    "gflops": 89.2093
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u8",
+    "ns": 2733.638,
+    "fpc": 28.16331,
+    "gflops": 89.90217
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 2703.011,
+    "fpc": 28.4824,
+    "gflops": 90.92084
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 2667.026,
+    "fpc": 28.86678,
+    "gflops": 92.14757
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u1",
+    "ns": 2815.321,
+    "fpc": 27.34618,
+    "gflops": 87.29377
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u2",
+    "ns": 2723.342,
+    "fpc": 28.26977,
+    "gflops": 90.24205
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u4",
+    "ns": 2696.392,
+    "fpc": 28.5524,
+    "gflops": 91.14403
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u8",
+    "ns": 2674.09,
+    "fpc": 28.79045,
+    "gflops": 91.90415
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 2755.435,
+    "fpc": 27.94051,
+    "gflops": 89.19101
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 2846.862,
+    "fpc": 27.04333,
+    "gflops": 86.32662
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u1",
+    "ns": 417.521,
+    "fpc": 19.44803,
+    "gflops": 62.08066
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u2",
+    "ns": 601.115,
+    "fpc": 13.50835,
+    "gflops": 43.11988
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u4",
+    "ns": 479.491,
+    "fpc": 16.93453,
+    "gflops": 54.05731
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u8",
+    "ns": 463.124,
+    "fpc": 17.53287,
+    "gflops": 55.9677
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 487.342,
+    "fpc": 16.66209,
+    "gflops": 53.18646
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 469.869,
+    "fpc": 17.28129,
+    "gflops": 55.16427
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u1",
+    "ns": 403.38,
+    "fpc": 20.12988,
+    "gflops": 64.25702
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u2",
+    "ns": 542.732,
+    "fpc": 14.96158,
+    "gflops": 47.75842
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u4",
+    "ns": 539.142,
+    "fpc": 15.06106,
+    "gflops": 48.07637
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u8",
+    "ns": 587.246,
+    "fpc": 13.82737,
+    "gflops": 44.13822
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 500.34,
+    "fpc": 16.22929,
+    "gflops": 51.80481
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 518.725,
+    "fpc": 15.65404,
+    "gflops": 49.96865
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u1",
+    "ns": 419.842,
+    "fpc": 19.34056,
+    "gflops": 61.73753
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u2",
+    "ns": 554.674,
+    "fpc": 14.63938,
+    "gflops": 46.73015
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u4",
+    "ns": 474.147,
+    "fpc": 17.12584,
+    "gflops": 54.66655
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u8",
+    "ns": 500.14,
+    "fpc": 16.23553,
+    "gflops": 51.82553
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 512.078,
+    "fpc": 15.85723,
+    "gflops": 50.61728
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 471.538,
+    "fpc": 17.22042,
+    "gflops": 54.96903
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u1",
+    "ns": 418.813,
+    "fpc": 19.38802,
+    "gflops": 61.88922
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u2",
+    "ns": 559.651,
+    "fpc": 14.50892,
+    "gflops": 46.31456
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u4",
+    "ns": 503.479,
+    "fpc": 16.12791,
+    "gflops": 51.48184
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u8",
+    "ns": 558.542,
+    "fpc": 14.53802,
+    "gflops": 46.40658
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 519.629,
+    "fpc": 15.62675,
+    "gflops": 49.8817
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 502.243,
+    "fpc": 16.16771,
+    "gflops": 51.60848
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u1",
+    "ns": 953.383,
+    "fpc": 22.71247,
+    "gflops": 72.49973
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u2",
+    "ns": 1037.491,
+    "fpc": 20.8712,
+    "gflops": 66.62227
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u4",
+    "ns": 1087.729,
+    "fpc": 19.90721,
+    "gflops": 63.54521
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u8",
+    "ns": 981.568,
+    "fpc": 22.05995,
+    "gflops": 70.41795
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 979.408,
+    "fpc": 22.10887,
+    "gflops": 70.57325
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 905.368,
+    "fpc": 23.91648,
+    "gflops": 76.34466
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u1",
+    "ns": 960.372,
+    "fpc": 22.54652,
+    "gflops": 71.97209
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u2",
+    "ns": 982.905,
+    "fpc": 22.03011,
+    "gflops": 70.32216
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u4",
+    "ns": 993.612,
+    "fpc": 21.79231,
+    "gflops": 69.56435
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u8",
+    "ns": 967.405,
+    "fpc": 22.38335,
+    "gflops": 71.44888
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 910.294,
+    "fpc": 23.787,
+    "gflops": 75.93148
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 940.595,
+    "fpc": 23.02062,
+    "gflops": 73.48538
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u1",
+    "ns": 972.318,
+    "fpc": 22.26963,
+    "gflops": 71.08784
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u2",
+    "ns": 996.495,
+    "fpc": 21.72979,
+    "gflops": 69.36311
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u4",
+    "ns": 977.429,
+    "fpc": 22.15311,
+    "gflops": 70.71615
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u8",
+    "ns": 965.166,
+    "fpc": 22.4346,
+    "gflops": 71.61461
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 940.796,
+    "fpc": 23.01568,
+    "gflops": 73.46972
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 958.742,
+    "fpc": 22.58481,
+    "gflops": 72.09451
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u1",
+    "ns": 1107.556,
+    "fpc": 19.55081,
+    "gflops": 62.40766
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u2",
+    "ns": 973.892,
+    "fpc": 22.23361,
+    "gflops": 70.97296
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u4",
+    "ns": 987.693,
+    "fpc": 21.92298,
+    "gflops": 69.98123
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u8",
+    "ns": 1084.07,
+    "fpc": 19.97423,
+    "gflops": 63.75973
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 933.761,
+    "fpc": 23.18913,
+    "gflops": 74.02321
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 1021.988,
+    "fpc": 21.18786,
+    "gflops": 67.63287
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u1",
+    "ns": 1838.053,
+    "fpc": 23.56089,
+    "gflops": 75.21003
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u2",
+    "ns": 1964.229,
+    "fpc": 22.04749,
+    "gflops": 70.37877
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u4",
+    "ns": 2274.93,
+    "fpc": 19.03646,
+    "gflops": 60.7667
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u8",
+    "ns": 1938.893,
+    "fpc": 22.33562,
+    "gflops": 71.29843
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 1705.459,
+    "fpc": 25.39292,
+    "gflops": 81.05735
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 1709.794,
+    "fpc": 25.32845,
+    "gflops": 80.85182
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u1",
+    "ns": 1912.962,
+    "fpc": 22.63894,
+    "gflops": 72.26488
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u2",
+    "ns": 2229.349,
+    "fpc": 19.42534,
+    "gflops": 62.00914
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u4",
+    "ns": 2126.634,
+    "fpc": 20.36376,
+    "gflops": 65.00413
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u8",
+    "ns": 1800.537,
+    "fpc": 24.05238,
+    "gflops": 76.77709
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 1897.089,
+    "fpc": 22.82835,
+    "gflops": 72.86954
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 1746.72,
+    "fpc": 24.79303,
+    "gflops": 79.14263
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u1",
+    "ns": 1898.384,
+    "fpc": 22.81211,
+    "gflops": 72.81985
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u2",
+    "ns": 1876.162,
+    "fpc": 23.08242,
+    "gflops": 73.68234
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u4",
+    "ns": 1757.674,
+    "fpc": 24.63844,
+    "gflops": 78.6494
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u8",
+    "ns": 1825.358,
+    "fpc": 23.72469,
+    "gflops": 75.7331
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 1731.815,
+    "fpc": 25.0064,
+    "gflops": 79.82376
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 1601.925,
+    "fpc": 27.03402,
+    "gflops": 86.29619
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u1",
+    "ns": 2014.0,
+    "fpc": 21.50308,
+    "gflops": 68.63954
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u2",
+    "ns": 1900.988,
+    "fpc": 22.78096,
+    "gflops": 72.72007
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u4",
+    "ns": 1932.824,
+    "fpc": 22.40579,
+    "gflops": 71.52227
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u8",
+    "ns": 1975.61,
+    "fpc": 21.92049,
+    "gflops": 69.97333
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 1781.72,
+    "fpc": 24.30597,
+    "gflops": 77.58794
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 1713.104,
+    "fpc": 25.27953,
+    "gflops": 80.69565
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u1",
+    "ns": 14598.615,
+    "fpc": 23.73166,
+    "gflops": 75.75513
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u2",
+    "ns": 15052.406,
+    "fpc": 23.01616,
+    "gflops": 73.47131
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u4",
+    "ns": 14863.596,
+    "fpc": 23.30869,
+    "gflops": 74.40461
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u8",
+    "ns": 14279.848,
+    "fpc": 24.26136,
+    "gflops": 77.4462
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 13484.477,
+    "fpc": 25.69268,
+    "gflops": 82.01431
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 13311.26,
+    "fpc": 26.02689,
+    "gflops": 83.08154
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u1",
+    "ns": 15135.715,
+    "fpc": 22.88995,
+    "gflops": 73.06692
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u2",
+    "ns": 15507.117,
+    "fpc": 22.34124,
+    "gflops": 71.31693
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u4",
+    "ns": 14386.066,
+    "fpc": 24.08225,
+    "gflops": 76.87438
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u8",
+    "ns": 14393.268,
+    "fpc": 24.07038,
+    "gflops": 76.83592
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 13553.105,
+    "fpc": 25.56253,
+    "gflops": 81.59901
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 12879.162,
+    "fpc": 26.90025,
+    "gflops": 85.86894
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u1",
+    "ns": 15476.451,
+    "fpc": 22.38561,
+    "gflops": 71.45824
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u2",
+    "ns": 14834.848,
+    "fpc": 23.35389,
+    "gflops": 74.54879
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u4",
+    "ns": 13894.182,
+    "fpc": 24.93503,
+    "gflops": 79.59591
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u8",
+    "ns": 16001.973,
+    "fpc": 21.65072,
+    "gflops": 69.11148
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 13458.139,
+    "fpc": 25.74293,
+    "gflops": 82.17481
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 12558.127,
+    "fpc": 27.58792,
+    "gflops": 88.06409
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u1",
+    "ns": 15904.969,
+    "fpc": 21.78303,
+    "gflops": 69.53299
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u2",
+    "ns": 14622.615,
+    "fpc": 23.69274,
+    "gflops": 75.6308
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u4",
+    "ns": 14068.549,
+    "fpc": 24.62593,
+    "gflops": 78.60939
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u8",
+    "ns": 15639.027,
+    "fpc": 22.15287,
+    "gflops": 70.7154
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 13335.481,
+    "fpc": 25.97956,
+    "gflops": 82.93064
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 13392.014,
+    "fpc": 25.87007,
+    "gflops": 82.58056
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u1",
+    "ns": 30591.399,
+    "fpc": 22.65066,
+    "gflops": 72.30268
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u2",
+    "ns": 30981.336,
+    "fpc": 22.36512,
+    "gflops": 71.39266
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u4",
+    "ns": 31579.211,
+    "fpc": 21.94145,
+    "gflops": 70.04101
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u8",
+    "ns": 28022.403,
+    "fpc": 24.72679,
+    "gflops": 78.93113
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 27060.988,
+    "fpc": 25.60524,
+    "gflops": 81.73537
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 25534.855,
+    "fpc": 27.13564,
+    "gflops": 86.62042
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u1",
+    "ns": 31735.566,
+    "fpc": 21.83371,
+    "gflops": 69.69594
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u2",
+    "ns": 34314.875,
+    "fpc": 20.19225,
+    "gflops": 64.45718
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u4",
+    "ns": 30260.828,
+    "fpc": 22.89759,
+    "gflops": 73.09251
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u8",
+    "ns": 27968.949,
+    "fpc": 24.77384,
+    "gflops": 79.08199
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 27109.125,
+    "fpc": 25.55978,
+    "gflops": 81.59024
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 26142.625,
+    "fpc": 26.50486,
+    "gflops": 84.60665
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u1",
+    "ns": 31504.5,
+    "fpc": 21.99376,
+    "gflops": 70.20711
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u2",
+    "ns": 31497.996,
+    "fpc": 21.99819,
+    "gflops": 70.22161
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u4",
+    "ns": 28648.411,
+    "fpc": 24.18646,
+    "gflops": 77.20638
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u8",
+    "ns": 28403.559,
+    "fpc": 24.39486,
+    "gflops": 77.87193
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 28353.023,
+    "fpc": 24.43831,
+    "gflops": 78.01073
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 28097.48,
+    "fpc": 24.66059,
+    "gflops": 78.72023
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u1",
+    "ns": 33665.078,
+    "fpc": 20.58254,
+    "gflops": 65.70132
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u2",
+    "ns": 30227.832,
+    "fpc": 22.92256,
+    "gflops": 73.1723
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u4",
+    "ns": 28785.84,
+    "fpc": 24.07097,
+    "gflops": 76.83778
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u8",
+    "ns": 28374.961,
+    "fpc": 24.4194,
+    "gflops": 77.95042
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 28556.535,
+    "fpc": 24.26426,
+    "gflops": 77.45477
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 26361.738,
+    "fpc": 26.28444,
+    "gflops": 83.90342
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u1",
+    "ns": 126257.375,
+    "fpc": 21.95197,
+    "gflops": 70.07401
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u2",
+    "ns": 121281.031,
+    "fpc": 22.85243,
+    "gflops": 72.94925
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u4",
+    "ns": 118746.719,
+    "fpc": 23.34022,
+    "gflops": 74.50614
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u8",
+    "ns": 115431.812,
+    "fpc": 24.01167,
+    "gflops": 76.64577
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 113193.359,
+    "fpc": 24.48596,
+    "gflops": 78.16148
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 110701.156,
+    "fpc": 25.03654,
+    "gflops": 79.92112
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u1",
+    "ns": 138984.655,
+    "fpc": 19.94176,
+    "gflops": 63.6571
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u2",
+    "ns": 138735.344,
+    "fpc": 19.97783,
+    "gflops": 63.77149
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u4",
+    "ns": 128195.11,
+    "fpc": 21.61999,
+    "gflops": 69.0148
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u8",
+    "ns": 115173.609,
+    "fpc": 24.0647,
+    "gflops": 76.8176
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 109083.376,
+    "fpc": 25.40831,
+    "gflops": 81.1064
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 105073.639,
+    "fpc": 26.37773,
+    "gflops": 84.20152
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u1",
+    "ns": 131572.408,
+    "fpc": 21.06518,
+    "gflops": 67.24328
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u2",
+    "ns": 121850.97,
+    "fpc": 22.74555,
+    "gflops": 72.60804
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u4",
+    "ns": 129226.22,
+    "fpc": 21.44767,
+    "gflops": 68.46412
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u8",
+    "ns": 106109.264,
+    "fpc": 26.11994,
+    "gflops": 83.37971
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 113677.797,
+    "fpc": 24.38092,
+    "gflops": 77.82839
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 101728.86,
+    "fpc": 27.24489,
+    "gflops": 86.97001
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u1",
+    "ns": 140073.655,
+    "fpc": 19.78669,
+    "gflops": 63.1622
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u2",
+    "ns": 116948.657,
+    "fpc": 23.69899,
+    "gflops": 75.65166
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u4",
+    "ns": 113553.624,
+    "fpc": 24.40762,
+    "gflops": 77.9135
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u8",
+    "ns": 111767.797,
+    "fpc": 24.7977,
+    "gflops": 79.1584
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 114854.03,
+    "fpc": 24.13144,
+    "gflops": 77.03134
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 109096.954,
+    "fpc": 25.40474,
+    "gflops": 81.09631
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u1",
+    "ns": 253788.494,
+    "fpc": 21.84258,
+    "gflops": 69.72231
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u2",
+    "ns": 255648.629,
+    "fpc": 21.68346,
+    "gflops": 69.215
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u4",
+    "ns": 261119.254,
+    "fpc": 21.22939,
+    "gflops": 67.7649
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u8",
+    "ns": 233208.251,
+    "fpc": 23.76945,
+    "gflops": 75.87519
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 254039.5,
+    "fpc": 21.82091,
+    "gflops": 69.65342
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 217419.936,
+    "fpc": 25.49542,
+    "gflops": 81.38499
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u1",
+    "ns": 261404.311,
+    "fpc": 21.20626,
+    "gflops": 67.691
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u2",
+    "ns": 257843.37,
+    "fpc": 21.49861,
+    "gflops": 68.62585
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u4",
+    "ns": 248039.345,
+    "fpc": 22.34821,
+    "gflops": 71.33836
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u8",
+    "ns": 239465.531,
+    "fpc": 23.14836,
+    "gflops": 73.89256
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 247625.409,
+    "fpc": 22.38554,
+    "gflops": 71.45761
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 240782.563,
+    "fpc": 23.02184,
+    "gflops": 73.48838
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u1",
+    "ns": 269139.44,
+    "fpc": 20.59656,
+    "gflops": 65.74555
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u2",
+    "ns": 273975.813,
+    "fpc": 20.23312,
+    "gflops": 64.58497
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u4",
+    "ns": 238668.064,
+    "fpc": 23.22559,
+    "gflops": 74.13945
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u8",
+    "ns": 242447.688,
+    "fpc": 22.86345,
+    "gflops": 72.98366
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 241549.813,
+    "fpc": 22.94862,
+    "gflops": 73.25495
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 233130.53,
+    "fpc": 23.77735,
+    "gflops": 75.90048
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u1",
+    "ns": 280755.194,
+    "fpc": 19.74445,
+    "gflops": 63.02544
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u2",
+    "ns": 263704.562,
+    "fpc": 21.02117,
+    "gflops": 67.10055
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u4",
+    "ns": 246199.281,
+    "fpc": 22.51524,
+    "gflops": 71.87153
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u8",
+    "ns": 240480.749,
+    "fpc": 23.05068,
+    "gflops": 73.58061
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 255114.69,
+    "fpc": 21.72824,
+    "gflops": 69.35986
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 244691.561,
+    "fpc": 22.65516,
+    "gflops": 72.31439
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u1",
+    "ns": 819.923,
+    "fpc": 23.47417,
+    "gflops": 74.93387
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u2",
+    "ns": 845.835,
+    "fpc": 22.7553,
+    "gflops": 72.63825
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u4",
+    "ns": 825.606,
+    "fpc": 23.31257,
+    "gflops": 74.41808
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u8",
+    "ns": 799.978,
+    "fpc": 24.05944,
+    "gflops": 76.80211
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 739.501,
+    "fpc": 26.02708,
+    "gflops": 83.08308
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 745.804,
+    "fpc": 25.8071,
+    "gflops": 82.3809
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u1",
+    "ns": 824.247,
+    "fpc": 23.35099,
+    "gflops": 74.54072
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u2",
+    "ns": 868.943,
+    "fpc": 22.14989,
+    "gflops": 70.70662
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u4",
+    "ns": 864.48,
+    "fpc": 22.26424,
+    "gflops": 71.07166
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u8",
+    "ns": 821.478,
+    "fpc": 23.42971,
+    "gflops": 74.79199
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 724.086,
+    "fpc": 26.58115,
+    "gflops": 84.85178
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 736.211,
+    "fpc": 26.14336,
+    "gflops": 83.4543
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u1",
+    "ns": 810.97,
+    "fpc": 23.73328,
+    "gflops": 75.76111
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u2",
+    "ns": 804.727,
+    "fpc": 23.9174,
+    "gflops": 76.34885
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u4",
+    "ns": 784.812,
+    "fpc": 24.52437,
+    "gflops": 78.28626
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u8",
+    "ns": 761.085,
+    "fpc": 25.28889,
+    "gflops": 80.72684
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 763.017,
+    "fpc": 25.22488,
+    "gflops": 80.52249
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 764.145,
+    "fpc": 25.18762,
+    "gflops": 80.40355
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u1",
+    "ns": 833.899,
+    "fpc": 23.08072,
+    "gflops": 73.67797
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u2",
+    "ns": 862.838,
+    "fpc": 22.30662,
+    "gflops": 71.2069
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u4",
+    "ns": 820.481,
+    "fpc": 23.45818,
+    "gflops": 74.8829
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u8",
+    "ns": 798.39,
+    "fpc": 24.10727,
+    "gflops": 76.95487
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 815.365,
+    "fpc": 23.6054,
+    "gflops": 75.35276
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 709.95,
+    "fpc": 27.11036,
+    "gflops": 86.54131
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u1",
+    "ns": 1698.682,
+    "fpc": 22.66112,
+    "gflops": 72.33844
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u2",
+    "ns": 1740.013,
+    "fpc": 22.12307,
+    "gflops": 70.62015
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u4",
+    "ns": 1561.294,
+    "fpc": 24.65515,
+    "gflops": 78.70394
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u8",
+    "ns": 1489.596,
+    "fpc": 25.84189,
+    "gflops": 82.49218
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 1488.88,
+    "fpc": 25.85441,
+    "gflops": 82.53186
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 1399.4,
+    "fpc": 27.50755,
+    "gflops": 87.80904
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u1",
+    "ns": 1630.169,
+    "fpc": 23.6135,
+    "gflops": 75.37869
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u2",
+    "ns": 1747.681,
+    "fpc": 22.02573,
+    "gflops": 70.31033
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u4",
+    "ns": 1739.64,
+    "fpc": 22.12756,
+    "gflops": 70.6353
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u8",
+    "ns": 1619.1,
+    "fpc": 23.77506,
+    "gflops": 75.89402
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 1391.355,
+    "fpc": 27.66656,
+    "gflops": 88.31676
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 1488.247,
+    "fpc": 25.86578,
+    "gflops": 82.56694
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u1",
+    "ns": 2107.767,
+    "fpc": 18.26314,
+    "gflops": 58.29868
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u2",
+    "ns": 1986.818,
+    "fpc": 19.37469,
+    "gflops": 61.84764
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u4",
+    "ns": 1592.254,
+    "fpc": 24.17579,
+    "gflops": 77.1736
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u8",
+    "ns": 1500.044,
+    "fpc": 25.66195,
+    "gflops": 81.91759
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 1624.445,
+    "fpc": 23.6967,
+    "gflops": 75.64432
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 1461.268,
+    "fpc": 26.34289,
+    "gflops": 84.09135
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u1",
+    "ns": 1785.898,
+    "fpc": 21.55439,
+    "gflops": 68.80571
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u2",
+    "ns": 1624.999,
+    "fpc": 23.68867,
+    "gflops": 75.6185
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u4",
+    "ns": 1621.904,
+    "fpc": 23.73383,
+    "gflops": 75.76281
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u8",
+    "ns": 1575.701,
+    "fpc": 24.42981,
+    "gflops": 77.98434
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 1573.069,
+    "fpc": 24.47069,
+    "gflops": 78.11484
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 1507.133,
+    "fpc": 25.54123,
+    "gflops": 81.53228
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u1",
+    "ns": 3312.895,
+    "fpc": 23.2389,
+    "gflops": 74.18286
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u2",
+    "ns": 3288.531,
+    "fpc": 23.41108,
+    "gflops": 74.73245
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u4",
+    "ns": 3640.579,
+    "fpc": 21.14717,
+    "gflops": 67.50575
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u8",
+    "ns": 2994.263,
+    "fpc": 25.71202,
+    "gflops": 82.07697
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 2916.114,
+    "fpc": 26.40098,
+    "gflops": 84.27655
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 2816.422,
+    "fpc": 27.33549,
+    "gflops": 87.25965
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u1",
+    "ns": 3262.456,
+    "fpc": 23.59818,
+    "gflops": 75.32975
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u2",
+    "ns": 3525.289,
+    "fpc": 21.83912,
+    "gflops": 69.71343
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u4",
+    "ns": 3379.322,
+    "fpc": 22.78208,
+    "gflops": 72.72465
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u8",
+    "ns": 3241.36,
+    "fpc": 23.75176,
+    "gflops": 75.82003
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 2994.668,
+    "fpc": 25.7084,
+    "gflops": 82.06585
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 2708.932,
+    "fpc": 28.42014,
+    "gflops": 90.7221
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u1",
+    "ns": 3446.391,
+    "fpc": 22.33877,
+    "gflops": 71.30939
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u2",
+    "ns": 3644.646,
+    "fpc": 21.12359,
+    "gflops": 67.43042
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u4",
+    "ns": 2986.871,
+    "fpc": 25.7755,
+    "gflops": 82.28008
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u8",
+    "ns": 3033.169,
+    "fpc": 25.3821,
+    "gflops": 81.02416
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 2925.751,
+    "fpc": 26.31452,
+    "gflops": 83.99895
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 2989.998,
+    "fpc": 25.74862,
+    "gflops": 82.19405
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u1",
+    "ns": 3547.549,
+    "fpc": 21.70177,
+    "gflops": 69.27599
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u2",
+    "ns": 4580.776,
+    "fpc": 16.80695,
+    "gflops": 53.65029
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u4",
+    "ns": 4077.275,
+    "fpc": 18.88258,
+    "gflops": 60.27555
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u8",
+    "ns": 3451.957,
+    "fpc": 22.30273,
+    "gflops": 71.19441
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 3590.706,
+    "fpc": 21.4409,
+    "gflops": 68.44336
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 3614.195,
+    "fpc": 21.3019,
+    "gflops": 67.99854
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u1",
+    "ns": 488.294,
+    "fpc": 16.629,
+    "gflops": 53.08273
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u2",
+    "ns": 626.877,
+    "fpc": 12.95291,
+    "gflops": 41.3478
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u4",
+    "ns": 525.584,
+    "fpc": 15.4493,
+    "gflops": 49.31654
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_u8",
+    "ns": 529.939,
+    "fpc": 15.32235,
+    "gflops": 48.91129
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 561.086,
+    "fpc": 14.4717,
+    "gflops": 46.19611
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 565.255,
+    "fpc": 14.36507,
+    "gflops": 45.85541
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u1",
+    "ns": 486.162,
+    "fpc": 16.70198,
+    "gflops": 53.31557
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u2",
+    "ns": 793.972,
+    "fpc": 10.22834,
+    "gflops": 32.646
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u4",
+    "ns": 634.169,
+    "fpc": 12.80399,
+    "gflops": 40.87238
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_u8",
+    "ns": 589.268,
+    "fpc": 13.77965,
+    "gflops": 43.98674
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 569.424,
+    "fpc": 14.25987,
+    "gflops": 45.51968
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 746.643,
+    "fpc": 10.87523,
+    "gflops": 34.71539
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u1",
+    "ns": 483.83,
+    "fpc": 16.78245,
+    "gflops": 53.57255
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u2",
+    "ns": 734.807,
+    "fpc": 11.05042,
+    "gflops": 35.27458
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u4",
+    "ns": 571.218,
+    "fpc": 14.21512,
+    "gflops": 45.37676
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_u8",
+    "ns": 558.254,
+    "fpc": 14.54517,
+    "gflops": 46.4305
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 571.851,
+    "fpc": 14.19936,
+    "gflops": 45.32653
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 573.299,
+    "fpc": 14.16376,
+    "gflops": 45.21203
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u1",
+    "ns": 487.022,
+    "fpc": 16.67244,
+    "gflops": 53.22142
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u2",
+    "ns": 599.276,
+    "fpc": 13.54952,
+    "gflops": 43.25222
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u4",
+    "ns": 586.233,
+    "fpc": 13.85096,
+    "gflops": 44.2145
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_u8",
+    "ns": 652.266,
+    "fpc": 12.44875,
+    "gflops": 39.7384
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 580.845,
+    "fpc": 13.97945,
+    "gflops": 44.62462
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 585.875,
+    "fpc": 13.85943,
+    "gflops": 44.24154
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u1",
+    "ns": 1144.8,
+    "fpc": 18.91435,
+    "gflops": 60.37736
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u2",
+    "ns": 1171.391,
+    "fpc": 18.48489,
+    "gflops": 59.00676
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u4",
+    "ns": 1115.481,
+    "fpc": 19.41133,
+    "gflops": 61.96429
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_u8",
+    "ns": 1057.544,
+    "fpc": 20.47488,
+    "gflops": 65.359
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 1122.043,
+    "fpc": 19.29793,
+    "gflops": 61.60189
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 991.156,
+    "fpc": 21.84632,
+    "gflops": 69.73677
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u1",
+    "ns": 1226.832,
+    "fpc": 17.64976,
+    "gflops": 56.34022
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u2",
+    "ns": 1120.987,
+    "fpc": 19.31607,
+    "gflops": 61.65997
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u4",
+    "ns": 1121.145,
+    "fpc": 19.31336,
+    "gflops": 61.65127
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_u8",
+    "ns": 1113.524,
+    "fpc": 19.44554,
+    "gflops": 62.07321
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 1018.345,
+    "fpc": 21.26311,
+    "gflops": 67.87485
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 1084.61,
+    "fpc": 19.96376,
+    "gflops": 63.72795
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u1",
+    "ns": 1095.66,
+    "fpc": 19.76259,
+    "gflops": 63.08527
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u2",
+    "ns": 1140.378,
+    "fpc": 18.98762,
+    "gflops": 60.61147
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u4",
+    "ns": 1062.017,
+    "fpc": 20.3887,
+    "gflops": 65.0837
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_u8",
+    "ns": 1110.173,
+    "fpc": 19.50429,
+    "gflops": 62.26059
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 1064.965,
+    "fpc": 20.33221,
+    "gflops": 64.90355
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 1015.672,
+    "fpc": 21.31906,
+    "gflops": 68.05347
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u1",
+    "ns": 1187.811,
+    "fpc": 18.22938,
+    "gflops": 58.19107
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u2",
+    "ns": 1119.741,
+    "fpc": 19.3376,
+    "gflops": 61.72858
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u4",
+    "ns": 1125.684,
+    "fpc": 19.23548,
+    "gflops": 61.40266
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_u8",
+    "ns": 1166.415,
+    "fpc": 18.5638,
+    "gflops": 59.25851
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 1030.241,
+    "fpc": 21.01747,
+    "gflops": 67.09112
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 1054.476,
+    "fpc": 20.53447,
+    "gflops": 65.54914
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u1",
+    "ns": 2129.398,
+    "fpc": 20.33735,
+    "gflops": 64.91976
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u2",
+    "ns": 2211.295,
+    "fpc": 19.58408,
+    "gflops": 62.51541
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u4",
+    "ns": 2136.348,
+    "fpc": 20.27114,
+    "gflops": 64.70855
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_u8",
+    "ns": 2015.629,
+    "fpc": 21.48526,
+    "gflops": 68.58405
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 1944.192,
+    "fpc": 22.27446,
+    "gflops": 71.10409
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 1912.101,
+    "fpc": 22.64841,
+    "gflops": 72.29744
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u1",
+    "ns": 2203.235,
+    "fpc": 19.6559,
+    "gflops": 62.74411
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u2",
+    "ns": 2184.667,
+    "fpc": 19.8228,
+    "gflops": 63.27739
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u4",
+    "ns": 2179.687,
+    "fpc": 19.86816,
+    "gflops": 63.42196
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_u8",
+    "ns": 2099.52,
+    "fpc": 20.62692,
+    "gflops": 65.84364
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 1929.502,
+    "fpc": 22.44404,
+    "gflops": 71.64544
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 1992.181,
+    "fpc": 21.73795,
+    "gflops": 69.39127
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u1",
+    "ns": 2165.058,
+    "fpc": 20.00233,
+    "gflops": 63.85048
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u2",
+    "ns": 2172.136,
+    "fpc": 19.93718,
+    "gflops": 63.64243
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u4",
+    "ns": 1994.742,
+    "fpc": 21.71031,
+    "gflops": 69.30221
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_u8",
+    "ns": 1994.23,
+    "fpc": 21.71586,
+    "gflops": 69.32001
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 1897.257,
+    "fpc": 22.82583,
+    "gflops": 72.86307
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 1851.627,
+    "fpc": 23.38802,
+    "gflops": 74.65867
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u1",
+    "ns": 2316.75,
+    "fpc": 18.69267,
+    "gflops": 59.66978
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u2",
+    "ns": 2144.706,
+    "fpc": 20.19215,
+    "gflops": 64.45639
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u4",
+    "ns": 2103.031,
+    "fpc": 20.59228,
+    "gflops": 65.73369
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_u8",
+    "ns": 2204.444,
+    "fpc": 19.64501,
+    "gflops": 62.70968
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 1949.512,
+    "fpc": 22.21412,
+    "gflops": 70.91005
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 1938.694,
+    "fpc": 22.33763,
+    "gflops": 71.30573
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u1",
+    "ns": 15500.508,
+    "fpc": 22.35067,
+    "gflops": 71.34734
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u2",
+    "ns": 17363.75,
+    "fpc": 19.95247,
+    "gflops": 63.69131
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u4",
+    "ns": 15403.682,
+    "fpc": 22.49115,
+    "gflops": 71.79582
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_u8",
+    "ns": 14299.141,
+    "fpc": 24.22884,
+    "gflops": 77.34171
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 13959.514,
+    "fpc": 24.81799,
+    "gflops": 79.22339
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 18158.586,
+    "fpc": 19.07929,
+    "gflops": 60.90342
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u1",
+    "ns": 18190.43,
+    "fpc": 19.04575,
+    "gflops": 60.7968
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u2",
+    "ns": 17307.926,
+    "fpc": 20.01685,
+    "gflops": 63.89674
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u4",
+    "ns": 15076.852,
+    "fpc": 22.97875,
+    "gflops": 73.35218
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_u8",
+    "ns": 14420.982,
+    "fpc": 24.02381,
+    "gflops": 76.68826
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 14266.488,
+    "fpc": 24.28398,
+    "gflops": 77.51873
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 13486.387,
+    "fpc": 25.68903,
+    "gflops": 82.00269
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u1",
+    "ns": 15138.266,
+    "fpc": 22.88584,
+    "gflops": 73.0546
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u2",
+    "ns": 17760.324,
+    "fpc": 19.50699,
+    "gflops": 62.26913
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u4",
+    "ns": 14837.205,
+    "fpc": 23.34986,
+    "gflops": 74.53695
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_u8",
+    "ns": 14688.201,
+    "fpc": 23.58675,
+    "gflops": 75.29309
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 14088.355,
+    "fpc": 24.59101,
+    "gflops": 78.49887
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 13942.176,
+    "fpc": 24.84886,
+    "gflops": 79.32191
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u1",
+    "ns": 17822.445,
+    "fpc": 19.43896,
+    "gflops": 62.05209
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u2",
+    "ns": 14929.232,
+    "fpc": 23.20594,
+    "gflops": 74.07749
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u4",
+    "ns": 15647.273,
+    "fpc": 22.14102,
+    "gflops": 70.67813
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_u8",
+    "ns": 15216.164,
+    "fpc": 22.76833,
+    "gflops": 72.6806
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 13932.832,
+    "fpc": 24.86555,
+    "gflops": 79.3751
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 13708.914,
+    "fpc": 25.2717,
+    "gflops": 80.6716
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u1",
+    "ns": 31205.406,
+    "fpc": 22.20431,
+    "gflops": 70.88003
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u2",
+    "ns": 30227.492,
+    "fpc": 22.92284,
+    "gflops": 73.17312
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u4",
+    "ns": 32081.621,
+    "fpc": 21.59782,
+    "gflops": 68.94415
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_u8",
+    "ns": 29801.859,
+    "fpc": 23.25002,
+    "gflops": 74.21819
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 30037.641,
+    "fpc": 23.06755,
+    "gflops": 73.63561
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 26837.34,
+    "fpc": 25.81836,
+    "gflops": 82.41651
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u1",
+    "ns": 31731.453,
+    "fpc": 21.83617,
+    "gflops": 69.70497
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u2",
+    "ns": 34761.297,
+    "fpc": 19.9331,
+    "gflops": 63.62939
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u4",
+    "ns": 30154.473,
+    "fpc": 22.97815,
+    "gflops": 73.35031
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_u8",
+    "ns": 29878.672,
+    "fpc": 23.19028,
+    "gflops": 74.02739
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 29022.148,
+    "fpc": 23.87466,
+    "gflops": 76.21214
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 26295.66,
+    "fpc": 26.35017,
+    "gflops": 84.11426
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u1",
+    "ns": 35339.086,
+    "fpc": 19.60718,
+    "gflops": 62.58906
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u2",
+    "ns": 34318.039,
+    "fpc": 20.19056,
+    "gflops": 64.45123
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u4",
+    "ns": 29545.469,
+    "fpc": 23.45178,
+    "gflops": 74.86224
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_u8",
+    "ns": 29871.777,
+    "fpc": 23.19561,
+    "gflops": 74.04447
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 29237.277,
+    "fpc": 23.69899,
+    "gflops": 75.65137
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 28158.406,
+    "fpc": 24.60703,
+    "gflops": 78.5499
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u1",
+    "ns": 37189.539,
+    "fpc": 18.63156,
+    "gflops": 59.47479
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u2",
+    "ns": 32841.996,
+    "fpc": 21.09781,
+    "gflops": 67.34792
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u4",
+    "ns": 32189.086,
+    "fpc": 21.52602,
+    "gflops": 68.71397
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_u8",
+    "ns": 32308.34,
+    "fpc": 21.44629,
+    "gflops": 68.46034
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 30711.203,
+    "fpc": 22.56191,
+    "gflops": 72.02062
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 28187.035,
+    "fpc": 24.58207,
+    "gflops": 78.47012
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u1",
+    "ns": 127195.093,
+    "fpc": 21.78994,
+    "gflops": 69.5574
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u2",
+    "ns": 128225.593,
+    "fpc": 21.61507,
+    "gflops": 68.99839
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u4",
+    "ns": 133603.438,
+    "fpc": 20.745,
+    "gflops": 66.22105
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_u8",
+    "ns": 113027.562,
+    "fpc": 24.52126,
+    "gflops": 78.27613
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 115278.016,
+    "fpc": 24.04257,
+    "gflops": 76.74802
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 105624.297,
+    "fpc": 26.24,
+    "gflops": 83.76255
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u1",
+    "ns": 145329.422,
+    "fpc": 19.07277,
+    "gflops": 60.87797
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u2",
+    "ns": 129452.907,
+    "fpc": 21.41019,
+    "gflops": 68.34424
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u4",
+    "ns": 121930.905,
+    "fpc": 22.73089,
+    "gflops": 72.56044
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_u8",
+    "ns": 115696.907,
+    "fpc": 23.95549,
+    "gflops": 76.47015
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 114927.938,
+    "fpc": 24.11577,
+    "gflops": 76.9818
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 106113.187,
+    "fpc": 26.11909,
+    "gflops": 83.37663
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u1",
+    "ns": 125177.063,
+    "fpc": 22.14142,
+    "gflops": 70.67876
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u2",
+    "ns": 127319.874,
+    "fpc": 21.76885,
+    "gflops": 69.48923
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u4",
+    "ns": 120187.235,
+    "fpc": 23.06051,
+    "gflops": 73.61314
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_u8",
+    "ns": 109220.812,
+    "fpc": 25.37592,
+    "gflops": 81.00434
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 122370.765,
+    "fpc": 22.649,
+    "gflops": 72.29962
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 109257.187,
+    "fpc": 25.36798,
+    "gflops": 80.97737
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u1",
+    "ns": 145018.719,
+    "fpc": 19.11206,
+    "gflops": 61.0084
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u2",
+    "ns": 125120.281,
+    "fpc": 22.15128,
+    "gflops": 70.71084
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u4",
+    "ns": 115773.75,
+    "fpc": 23.9396,
+    "gflops": 76.4194
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_u8",
+    "ns": 113889.765,
+    "fpc": 24.33561,
+    "gflops": 77.68354
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 116815.406,
+    "fpc": 23.72614,
+    "gflops": 75.73796
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 104919.469,
+    "fpc": 26.41627,
+    "gflops": 84.32525
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u1",
+    "ns": 264082.126,
+    "fpc": 20.99112,
+    "gflops": 67.00461
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u2",
+    "ns": 256244.501,
+    "fpc": 21.63324,
+    "gflops": 69.05405
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u4",
+    "ns": 253422.499,
+    "fpc": 21.87361,
+    "gflops": 69.823
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_u8",
+    "ns": 227230.75,
+    "fpc": 24.39478,
+    "gflops": 77.87115
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 230509.875,
+    "fpc": 24.04905,
+    "gflops": 76.76339
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 225524.063,
+    "fpc": 24.57935,
+    "gflops": 78.46045
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u1",
+    "ns": 267533.374,
+    "fpc": 20.72023,
+    "gflops": 66.14023
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u2",
+    "ns": 268769.872,
+    "fpc": 20.62497,
+    "gflops": 65.83595
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u4",
+    "ns": 253861.781,
+    "fpc": 21.83563,
+    "gflops": 69.70218
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_u8",
+    "ns": 247343.003,
+    "fpc": 22.41182,
+    "gflops": 71.5392
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 262930.344,
+    "fpc": 21.08247,
+    "gflops": 67.29813
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 251817.875,
+    "fpc": 22.01498,
+    "gflops": 70.26793
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u1",
+    "ns": 279730.939,
+    "fpc": 19.81684,
+    "gflops": 63.25621
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u2",
+    "ns": 264952.188,
+    "fpc": 20.92213,
+    "gflops": 66.78458
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u4",
+    "ns": 254774.062,
+    "fpc": 21.75817,
+    "gflops": 69.4526
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_u8",
+    "ns": 231212.343,
+    "fpc": 23.97462,
+    "gflops": 76.53017
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 250990.999,
+    "fpc": 22.08537,
+    "gflops": 70.49942
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 235567.062,
+    "fpc": 23.53146,
+    "gflops": 75.11543
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u1",
+    "ns": 291754.313,
+    "fpc": 19.00009,
+    "gflops": 60.64939
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u2",
+    "ns": 267692.812,
+    "fpc": 20.70793,
+    "gflops": 66.10084
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u4",
+    "ns": 267200.75,
+    "fpc": 20.74629,
+    "gflops": 66.22257
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_u8",
+    "ns": 266791.751,
+    "fpc": 20.77797,
+    "gflops": 66.32409
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 258014.126,
+    "fpc": 21.4848,
+    "gflops": 68.58043
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 242322.969,
+    "fpc": 22.87541,
+    "gflops": 73.02122
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u1",
+    "ns": 818.524,
+    "fpc": 23.51437,
+    "gflops": 75.06193
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u2",
+    "ns": 870.434,
+    "fpc": 22.11205,
+    "gflops": 70.58546
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u4",
+    "ns": 842.156,
+    "fpc": 22.85451,
+    "gflops": 72.95561
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_u8",
+    "ns": 775.822,
+    "fpc": 24.80862,
+    "gflops": 79.19342
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 761.66,
+    "fpc": 25.26994,
+    "gflops": 80.66588
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 747.561,
+    "fpc": 25.74655,
+    "gflops": 82.18731
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u1",
+    "ns": 822.396,
+    "fpc": 23.40369,
+    "gflops": 74.70857
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u2",
+    "ns": 887.884,
+    "fpc": 21.67743,
+    "gflops": 69.19824
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u4",
+    "ns": 884.367,
+    "fpc": 21.76364,
+    "gflops": 69.47341
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_u8",
+    "ns": 799.305,
+    "fpc": 24.07974,
+    "gflops": 76.86675
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 752.096,
+    "fpc": 25.59129,
+    "gflops": 81.69168
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 728.148,
+    "fpc": 26.43294,
+    "gflops": 84.37848
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u1",
+    "ns": 837.128,
+    "fpc": 22.99174,
+    "gflops": 73.39382
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u2",
+    "ns": 818.175,
+    "fpc": 23.52438,
+    "gflops": 75.09398
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u4",
+    "ns": 815.554,
+    "fpc": 23.59997,
+    "gflops": 75.33527
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_u8",
+    "ns": 762.754,
+    "fpc": 25.23366,
+    "gflops": 80.55021
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 742.225,
+    "fpc": 25.93159,
+    "gflops": 82.77814
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 772.818,
+    "fpc": 24.90505,
+    "gflops": 79.50128
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u1",
+    "ns": 882.651,
+    "fpc": 21.80597,
+    "gflops": 69.6085
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u2",
+    "ns": 858.227,
+    "fpc": 22.42654,
+    "gflops": 71.58947
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u4",
+    "ns": 837.093,
+    "fpc": 22.99275,
+    "gflops": 73.39684
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_u8",
+    "ns": 818.327,
+    "fpc": 23.52002,
+    "gflops": 75.08
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 770.372,
+    "fpc": 24.98413,
+    "gflops": 79.75371
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 735.692,
+    "fpc": 26.16191,
+    "gflops": 83.51322
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u1",
+    "ns": 1676.587,
+    "fpc": 22.9598,
+    "gflops": 73.29175
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u2",
+    "ns": 1679.669,
+    "fpc": 22.91796,
+    "gflops": 73.15727
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u4",
+    "ns": 1587.688,
+    "fpc": 24.24541,
+    "gflops": 77.39556
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_u8",
+    "ns": 1523.757,
+    "fpc": 25.26266,
+    "gflops": 80.64276
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 1501.686,
+    "fpc": 25.63395,
+    "gflops": 81.82805
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 1455.001,
+    "fpc": 26.4565,
+    "gflops": 84.45355
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u1",
+    "ns": 1642.07,
+    "fpc": 23.44277,
+    "gflops": 74.83237
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u2",
+    "ns": 1777.161,
+    "fpc": 21.66044,
+    "gflops": 69.144
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u4",
+    "ns": 1742.256,
+    "fpc": 22.09441,
+    "gflops": 70.52924
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_u8",
+    "ns": 1560.053,
+    "fpc": 24.67489,
+    "gflops": 78.76656
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 1439.729,
+    "fpc": 26.73717,
+    "gflops": 85.34941
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 1444.517,
+    "fpc": 26.64856,
+    "gflops": 85.0665
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u1",
+    "ns": 1602.906,
+    "fpc": 24.01521,
+    "gflops": 76.66078
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u2",
+    "ns": 1624.547,
+    "fpc": 23.69533,
+    "gflops": 75.63953
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u4",
+    "ns": 1539.182,
+    "fpc": 25.00948,
+    "gflops": 79.83462
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_u8",
+    "ns": 1503.316,
+    "fpc": 25.60618,
+    "gflops": 81.73928
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 1482.838,
+    "fpc": 25.95986,
+    "gflops": 82.86811
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 1408.184,
+    "fpc": 27.33604,
+    "gflops": 87.2613
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u1",
+    "ns": 1672.747,
+    "fpc": 23.01251,
+    "gflops": 73.46
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u2",
+    "ns": 1675.494,
+    "fpc": 22.97482,
+    "gflops": 73.33955
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u4",
+    "ns": 1655.153,
+    "fpc": 23.25712,
+    "gflops": 74.24086
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_u8",
+    "ns": 1738.693,
+    "fpc": 22.13967,
+    "gflops": 70.67376
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 1493.117,
+    "fpc": 25.78111,
+    "gflops": 82.29765
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 1457.61,
+    "fpc": 26.40922,
+    "gflops": 84.30237
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u1",
+    "ns": 3281.155,
+    "fpc": 23.46377,
+    "gflops": 74.90046
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u2",
+    "ns": 3282.345,
+    "fpc": 23.45526,
+    "gflops": 74.87329
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u4",
+    "ns": 3279.635,
+    "fpc": 23.47463,
+    "gflops": 74.93516
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_u8",
+    "ns": 3047.185,
+    "fpc": 25.26538,
+    "gflops": 80.65148
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 2816.921,
+    "fpc": 27.33071,
+    "gflops": 87.24418
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 2952.833,
+    "fpc": 26.07277,
+    "gflops": 83.22856
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u1",
+    "ns": 3231.777,
+    "fpc": 23.82229,
+    "gflops": 76.04484
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u2",
+    "ns": 3541.855,
+    "fpc": 21.7367,
+    "gflops": 69.38736
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u4",
+    "ns": 3405.672,
+    "fpc": 22.60593,
+    "gflops": 72.16197
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_u8",
+    "ns": 3107.673,
+    "fpc": 24.77363,
+    "gflops": 79.08168
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 3082.825,
+    "fpc": 24.97331,
+    "gflops": 79.71908
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 2857.984,
+    "fpc": 26.93807,
+    "gflops": 85.99067
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u1",
+    "ns": 3410.234,
+    "fpc": 22.57564,
+    "gflops": 72.06543
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u2",
+    "ns": 3220.656,
+    "fpc": 23.90457,
+    "gflops": 76.30743
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u4",
+    "ns": 3048.174,
+    "fpc": 25.25719,
+    "gflops": 80.62531
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_u8",
+    "ns": 3078.498,
+    "fpc": 25.00843,
+    "gflops": 79.83114
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 2811.717,
+    "fpc": 27.3813,
+    "gflops": 87.40567
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 2784.995,
+    "fpc": 27.64404,
+    "gflops": 88.24434
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u1",
+    "ns": 3307.417,
+    "fpc": 23.27746,
+    "gflops": 74.30572
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u2",
+    "ns": 3422.504,
+    "fpc": 22.49472,
+    "gflops": 71.80707
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u4",
+    "ns": 3231.51,
+    "fpc": 23.82425,
+    "gflops": 76.05113
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_u8",
+    "ns": 3145.533,
+    "fpc": 24.47549,
+    "gflops": 78.12985
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 3065.955,
+    "fpc": 25.11074,
+    "gflops": 80.15774
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 2764.712,
+    "fpc": 27.84685,
+    "gflops": 88.89172
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u1",
+    "ns": 466.033,
+    "fpc": 17.4233,
+    "gflops": 55.61835
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u2",
+    "ns": 451.762,
+    "fpc": 17.9737,
+    "gflops": 57.37532
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u4",
+    "ns": 444.763,
+    "fpc": 18.25676,
+    "gflops": 58.27818
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_u8",
+    "ns": 457.531,
+    "fpc": 17.7471,
+    "gflops": 56.65185
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 476.725,
+    "fpc": 17.03255,
+    "gflops": 54.37094
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 434.168,
+    "fpc": 18.70207,
+    "gflops": 59.70046
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u1",
+    "ns": 460.828,
+    "fpc": 17.62023,
+    "gflops": 56.24659
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u2",
+    "ns": 477.741,
+    "fpc": 16.99634,
+    "gflops": 54.25533
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u4",
+    "ns": 466.855,
+    "fpc": 17.39295,
+    "gflops": 55.52047
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_u8",
+    "ns": 448.335,
+    "fpc": 18.1111,
+    "gflops": 57.81391
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 488.586,
+    "fpc": 16.61923,
+    "gflops": 53.05108
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 457.108,
+    "fpc": 17.7635,
+    "gflops": 56.70432
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u1",
+    "ns": 473.476,
+    "fpc": 17.14941,
+    "gflops": 54.74407
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u2",
+    "ns": 477.992,
+    "fpc": 16.98741,
+    "gflops": 54.22688
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u4",
+    "ns": 455.516,
+    "fpc": 17.82559,
+    "gflops": 56.90253
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_u8",
+    "ns": 461.384,
+    "fpc": 17.5991,
+    "gflops": 56.17877
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 465.337,
+    "fpc": 17.44937,
+    "gflops": 55.70153
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 471.894,
+    "fpc": 17.20691,
+    "gflops": 54.92753
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u1",
+    "ns": 459.907,
+    "fpc": 17.6554,
+    "gflops": 56.35917
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u2",
+    "ns": 483.092,
+    "fpc": 16.80807,
+    "gflops": 53.65435
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u4",
+    "ns": 550.077,
+    "fpc": 14.76143,
+    "gflops": 47.12069
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_u8",
+    "ns": 579.611,
+    "fpc": 14.0093,
+    "gflops": 44.71963
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 515.421,
+    "fpc": 15.75391,
+    "gflops": 50.28895
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 475.306,
+    "fpc": 17.08339,
+    "gflops": 54.53324
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u1",
+    "ns": 964.028,
+    "fpc": 22.46084,
+    "gflops": 71.69915
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u2",
+    "ns": 946.594,
+    "fpc": 22.87454,
+    "gflops": 73.01968
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u4",
+    "ns": 928.695,
+    "fpc": 23.31542,
+    "gflops": 74.42702
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_u8",
+    "ns": 962.112,
+    "fpc": 22.5059,
+    "gflops": 71.84198
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 987.429,
+    "fpc": 21.92878,
+    "gflops": 69.99999
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 949.291,
+    "fpc": 22.80956,
+    "gflops": 72.81227
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u1",
+    "ns": 962.084,
+    "fpc": 22.50626,
+    "gflops": 71.844
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u2",
+    "ns": 953.927,
+    "fpc": 22.69869,
+    "gflops": 72.45837
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u4",
+    "ns": 959.2,
+    "fpc": 22.57395,
+    "gflops": 72.06003
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_u8",
+    "ns": 915.466,
+    "fpc": 23.6526,
+    "gflops": 75.50253
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 934.67,
+    "fpc": 23.16641,
+    "gflops": 73.95127
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 956.565,
+    "fpc": 22.63633,
+    "gflops": 72.25852
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u1",
+    "ns": 909.744,
+    "fpc": 23.80112,
+    "gflops": 75.97742
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u2",
+    "ns": 947.63,
+    "fpc": 22.84957,
+    "gflops": 72.93983
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u4",
+    "ns": 1003.259,
+    "fpc": 21.5828,
+    "gflops": 68.89545
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_u8",
+    "ns": 954.493,
+    "fpc": 22.68528,
+    "gflops": 72.41541
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 957.477,
+    "fpc": 22.61477,
+    "gflops": 72.1897
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 957.389,
+    "fpc": 22.61661,
+    "gflops": 72.19639
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u1",
+    "ns": 957.329,
+    "fpc": 22.6183,
+    "gflops": 72.20091
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u2",
+    "ns": 1005.466,
+    "fpc": 21.53519,
+    "gflops": 68.74424
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u4",
+    "ns": 980.97,
+    "fpc": 22.07315,
+    "gflops": 70.46085
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_u8",
+    "ns": 962.02,
+    "fpc": 22.50805,
+    "gflops": 71.84882
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 951.868,
+    "fpc": 22.74781,
+    "gflops": 72.61514
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 988.698,
+    "fpc": 21.90042,
+    "gflops": 69.91014
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u1",
+    "ns": 1763.413,
+    "fpc": 24.55799,
+    "gflops": 78.39343
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u2",
+    "ns": 1912.648,
+    "fpc": 22.64226,
+    "gflops": 72.27674
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u4",
+    "ns": 1734.882,
+    "fpc": 24.96186,
+    "gflops": 79.68265
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_u8",
+    "ns": 1710.216,
+    "fpc": 25.32187,
+    "gflops": 80.83189
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 1681.523,
+    "fpc": 25.75403,
+    "gflops": 82.2112
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 1640.256,
+    "fpc": 26.40189,
+    "gflops": 84.27955
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u1",
+    "ns": 1727.05,
+    "fpc": 25.07506,
+    "gflops": 80.04399
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u2",
+    "ns": 1683.235,
+    "fpc": 25.7278,
+    "gflops": 82.12759
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u4",
+    "ns": 1706.917,
+    "fpc": 25.37088,
+    "gflops": 80.98814
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_u8",
+    "ns": 1729.062,
+    "fpc": 25.04588,
+    "gflops": 79.95085
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 1978.699,
+    "fpc": 21.8863,
+    "gflops": 69.86408
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 1894.415,
+    "fpc": 22.85976,
+    "gflops": 72.9724
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u1",
+    "ns": 1734.389,
+    "fpc": 24.96897,
+    "gflops": 79.70528
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u2",
+    "ns": 1728.758,
+    "fpc": 25.05029,
+    "gflops": 79.96492
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u4",
+    "ns": 1721.952,
+    "fpc": 25.14935,
+    "gflops": 80.281
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_u8",
+    "ns": 1702.344,
+    "fpc": 25.43897,
+    "gflops": 81.20566
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 1748.847,
+    "fpc": 24.76252,
+    "gflops": 79.04635
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 1763.405,
+    "fpc": 24.55809,
+    "gflops": 78.39381
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u1",
+    "ns": 1771.721,
+    "fpc": 24.44286,
+    "gflops": 78.02581
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u2",
+    "ns": 1816.873,
+    "fpc": 23.83538,
+    "gflops": 76.08677
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u4",
+    "ns": 1857.854,
+    "fpc": 23.30988,
+    "gflops": 74.40841
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_u8",
+    "ns": 1854.773,
+    "fpc": 23.34833,
+    "gflops": 74.53201
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 1767.046,
+    "fpc": 24.5075,
+    "gflops": 78.23226
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 1793.424,
+    "fpc": 24.14706,
+    "gflops": 77.08159
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u1",
+    "ns": 14212.285,
+    "fpc": 24.3766,
+    "gflops": 77.81437
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u2",
+    "ns": 14102.475,
+    "fpc": 24.56644,
+    "gflops": 78.42028
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u4",
+    "ns": 14652.289,
+    "fpc": 23.64458,
+    "gflops": 75.47763
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_u8",
+    "ns": 13585.639,
+    "fpc": 25.50099,
+    "gflops": 81.40361
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 13933.437,
+    "fpc": 24.86445,
+    "gflops": 79.37166
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 13576.797,
+    "fpc": 25.51759,
+    "gflops": 81.45662
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u1",
+    "ns": 13668.746,
+    "fpc": 25.34595,
+    "gflops": 80.90867
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u2",
+    "ns": 13492.33,
+    "fpc": 25.67736,
+    "gflops": 81.96657
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u4",
+    "ns": 13957.49,
+    "fpc": 24.8216,
+    "gflops": 79.23488
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_u8",
+    "ns": 14020.879,
+    "fpc": 24.70938,
+    "gflops": 78.87665
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 14104.492,
+    "fpc": 24.56296,
+    "gflops": 78.40906
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 13890.9,
+    "fpc": 24.94057,
+    "gflops": 79.61471
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u1",
+    "ns": 13818.965,
+    "fpc": 25.0704,
+    "gflops": 80.02915
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u2",
+    "ns": 13640.342,
+    "fpc": 25.39871,
+    "gflops": 81.07715
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u4",
+    "ns": 14561.82,
+    "fpc": 23.79148,
+    "gflops": 75.94655
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_u8",
+    "ns": 14896.754,
+    "fpc": 23.25659,
+    "gflops": 74.23899
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 14708.424,
+    "fpc": 23.55431,
+    "gflops": 75.18957
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 14099.514,
+    "fpc": 24.5716,
+    "gflops": 78.43675
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u1",
+    "ns": 14570.408,
+    "fpc": 23.77743,
+    "gflops": 75.90179
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u2",
+    "ns": 14206.203,
+    "fpc": 24.38703,
+    "gflops": 77.84768
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u4",
+    "ns": 14227.607,
+    "fpc": 24.35032,
+    "gflops": 77.73057
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_u8",
+    "ns": 14042.752,
+    "fpc": 24.67088,
+    "gflops": 78.75379
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 14231.221,
+    "fpc": 24.34414,
+    "gflops": 77.71083
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 14774.336,
+    "fpc": 23.44922,
+    "gflops": 74.85413
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u1",
+    "ns": 32208.226,
+    "fpc": 21.51319,
+    "gflops": 68.67314
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u2",
+    "ns": 32212.141,
+    "fpc": 21.51058,
+    "gflops": 68.66479
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u4",
+    "ns": 32206.992,
+    "fpc": 21.51402,
+    "gflops": 68.67577
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_u8",
+    "ns": 32260.992,
+    "fpc": 21.478,
+    "gflops": 68.56082
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 33816.789,
+    "fpc": 20.48983,
+    "gflops": 65.40656
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 33719.664,
+    "fpc": 20.54887,
+    "gflops": 65.59496
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u1",
+    "ns": 32400.477,
+    "fpc": 21.38554,
+    "gflops": 68.26566
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u2",
+    "ns": 32571.5,
+    "fpc": 21.27326,
+    "gflops": 67.90722
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u4",
+    "ns": 32392.547,
+    "fpc": 21.39077,
+    "gflops": 68.28237
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_u8",
+    "ns": 32701.453,
+    "fpc": 21.19016,
+    "gflops": 67.63736
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 34831.523,
+    "fpc": 19.89312,
+    "gflops": 63.5011
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 33833.82,
+    "fpc": 20.47954,
+    "gflops": 65.37364
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u1",
+    "ns": 33606.891,
+    "fpc": 20.61782,
+    "gflops": 65.81507
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u2",
+    "ns": 33557.649,
+    "fpc": 20.64808,
+    "gflops": 65.91165
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u4",
+    "ns": 35801.062,
+    "fpc": 19.35422,
+    "gflops": 61.78141
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_u8",
+    "ns": 34387.867,
+    "fpc": 20.14974,
+    "gflops": 64.32036
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 35389.82,
+    "fpc": 19.57914,
+    "gflops": 62.49933
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 35140.773,
+    "fpc": 19.71785,
+    "gflops": 62.94227
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u1",
+    "ns": 34181.031,
+    "fpc": 20.27149,
+    "gflops": 64.70957
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u2",
+    "ns": 34272.352,
+    "fpc": 20.21748,
+    "gflops": 64.53715
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u4",
+    "ns": 34235.414,
+    "fpc": 20.23929,
+    "gflops": 64.60678
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_u8",
+    "ns": 34269.094,
+    "fpc": 20.21941,
+    "gflops": 64.54329
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 35069.195,
+    "fpc": 19.75811,
+    "gflops": 63.07074
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 35566.492,
+    "fpc": 19.48183,
+    "gflops": 62.18887
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u1",
+    "ns": 130247.53,
+    "fpc": 21.27953,
+    "gflops": 67.92728
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u2",
+    "ns": 130155.688,
+    "fpc": 21.29463,
+    "gflops": 67.97521
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u4",
+    "ns": 130251.876,
+    "fpc": 21.27887,
+    "gflops": 67.92501
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_u8",
+    "ns": 132600.937,
+    "fpc": 20.90199,
+    "gflops": 66.7217
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 135509.561,
+    "fpc": 20.45326,
+    "gflops": 65.28956
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 143538.28,
+    "fpc": 19.30927,
+    "gflops": 61.63763
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u1",
+    "ns": 131081.375,
+    "fpc": 21.14426,
+    "gflops": 67.49517
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u2",
+    "ns": 137161.531,
+    "fpc": 20.20716,
+    "gflops": 64.50322
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u4",
+    "ns": 131038.03,
+    "fpc": 21.15126,
+    "gflops": 67.5175
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_u8",
+    "ns": 149419.064,
+    "fpc": 18.5493,
+    "gflops": 59.21172
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 136241.655,
+    "fpc": 20.34338,
+    "gflops": 64.93873
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 145887.281,
+    "fpc": 18.9984,
+    "gflops": 60.64518
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u1",
+    "ns": 141148.814,
+    "fpc": 19.63611,
+    "gflops": 62.68108
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u2",
+    "ns": 135476.343,
+    "fpc": 20.45822,
+    "gflops": 65.30557
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u4",
+    "ns": 135872.0,
+    "fpc": 20.39872,
+    "gflops": 65.1154
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_u8",
+    "ns": 135713.624,
+    "fpc": 20.42257,
+    "gflops": 65.19139
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 142010.813,
+    "fpc": 19.5169,
+    "gflops": 62.30061
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 142007.75,
+    "fpc": 19.51742,
+    "gflops": 62.30195
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u1",
+    "ns": 138456.344,
+    "fpc": 20.01821,
+    "gflops": 63.9
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u2",
+    "ns": 138371.124,
+    "fpc": 20.03023,
+    "gflops": 63.93935
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u4",
+    "ns": 138372.376,
+    "fpc": 20.0301,
+    "gflops": 63.93877
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_u8",
+    "ns": 138327.563,
+    "fpc": 20.03661,
+    "gflops": 63.95949
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 147695.875,
+    "fpc": 18.76588,
+    "gflops": 59.90255
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 143155.594,
+    "fpc": 19.36081,
+    "gflops": 61.80241
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u1",
+    "ns": 273485.719,
+    "fpc": 20.26875,
+    "gflops": 64.70071
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u2",
+    "ns": 282927.875,
+    "fpc": 19.59286,
+    "gflops": 62.54145
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u4",
+    "ns": 267485.502,
+    "fpc": 20.7243,
+    "gflops": 66.15207
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_u8",
+    "ns": 266404.935,
+    "fpc": 20.80811,
+    "gflops": 66.42039
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered2",
+    "ns": 276977.375,
+    "fpc": 20.01374,
+    "gflops": 63.88507
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s1_ordered4",
+    "ns": 243344.47,
+    "fpc": 22.77939,
+    "gflops": 72.7147
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u1",
+    "ns": 256670.563,
+    "fpc": 21.59711,
+    "gflops": 68.93942
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u2",
+    "ns": 245234.311,
+    "fpc": 22.60434,
+    "gflops": 72.15434
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u4",
+    "ns": 255285.875,
+    "fpc": 21.71437,
+    "gflops": 69.31335
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_u8",
+    "ns": 261812.687,
+    "fpc": 21.17253,
+    "gflops": 67.58542
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered2",
+    "ns": 284137.31,
+    "fpc": 19.50961,
+    "gflops": 62.27524
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t6_k3_s2_ordered4",
+    "ns": 268602.5,
+    "fpc": 20.63771,
+    "gflops": 65.87697
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u1",
+    "ns": 258543.623,
+    "fpc": 21.44068,
+    "gflops": 68.43998
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u2",
+    "ns": 255353.125,
+    "fpc": 21.70805,
+    "gflops": 69.2951
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u4",
+    "ns": 257219.968,
+    "fpc": 21.55052,
+    "gflops": 68.79217
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_u8",
+    "ns": 273630.376,
+    "fpc": 20.25849,
+    "gflops": 64.6665
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered2",
+    "ns": 288343.625,
+    "fpc": 19.22481,
+    "gflops": 61.36678
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s1_ordered4",
+    "ns": 277011.997,
+    "fpc": 20.01123,
+    "gflops": 63.87709
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u1",
+    "ns": 266134.186,
+    "fpc": 20.82936,
+    "gflops": 66.48796
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u2",
+    "ns": 276018.0,
+    "fpc": 20.08343,
+    "gflops": 64.10712
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u4",
+    "ns": 265558.563,
+    "fpc": 20.87423,
+    "gflops": 66.63208
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_u8",
+    "ns": 271498.313,
+    "fpc": 20.41849,
+    "gflops": 65.17433
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered2",
+    "ns": 269963.628,
+    "fpc": 20.53364,
+    "gflops": 65.54483
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "t5_k3_s2_ordered4",
+    "ns": 275817.751,
+    "fpc": 20.09779,
+    "gflops": 64.15367
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u1",
+    "ns": 834.13,
+    "fpc": 23.07445,
+    "gflops": 73.65757
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u2",
+    "ns": 833.733,
+    "fpc": 23.08581,
+    "gflops": 73.69266
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u4",
+    "ns": 790.574,
+    "fpc": 24.34574,
+    "gflops": 77.71572
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_u8",
+    "ns": 791.767,
+    "fpc": 24.30904,
+    "gflops": 77.59859
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 833.881,
+    "fpc": 23.08135,
+    "gflops": 73.67961
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 793.376,
+    "fpc": 24.25969,
+    "gflops": 77.44118
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u1",
+    "ns": 809.99,
+    "fpc": 23.76212,
+    "gflops": 75.85282
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u2",
+    "ns": 797.878,
+    "fpc": 24.12284,
+    "gflops": 77.00427
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u4",
+    "ns": 806.097,
+    "fpc": 23.8769,
+    "gflops": 76.21911
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_u8",
+    "ns": 837.232,
+    "fpc": 22.98894,
+    "gflops": 73.38465
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 812.279,
+    "fpc": 23.69516,
+    "gflops": 75.63908
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 797.766,
+    "fpc": 24.12622,
+    "gflops": 77.01504
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u1",
+    "ns": 802.23,
+    "fpc": 23.99194,
+    "gflops": 76.58649
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u2",
+    "ns": 798.113,
+    "fpc": 24.11572,
+    "gflops": 76.98156
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u4",
+    "ns": 799.407,
+    "fpc": 24.07667,
+    "gflops": 76.857
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_u8",
+    "ns": 822.0,
+    "fpc": 23.41498,
+    "gflops": 74.74449
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 817.904,
+    "fpc": 23.53227,
+    "gflops": 75.11887
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 795.518,
+    "fpc": 24.19439,
+    "gflops": 77.23268
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u1",
+    "ns": 814.917,
+    "fpc": 23.61845,
+    "gflops": 75.39419
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u2",
+    "ns": 845.37,
+    "fpc": 22.76767,
+    "gflops": 72.67826
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u4",
+    "ns": 798.067,
+    "fpc": 24.11712,
+    "gflops": 76.98606
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_u8",
+    "ns": 794.404,
+    "fpc": 24.22831,
+    "gflops": 77.34103
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 810.177,
+    "fpc": 23.75659,
+    "gflops": 75.83523
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 7,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 972.563,
+    "fpc": 19.79033,
+    "gflops": 63.17329
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u1",
+    "ns": 1578.127,
+    "fpc": 24.39229,
+    "gflops": 77.86445
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u2",
+    "ns": 1584.797,
+    "fpc": 24.28967,
+    "gflops": 77.53675
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u4",
+    "ns": 1610.789,
+    "fpc": 23.89772,
+    "gflops": 76.28559
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_u8",
+    "ns": 1699.938,
+    "fpc": 22.64484,
+    "gflops": 72.28497
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 1726.931,
+    "fpc": 22.29059,
+    "gflops": 71.15512
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 1584.36,
+    "fpc": 24.29694,
+    "gflops": 77.55814
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u1",
+    "ns": 1681.223,
+    "fpc": 22.89689,
+    "gflops": 73.08963
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u2",
+    "ns": 1791.77,
+    "fpc": 21.48416,
+    "gflops": 68.58025
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u4",
+    "ns": 1649.843,
+    "fpc": 23.33205,
+    "gflops": 74.47981
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_u8",
+    "ns": 1653.952,
+    "fpc": 23.27411,
+    "gflops": 74.2948
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 1653.848,
+    "fpc": 23.27561,
+    "gflops": 74.29945
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 1741.34,
+    "fpc": 22.10638,
+    "gflops": 70.56636
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u1",
+    "ns": 1664.054,
+    "fpc": 23.13281,
+    "gflops": 73.84377
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u2",
+    "ns": 1877.273,
+    "fpc": 20.50579,
+    "gflops": 65.45664
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u4",
+    "ns": 1849.909,
+    "fpc": 20.80899,
+    "gflops": 66.42488
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_u8",
+    "ns": 1653.157,
+    "fpc": 23.28528,
+    "gflops": 74.33051
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 1565.027,
+    "fpc": 24.59648,
+    "gflops": 78.5162
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 1803.005,
+    "fpc": 21.35008,
+    "gflops": 68.1529
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u1",
+    "ns": 1745.558,
+    "fpc": 22.05264,
+    "gflops": 70.39584
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u2",
+    "ns": 1701.75,
+    "fpc": 22.62075,
+    "gflops": 72.20802
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u4",
+    "ns": 1736.496,
+    "fpc": 22.16825,
+    "gflops": 70.76319
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_u8",
+    "ns": 1712.431,
+    "fpc": 22.47926,
+    "gflops": 71.75764
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 1638.02,
+    "fpc": 23.50045,
+    "gflops": 75.01741
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 8,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 1657.553,
+    "fpc": 23.2235,
+    "gflops": 74.13336
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u1",
+    "ns": 3117.563,
+    "fpc": 24.69504,
+    "gflops": 78.8308
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u2",
+    "ns": 3196.145,
+    "fpc": 24.08792,
+    "gflops": 76.89264
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u4",
+    "ns": 3056.18,
+    "fpc": 25.19106,
+    "gflops": 80.41412
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_u8",
+    "ns": 3058.456,
+    "fpc": 25.1723,
+    "gflops": 80.35427
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 3097.341,
+    "fpc": 24.85627,
+    "gflops": 79.34548
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s1_ordered4",
+    "ns": 3063.261,
+    "fpc": 25.13282,
+    "gflops": 80.22823
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u1",
+    "ns": 3319.217,
+    "fpc": 23.19489,
+    "gflops": 74.04155
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u2",
+    "ns": 3111.999,
+    "fpc": 24.73922,
+    "gflops": 78.97176
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u4",
+    "ns": 3076.046,
+    "fpc": 25.02837,
+    "gflops": 79.89476
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_u8",
+    "ns": 3080.098,
+    "fpc": 24.99543,
+    "gflops": 79.78968
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 3148.526,
+    "fpc": 24.45221,
+    "gflops": 78.05558
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t6_k1_s2_ordered4",
+    "ns": 3072.821,
+    "fpc": 25.05462,
+    "gflops": 79.97862
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u1",
+    "ns": 3177.995,
+    "fpc": 24.22544,
+    "gflops": 77.33177
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u2",
+    "ns": 3104.579,
+    "fpc": 24.79833,
+    "gflops": 79.1605
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u4",
+    "ns": 3071.515,
+    "fpc": 25.0653,
+    "gflops": 80.01263
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_u8",
+    "ns": 3088.862,
+    "fpc": 24.92454,
+    "gflops": 79.56328
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered2",
+    "ns": 3117.022,
+    "fpc": 24.69935,
+    "gflops": 78.84448
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s1_ordered4",
+    "ns": 3065.688,
+    "fpc": 25.11294,
+    "gflops": 80.16473
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u1",
+    "ns": 3334.172,
+    "fpc": 23.09071,
+    "gflops": 73.70945
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u2",
+    "ns": 3269.932,
+    "fpc": 23.54436,
+    "gflops": 75.15753
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u4",
+    "ns": 3084.705,
+    "fpc": 24.95812,
+    "gflops": 79.6705
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_u8",
+    "ns": 3089.665,
+    "fpc": 24.91801,
+    "gflops": 79.5426
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered2",
+    "ns": 3180.522,
+    "fpc": 24.20618,
+    "gflops": 77.27032
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 9,
+    "name": "t5_k1_s2_ordered4",
+    "ns": 3083.078,
+    "fpc": 24.97126,
+    "gflops": 79.71254
+  }
+]

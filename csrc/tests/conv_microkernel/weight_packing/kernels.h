@@ -1,0 +1,14 @@
+typedef void (*kernel)(const float*,const float*,float*,int,int,int,int);
+struct variant {const char*name; kernel fn; int stride,channel,nhwc;};
+extern struct variant variants[];
+extern const int nvariants;
+void spatial_s1(const float*,const float*,float*,int,int,int,int);
+void spatial_s2(const float*,const float*,float*,int,int,int,int);
+void hwio_s1(const float*,const float*,float*,int,int,int,int);
+void hwio_s2(const float*,const float*,float*,int,int,int,int);
+void compact_s1(const float*,const float*,float*,int,int,int,int);
+void compact_s2(const float*,const float*,float*,int,int,int,int);
+void compact_b32_s1(const float*,const float*,float*,int,int,int,int);
+void compact_b32_s2(const float*,const float*,float*,int,int,int,int);
+void compact_b128_s1(const float*,const float*,float*,int,int,int,int);
+void compact_b128_s2(const float*,const float*,float*,int,int,int,int);

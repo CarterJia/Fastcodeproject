@@ -1,117 +1,132 @@
 #define _POSIX_C_SOURCE 200809L
-#include "conv.h"
+#include <immintrin.h>
+#include <x86intrin.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
-#include <string.h>
 #include <math.h>
-#include <time.h>
 #include <errno.h>
+#include <time.h>
 
-static void die(const char *message) { fprintf(stderr,"%s\n",message); exit(1); }
-static size_t mul(size_t a, size_t b) {
-    if (b && a > SIZE_MAX/b) die("Fixture size overflow");
-    return a*b;
-}
-static float *buffer(size_t count) {
-    void *p = NULL;
-    if (posix_memalign(&p,64,mul(count,sizeof(float)))) die("Allocation failed");
-    return p;
-}
-static float *read_array(FILE *f, size_t count) {
-    float *p=buffer(count);
-    if (fread(p,sizeof(float),count,f)!=count) die("Truncated fixture");
-    return p;
-}
-static double now(void) {
-    struct timespec ts;
-    if (clock_gettime(CLOCK_MONOTONIC,&ts)) die("Clock failed");
-    return ts.tv_sec+ts.tv_nsec*1e-9;
-}
-static int compare_double(const void *a, const void *b) {
-    double x=*(const double *)a, y=*(const double *)b;
-    return (x>y)-(x<y);
-}
-static long number(const char *s) {
-    char *end; errno=0;
-    long v=strtol(s,&end,10);
-    if (errno || *end || end==s || v<0 || v>1000000) die("Invalid iteration count");
+/* Current experimental entry point; the old conv.h describes a different ABI.
+ * x: padded NHWC, w: HWIO, y: NHWC. ih/iw are unpadded coordinates;
+ * hi/wi are physical padded dimensions. No bias/BN/activation. */
+void conv2d_f32s1(float *,float *,float *,float *,int,int,int,
+                 int,int,int,int,int,int,int,int);
+typedef struct { int n,h,w,ci,co; } Shape;
+/* ID -> N, original H,W, input channels, output channels.
+ * IDs 0-13: all distinct 3x3 stride-1 pad-1 YOLOv8n shapes from
+ * computation reference/YOLOv8n-CONV-WORKLOADS.csv, first-occurrence order.
+ * Output H/W equal original H/W. Stride-2 and 1x1 require other kernels. */
+static const Shape shapes[]={
+    {1,160,160, 16, 16}, /*  0 */
+    {1, 80, 80, 32, 32}, /*  1 */
+    {1, 40, 40, 64, 64}, /*  2 */
+    {1, 20, 20,128,128}, /*  3 */
+    {1, 80, 80, 64, 64}, /*  4 */
+    {1, 80, 80, 64, 80}, /*  5 */
+    {1, 80, 80, 80, 80}, /*  6 */
+    {1, 40, 40,128, 64}, /*  7 */
+    {1, 40, 40,128, 80}, /*  8 */
+    {1, 40, 40, 80, 80}, /*  9 */
+    {1, 20, 20,256, 64}, /* 10 */
+    {1, 20, 20, 64, 64}, /* 11 */
+    {1, 20, 20,256, 80}, /* 12 */
+    {1, 20, 20, 80, 80}, /* 13 */
+    {2,  8,  8,  3, 32}, /* 14: synthetic batch/borders/channel blocks/tail */
+    {1,  6,  6,  5, 16}, /* 15: synthetic exact tile, odd input channels */
+};
+static void die(const char *s){fprintf(stderr,"%s\n",s);exit(1);}
+static long integer(const char *s){
+    char *end;errno=0;long v=strtol(s,&end,10);
+    if(errno||end==s||*end||v<0||v>1000000)die("Arguments must be integers in [0,1000000].");
     return v;
 }
-static void run(const char *path, long iterations, long warmup) {
-    FILE *f=fopen(path,"rb");
-    if (!f) die(path);
-    char magic[8]; int64_t d[12];
-    if (fread(magic,1,8,f)!=8 || memcmp(magic,"CONV001",8) ||
-        fread(d,sizeof(int64_t),12,f)!=12) die("Invalid fixture header");
-    for (int i=0;i<9;i++) if (d[i]<=0 || d[i]>1000000) die("Invalid shape");
-    if (d[9]<0 || d[9]>1000000 || d[10]<0 || d[10]>1000000 ||
-        (d[11]!=0 && d[11]!=1)) die("Invalid padding/bias");
-    int64_t nh=d[2]+2*d[9]-d[5], nw=d[3]+2*d[10]-d[6];
-    if (nh<0 || nw<0) die("Invalid output shape");
-    int64_t oh=nh/d[7]+1, ow=nw/d[8]+1;
-    size_t nx=mul(mul(mul(d[0],d[1]),d[2]),d[3]);
-    size_t nk=mul(mul(mul(d[4],d[1]),d[5]),d[6]);
-    size_t ny=mul(mul(mul(d[0],d[4]),oh),ow);
-    float *x=read_array(f,nx), *w=read_array(f,nk);
-    float *b=d[11]?read_array(f,d[4]):NULL, *ref=read_array(f,ny);
-    if (fgetc(f)!=EOF) die("Unexpected fixture trailing data");
-    fclose(f);
-    float *y=buffer(ny);
-    for (size_t i=0;i<ny;i++) y[i]=NAN;
-    #define CALL() conv2d_f32(x,w,b,y,d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10])
-    if (CALL()) die("Kernel returned nonzero status");
-    double max_error=0; size_t failures=0;
-    for (size_t i=0;i<ny;i++) {
-        double err=fabs((double)y[i]-ref[i]);
-        if (!isfinite(y[i]) || !isfinite(ref[i]) || err>1e-4+1e-4*fabs(ref[i])) {
-            if (!failures) fprintf(stderr,"%s: first mismatch index %zu, got %.9g expected %.9g\n",path,i,y[i],ref[i]);
-            failures++;
-        }
-        if (err>max_error) max_error=err;
+static float *buffer(size_t n){void *p=NULL;if(posix_memalign(&p,64,n*sizeof(float)))die("Allocation failed.");return p;}
+static uint32_t rng=645;
+static float random_value(void){rng=rng*1664525u+1013904223u;return ((int)(rng>>16)-32768)/32768.0f;}
+static uint64_t tick(void){_mm_lfence();uint64_t t=__rdtsc();_mm_lfence();return t;}
+static double now(void){struct timespec t;if(clock_gettime(CLOCK_MONOTONIC,&t))die("Clock failed.");return t.tv_sec+t.tv_nsec*1e-9;}
+
+/* One FULL convolution. Final overlapping tile handles widths not divisible
+ * by six, without modifying the microkernel. Redundant work IS timed. */
+static void convolution(Shape d,float *x,float *w,float *y){
+    for(int n=0;n<d.n;n++)for(int row=0;row<d.h;row++){
+        int col=0;
+        for(;col+6<=d.w;col+=6)
+            conv2d_f32s1(x,y,w,NULL,n,col,row,d.w+2,d.h+2,d.w,d.h,d.ci,d.co,1,3);
+        if(col<d.w)
+            conv2d_f32s1(x,y,w,NULL,n,d.w-6,row,d.w+2,d.h+2,d.w,d.h,d.ci,d.co,1,3);
     }
-    if (failures) { fprintf(stderr,"%zu/%zu mismatches\n",failures,ny); exit(1); }
-    printf("PASS %s max_abs=%.6g",path,max_error);
-    if (iterations) {
-        for (long i=0;i<warmup;i++) if (CALL()) die("Warmup failed");
-        double *times=malloc(mul((size_t)iterations,sizeof(double)));
-        if (!times) die("Allocation failed");
-        for (long i=0;i<iterations;i++) {
-            double start=now();
-            int status=CALL();
-            times[i]=now()-start;
-            if (status) die("Timed call failed");
-        }
-        qsort(times,iterations,sizeof(double),compare_double);
-        double median=iterations%2?times[iterations/2]:
-            (times[iterations/2-1]+times[iterations/2])*0.5;
-        double flops=2.0*(double)ny*d[1]*d[5]*d[6];
-        printf(" median_ms=%.6f min_ms=%.6f GFLOP/s=%.3f",median*1e3,times[0]*1e3,flops/median/1e9);
-        free(times);
-    }
-    puts("");
-    free(x); free(w); free(b); free(ref); free(y);
-    #undef CALL
 }
-int main(int argc, char **argv) {
-    uint16_t endian=1;
-    if (*(unsigned char *)&endian!=1 || sizeof(float)!=4) die("Requires little-endian FP32 host");
-    if (argc<2 || argc>4) { fprintf(stderr,"Usage: %s manifest.txt [iterations=0] [warmup=2]\n",argv[0]); return 1; }
-    long iterations=argc>2?number(argv[2]):0, warmup=argc>3?number(argv[3]):2;
-    FILE *manifest=fopen(argv[1],"r");
-    if (!manifest) die("Cannot open manifest; run make generate first");
-    char line[1024], path[4096];
-    const char *slash=strrchr(argv[1],'/');
-    size_t prefix=slash?(size_t)(slash-argv[1]+1):0, cases=0;
-    while (fgets(line,sizeof(line),manifest)) {
-        line[strcspn(line,"\r\n")]=0;
-        if (!*line) continue;
-        if (prefix+strlen(line)+1>sizeof(path)) die("Fixture path too long");
-        memcpy(path,argv[1],prefix); strcpy(path+prefix,line);
-        run(path,iterations,warmup); cases++;
+/* Independent double reference reads original UNPADDED input with explicit
+ * boundary checks. Compare every output, including borders and tile tails. */
+static double check(Shape d,const float *original,const float *w,const float *y){
+    double *sum=malloc((size_t)d.co*sizeof(double));if(!sum)die("Allocation failed.");
+    double max_error=0;
+    for(int n=0;n<d.n;n++)for(int row=0;row<d.h;row++)for(int col=0;col<d.w;col++){
+        for(int o=0;o<d.co;o++)sum[o]=0;
+        for(int r=0;r<3;r++)for(int k=0;k<3;k++){
+            int iy=row+r-1,ix=col+k-1;
+            if(iy<0||iy>=d.h||ix<0||ix>=d.w)continue;
+            for(int c=0;c<d.ci;c++){
+                double a=original[(((size_t)n*d.h+iy)*d.w+ix)*d.ci+c];
+                const float *q=w+((r*3+k)*d.ci+c)*d.co;
+                for(int o=0;o<d.co;o++)sum[o]+=a*(double)q[o];
+            }
+        }
+        for(int o=0;o<d.co;o++){
+            size_t i=(((size_t)n*d.h+row)*d.w+col)*d.co+o;
+            double e=fabs((double)y[i]-sum[o]);
+            if(!isfinite(y[i])||e>2e-5+2e-4*fabs(sum[o])){
+                fprintf(stderr,"FAIL n=%d row=%d col=%d co=%d got=%.9g reference=%.12g error=%g\n",n,row,col,o,y[i],sum[o],e);exit(1);
+            }
+            if(e>max_error)max_error=e;
+        }
     }
-    fclose(manifest);
-    if (!cases) die("Empty manifest");
-    printf("%zu cases passed; atol=rtol=1e-4; timing includes only C kernel calls.\n",cases);
-    return 0;
+    free(sum);return max_error;
+}
+static volatile float sink;
+int main(int argc,char **argv){
+    if(argc!=3){fprintf(stderr,"Usage: %s SHAPE_ID ITERATIONS\nIDs 0-13: YOLOv8 3x3 stride-1; 14-15: small checks.\nITERATIONS=0: correctness only. Shape table is in driver.c.\n",argv[0]);return 1;}
+    long id=integer(argv[1]),iterations=integer(argv[2]);
+    if(id>=(long)(sizeof(shapes)/sizeof(shapes[0])))die("Unknown shape ID (valid: 0-15).");
+    Shape d=shapes[id];
+    size_t nx=(size_t)d.n*d.h*d.w*d.ci,np=(size_t)d.n*(d.h+2)*(d.w+2)*d.ci;
+    size_t nw=(size_t)9*d.ci*d.co,ny=(size_t)d.n*d.h*d.w*d.co;
+    float *original=buffer(nx),*x=buffer(np),*w=buffer(nw),*yb=buffer(ny+32),*y=yb+16;
+    for(size_t i=0;i<np;i++)x[i]=0;
+    for(int n=0;n<d.n;n++)for(int r=0;r<d.h;r++)for(int c=0;c<d.w;c++)for(int z=0;z<d.ci;z++){
+        float a=random_value();
+        original[(((size_t)n*d.h+r)*d.w+c)*d.ci+z]=a;
+        x[(((size_t)n*(d.h+2)+r+1)*(d.w+2)+c+1)*d.ci+z]=a;
+    }
+    float scale=1.0f/sqrtf(9.0f*d.ci);
+    for(size_t i=0;i<nw;i++)w[i]=random_value()*scale;
+    for(size_t i=0;i<ny+32;i++)yb[i]=12345;
+    for(size_t i=0;i<ny;i++)y[i]=NAN;
+    convolution(d,x,w,y);
+    double error=check(d,original,w,y);
+    printf("PASS shape=%ld N=%d H=%d W=%d ci=%d co=%d k=3 stride=1 pad=1 outputs=%zu max_abs_error=%.9g\n",id,d.n,d.h,d.w,d.ci,d.co,ny,error);
+    if(iterations){
+        const int warmups=3;
+        for(int i=0;i<warmups;i++)convolution(d,x,w,y);
+        uint64_t best=UINT64_MAX;double total_ticks=0,best_ms=0;
+        for(long i=0;i<iterations;i++){
+            double t=now();uint64_t start=tick();
+            convolution(d,x,w,y);
+            uint64_t elapsed=tick()-start;double ms=(now()-t)*1000;
+            sink=y[(size_t)i%ny];total_ticks+=elapsed;
+            if(elapsed<best){best=elapsed;best_ms=ms;}
+        }
+        double useful=2.0*ny*9*d.ci;
+        double executed=2.0*d.n*d.h*((d.w+5)/6)*6*d.co*9*d.ci;
+        double cycles=best*(3.2/2.1);
+        //printf("timed_iterations=%ld warmup_convolutions=%d (plus one correctness convolution)\n",iterations,warmups);
+        printf("MAX useful_FLOPs_per_scaled_cycle=%.6f executed_FLOPs_per_scaled_cycle=%.6f best_scaled_cycles=%.0f best_ms=%.6f\n",useful/cycles,executed/cycles,cycles,best_ms);
+        //printf("mean_scaled_cycles=%.0f useful_FLOPs=%.0f executed_FLOPs=%.0f overlap_extra=%.3f%%\n",total_ticks/iterations*(3.2/2.1),useful,executed,100*(executed/useful-1));
+        //puts("scaled_cycles=RDTSC_ticks*(3.2/2.1); preparation/reference excluded; full convolution and overlapping tail tiles included.");
+    }
+    for(int i=0;i<16;i++)if(yb[i]!=12345||yb[ny+16+i]!=12345)die("Output guard overwritten.");
+    free(original);free(x);free(w);free(yb);return 0;
 }

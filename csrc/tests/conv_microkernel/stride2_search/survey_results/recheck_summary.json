@@ -1,0 +1,222 @@
+[
+  [
+    "ece021",
+    [
+      {
+        "shape": 1,
+        "name": "s1_o4_v3",
+        "fpc": 25.42623,
+        "gflops": 81.16583,
+        "ns": 10900.351
+      },
+      {
+        "shape": 1,
+        "name": "fixed_s2",
+        "fpc": 21.94486,
+        "gflops": 70.05261,
+        "ns": 12629.594
+      },
+      {
+        "shape": 1,
+        "name": "asm_all_swizzle_mask_imm_o8_v3_b16",
+        "fpc": 24.8944,
+        "gflops": 79.46815,
+        "ns": 11133.214
+      },
+      {
+        "shape": 1,
+        "name": "s1_o8_v3_b32",
+        "fpc": 26.18492,
+        "gflops": 83.58759,
+        "ns": 10584.538
+      },
+      {
+        "shape": 1,
+        "name": "s1_o8_v3_b16",
+        "fpc": 27.41414,
+        "gflops": 87.51168,
+        "ns": 10109.919
+      },
+      {
+        "shape": 4,
+        "name": "s1_o4_v3",
+        "fpc": 18.68044,
+        "gflops": 59.63142,
+        "ns": 237387.861
+      },
+      {
+        "shape": 4,
+        "name": "fixed_s2",
+        "fpc": 19.81465,
+        "gflops": 63.25218,
+        "ns": 223799.035
+      },
+      {
+        "shape": 4,
+        "name": "asm_all_swizzle_mask_imm_o8_v3_b16",
+        "fpc": 18.22735,
+        "gflops": 58.18524,
+        "ns": 243288.078
+      },
+      {
+        "shape": 4,
+        "name": "s1_o8_v3_b32",
+        "fpc": 21.74516,
+        "gflops": 69.41441,
+        "ns": 203931.363
+      },
+      {
+        "shape": 4,
+        "name": "s1_o8_v3_b16",
+        "fpc": 21.68483,
+        "gflops": 69.2222,
+        "ns": 204497.641
+      },
+      {
+        "shape": 6,
+        "name": "s1_o4_v3",
+        "fpc": 18.44241,
+        "gflops": 58.87199,
+        "ns": 30056.263
+      },
+      {
+        "shape": 6,
+        "name": "fixed_s2",
+        "fpc": 17.47548,
+        "gflops": 55.78536,
+        "ns": 31719.288
+      },
+      {
+        "shape": 6,
+        "name": "asm_all_swizzle_mask_imm_o8_v3_b16",
+        "fpc": 19.68176,
+        "gflops": 62.82815,
+        "ns": 28163.68
+      },
+      {
+        "shape": 6,
+        "name": "s1_o8_v3_b32",
+        "fpc": 20.57357,
+        "gflops": 65.67478,
+        "ns": 26942.946
+      },
+      {
+        "shape": 6,
+        "name": "s1_o8_v3_b16",
+        "fpc": 22.20301,
+        "gflops": 70.87623,
+        "ns": 24965.662
+      }
+    ]
+  ],
+  [
+    "ece023",
+    [
+      {
+        "shape": 1,
+        "name": "s1_o4_v3",
+        "fpc": 25.8958,
+        "gflops": 82.66473,
+        "ns": 10702.703
+      },
+      {
+        "shape": 1,
+        "name": "fixed_s2",
+        "fpc": 23.78595,
+        "gflops": 75.92966,
+        "ns": 11652.048
+      },
+      {
+        "shape": 1,
+        "name": "asm_all_swizzle_mask_imm_o8_v3_b16",
+        "fpc": 25.56903,
+        "gflops": 81.62162,
+        "ns": 10839.481
+      },
+      {
+        "shape": 1,
+        "name": "s1_o8_v3_b32",
+        "fpc": 28.13476,
+        "gflops": 89.81197,
+        "ns": 9850.981
+      },
+      {
+        "shape": 1,
+        "name": "s1_o8_v3_b16",
+        "fpc": 28.643,
+        "gflops": 91.43437,
+        "ns": 9676.186
+      },
+      {
+        "shape": 4,
+        "name": "s1_o4_v3",
+        "fpc": 24.22395,
+        "gflops": 77.32771,
+        "ns": 183062.131
+      },
+      {
+        "shape": 4,
+        "name": "fixed_s2",
+        "fpc": 25.12102,
+        "gflops": 80.19139,
+        "ns": 176524.877
+      },
+      {
+        "shape": 4,
+        "name": "asm_all_swizzle_mask_imm_o8_v3_b16",
+        "fpc": 23.62383,
+        "gflops": 75.41206,
+        "ns": 187712.369
+      },
+      {
+        "shape": 4,
+        "name": "s1_o8_v3_b32",
+        "fpc": 26.72985,
+        "gflops": 85.32713,
+        "ns": 165900.055
+      },
+      {
+        "shape": 4,
+        "name": "s1_o8_v3_b16",
+        "fpc": 26.52408,
+        "gflops": 84.67024,
+        "ns": 167187.143
+      },
+      {
+        "shape": 6,
+        "name": "s1_o4_v3",
+        "fpc": 24.78585,
+        "gflops": 79.12146,
+        "ns": 22363.996
+      },
+      {
+        "shape": 6,
+        "name": "fixed_s2",
+        "fpc": 22.99958,
+        "gflops": 73.41941,
+        "ns": 24100.876
+      },
+      {
+        "shape": 6,
+        "name": "asm_all_swizzle_mask_imm_o8_v3_b16",
+        "fpc": 25.39233,
+        "gflops": 81.05756,
+        "ns": 21829.82
+      },
+      {
+        "shape": 6,
+        "name": "s1_o8_v3_b32",
+        "fpc": 27.65511,
+        "gflops": 88.28083,
+        "ns": 20043.672
+      },
+      {
+        "shape": 6,
+        "name": "s1_o8_v3_b16",
+        "fpc": 28.39107,
+        "gflops": 90.63016,
+        "ns": 19524.097
+      }
+    ]
+  ]
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "shape": 2,
+    "name": "t6_k3_s1_u1",
+    "ns": 1737.796,
+    "fpc": 24.91973,
+    "actual_fpc": 28.69845,
+    "core_GHz": 2.80453,
+    "gflops": 79.54906
+  },
+  {
+    "shape": 2,
+    "name": "t6_k3_s1_taploop4",
+    "ns": 1898.229,
+    "fpc": 22.81358,
+    "actual_fpc": 27.41435,
+    "core_GHz": 2.67638,
+    "gflops": 72.82577
+  },
+  {
+    "shape": 2,
+    "name": "t6_k3_s2_u1",
+    "ns": 1730.703,
+    "fpc": 25.02185,
+    "actual_fpc": 28.49537,
+    "core_GHz": 2.82851,
+    "gflops": 79.87505
+  },
+  {
+    "shape": 2,
+    "name": "t6_k3_s2_taploop4",
+    "ns": 1963.318,
+    "fpc": 22.05725,
+    "actual_fpc": 27.14407,
+    "core_GHz": 2.61409,
+    "gflops": 70.4114
+  },
+  {
+    "shape": 4,
+    "name": "t6_k3_s1_u1",
+    "ns": 30537.156,
+    "fpc": 22.68994,
+    "actual_fpc": 26.53548,
+    "core_GHz": 2.76013,
+    "gflops": 72.43111
+  },
+  {
+    "shape": 4,
+    "name": "t6_k3_s1_taploop4",
+    "ns": 26747.856,
+    "fpc": 25.90437,
+    "actual_fpc": 29.17768,
+    "core_GHz": 2.85759,
+    "gflops": 82.69224
+  },
+  {
+    "shape": 4,
+    "name": "t6_k3_s2_u1",
+    "ns": 29817.158,
+    "fpc": 23.23784,
+    "actual_fpc": 26.34398,
+    "core_GHz": 2.84608,
+    "gflops": 74.18011
+  },
+  {
+    "shape": 4,
+    "name": "t6_k3_s2_taploop4",
+    "ns": 26854.135,
+    "fpc": 25.80186,
+    "actual_fpc": 29.00099,
+    "core_GHz": 2.86872,
+    "gflops": 82.36497
+  },
+  {
+    "shape": 6,
+    "name": "t6_k3_s1_u1",
+    "ns": 245705.52,
+    "fpc": 22.55998,
+    "actual_fpc": 25.33734,
+    "core_GHz": 2.86582,
+    "gflops": 72.01596
+  },
+  {
+    "shape": 6,
+    "name": "t6_k3_s1_taploop4",
+    "ns": 223524.695,
+    "fpc": 24.79864,
+    "actual_fpc": 28.2459,
+    "core_GHz": 2.82657,
+    "gflops": 79.16226
+  },
+  {
+    "shape": 6,
+    "name": "t6_k3_s2_u1",
+    "ns": 251764.566,
+    "fpc": 22.01698,
+    "actual_fpc": 24.81677,
+    "core_GHz": 2.86244,
+    "gflops": 70.28281
+  },
+  {
+    "shape": 6,
+    "name": "t6_k3_s2_taploop4",
+    "ns": 228884.266,
+    "fpc": 24.21792,
+    "actual_fpc": 27.23552,
+    "core_GHz": 2.86292,
+    "gflops": 77.30859
+  },
+  {
+    "shape": 8,
+    "name": "t6_k1_s1_u1",
+    "ns": 1458.423,
+    "fpc": 26.39402,
+    "actual_fpc": 30.05834,
+    "core_GHz": 2.82237,
+    "gflops": 84.25537
+  },
+  {
+    "shape": 8,
+    "name": "t6_k1_s1_ordered2",
+    "ns": 1450.695,
+    "fpc": 26.53463,
+    "actual_fpc": 30.63979,
+    "core_GHz": 2.78557,
+    "gflops": 84.70422
+  },
+  {
+    "shape": 8,
+    "name": "t6_k1_s2_u1",
+    "ns": 1484.905,
+    "fpc": 25.92332,
+    "actual_fpc": 29.73418,
+    "core_GHz": 2.81119,
+    "gflops": 82.75279
+  },
+  {
+    "shape": 8,
+    "name": "t6_k1_s2_ordered2",
+    "ns": 1434.481,
+    "fpc": 26.83456,
+    "actual_fpc": 30.34337,
+    "core_GHz": 2.84842,
+    "gflops": 85.66166
+  }
+]

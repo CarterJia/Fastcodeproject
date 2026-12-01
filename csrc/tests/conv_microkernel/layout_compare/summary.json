@@ -1,0 +1,2018 @@
+[
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "spatial_s1",
+    "ns": 288.131,
+    "fpc": 22.5447,
+    "gflops": 71.96727
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "spatial_s2",
+    "ns": 489.332,
+    "fpc": 13.27497,
+    "gflops": 42.37616
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nchw_s1",
+    "ns": 405.275,
+    "fpc": 16.02821,
+    "gflops": 51.16529
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nchw_s2",
+    "ns": 388.129,
+    "fpc": 16.73627,
+    "gflops": 53.42552
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_s1",
+    "ns": 448.777,
+    "fpc": 14.47449,
+    "gflops": 46.20555
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_s2",
+    "ns": 542.541,
+    "fpc": 11.97296,
+    "gflops": 38.22016
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 422.964,
+    "fpc": 15.35799,
+    "gflops": 49.02549
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 411.717,
+    "fpc": 15.7774,
+    "gflops": 50.36471
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "spatial_s1",
+    "ns": 1874.801,
+    "fpc": 18.47899,
+    "gflops": 58.98866
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "spatial_s2",
+    "ns": 3265.383,
+    "fpc": 10.6096,
+    "gflops": 33.86801
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nchw_s1",
+    "ns": 2121.11,
+    "fpc": 16.33317,
+    "gflops": 52.13874
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nchw_s2",
+    "ns": 2218.836,
+    "fpc": 15.61375,
+    "gflops": 49.84236
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_s1",
+    "ns": 1868.139,
+    "fpc": 18.54487,
+    "gflops": 59.19902
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_s2",
+    "ns": 2332.822,
+    "fpc": 14.85084,
+    "gflops": 47.40696
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 1537.528,
+    "fpc": 22.53258,
+    "gflops": 71.92846
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 1571.754,
+    "fpc": 22.04195,
+    "gflops": 70.36215
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "spatial_s1",
+    "ns": 14544.021,
+    "fpc": 19.05638,
+    "gflops": 60.8316
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "spatial_s2",
+    "ns": 25145.553,
+    "fpc": 11.02205,
+    "gflops": 35.18459
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nchw_s1",
+    "ns": 18065.541,
+    "fpc": 15.34168,
+    "gflops": 48.97368
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nchw_s2",
+    "ns": 17641.511,
+    "fpc": 15.71042,
+    "gflops": 50.15081
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_s1",
+    "ns": 16500.435,
+    "fpc": 16.79684,
+    "gflops": 53.61895
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_s2",
+    "ns": 20801.596,
+    "fpc": 13.32379,
+    "gflops": 42.53212
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 13871.183,
+    "fpc": 19.98066,
+    "gflops": 63.78231
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 14469.216,
+    "fpc": 19.15479,
+    "gflops": 61.14609
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "spatial_s1",
+    "ns": 31469.073,
+    "fpc": 17.61447,
+    "gflops": 56.22892
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "spatial_s2",
+    "ns": 54660.711,
+    "fpc": 10.14092,
+    "gflops": 32.37192
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nchw_s1",
+    "ns": 36624.413,
+    "fpc": 15.13501,
+    "gflops": 48.314
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nchw_s2",
+    "ns": 36019.697,
+    "fpc": 15.38912,
+    "gflops": 49.12512
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_s1",
+    "ns": 33768.541,
+    "fpc": 16.41499,
+    "gflops": 52.40001
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_s2",
+    "ns": 40381.496,
+    "fpc": 13.72698,
+    "gflops": 43.81888
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 28360.696,
+    "fpc": 19.54517,
+    "gflops": 62.3917
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 28132.803,
+    "fpc": 19.70339,
+    "gflops": 62.89711
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "spatial_s1",
+    "ns": 121584.488,
+    "fpc": 18.23629,
+    "gflops": 58.21374
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "spatial_s2",
+    "ns": 209032.813,
+    "fpc": 10.60723,
+    "gflops": 33.86018
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nchw_s1",
+    "ns": 159224.782,
+    "fpc": 13.92529,
+    "gflops": 44.45218
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nchw_s2",
+    "ns": 177796.898,
+    "fpc": 12.47079,
+    "gflops": 39.80884
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_s1",
+    "ns": 150695.211,
+    "fpc": 14.71341,
+    "gflops": 46.96823
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_s2",
+    "ns": 176239.0,
+    "fpc": 12.58091,
+    "gflops": 40.16074
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 120016.934,
+    "fpc": 18.47444,
+    "gflops": 58.97408
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 127117.09,
+    "fpc": 17.44266,
+    "gflops": 55.68007
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "spatial_s1",
+    "ns": 59716.756,
+    "fpc": 18.56471,
+    "gflops": 59.26216
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "spatial_s2",
+    "ns": 91785.422,
+    "fpc": 12.07866,
+    "gflops": 38.55671
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nchw_s1",
+    "ns": 67592.342,
+    "fpc": 16.40162,
+    "gflops": 52.35717
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nchw_s2",
+    "ns": 68172.484,
+    "fpc": 16.26205,
+    "gflops": 51.91162
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_s1",
+    "ns": 76656.551,
+    "fpc": 14.46219,
+    "gflops": 46.16623
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_s2",
+    "ns": 108805.41,
+    "fpc": 10.18906,
+    "gflops": 32.52544
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 52965.432,
+    "fpc": 20.9311,
+    "gflops": 66.81611
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 57476.238,
+    "fpc": 19.28838,
+    "gflops": 61.5723
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "spatial_s1",
+    "ns": 228743.532,
+    "fpc": 19.3873,
+    "gflops": 61.88492
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "spatial_s2",
+    "ns": 340377.421,
+    "fpc": 13.02845,
+    "gflops": 41.58847
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nchw_s1",
+    "ns": 675854.782,
+    "fpc": 6.56139,
+    "gflops": 20.945
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nchw_s2",
+    "ns": 647975.623,
+    "fpc": 6.84371,
+    "gflops": 21.84616
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_s1",
+    "ns": 652991.159,
+    "fpc": 6.79119,
+    "gflops": 21.67836
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_s2",
+    "ns": 711378.001,
+    "fpc": 6.2337,
+    "gflops": 19.89909
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 529891.671,
+    "fpc": 8.36871,
+    "gflops": 26.71447
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 547835.922,
+    "fpc": 8.09476,
+    "gflops": 25.83944
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "spatial_s1",
+    "ns": 303.07,
+    "fpc": 21.43345,
+    "gflops": 68.41983
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "spatial_s2",
+    "ns": 724.668,
+    "fpc": 8.96391,
+    "gflops": 28.61448
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nchw_s1",
+    "ns": 339.451,
+    "fpc": 19.13633,
+    "gflops": 61.08689
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nchw_s2",
+    "ns": 329.896,
+    "fpc": 19.69056,
+    "gflops": 62.85614
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_s1",
+    "ns": 383.031,
+    "fpc": 16.95914,
+    "gflops": 54.13667
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_s2",
+    "ns": 395.299,
+    "fpc": 16.43275,
+    "gflops": 52.45653
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 375.592,
+    "fpc": 17.29494,
+    "gflops": 55.20885
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 371.169,
+    "fpc": 17.50112,
+    "gflops": 55.86668
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "spatial_s1",
+    "ns": 1904.595,
+    "fpc": 18.18992,
+    "gflops": 58.06589
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "spatial_s2",
+    "ns": 4652.386,
+    "fpc": 7.4466,
+    "gflops": 23.77103
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nchw_s1",
+    "ns": 1902.009,
+    "fpc": 18.21465,
+    "gflops": 58.14484
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nchw_s2",
+    "ns": 1828.272,
+    "fpc": 18.94927,
+    "gflops": 60.48989
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_s1",
+    "ns": 1854.311,
+    "fpc": 18.68323,
+    "gflops": 59.64048
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_s2",
+    "ns": 1747.065,
+    "fpc": 19.8301,
+    "gflops": 63.30159
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 1701.474,
+    "fpc": 20.36147,
+    "gflops": 64.99777
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 1685.557,
+    "fpc": 20.55374,
+    "gflops": 65.61153
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "spatial_s1",
+    "ns": 14713.438,
+    "fpc": 18.83686,
+    "gflops": 60.13115
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "spatial_s2",
+    "ns": 33116.475,
+    "fpc": 8.3691,
+    "gflops": 26.71589
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nchw_s1",
+    "ns": 14791.526,
+    "fpc": 18.73744,
+    "gflops": 59.81371
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nchw_s2",
+    "ns": 14960.672,
+    "fpc": 18.52565,
+    "gflops": 59.13745
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_s1",
+    "ns": 15635.475,
+    "fpc": 17.72602,
+    "gflops": 56.58517
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_s2",
+    "ns": 15147.117,
+    "fpc": 18.29761,
+    "gflops": 58.40953
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 14127.715,
+    "fpc": 19.61789,
+    "gflops": 62.62414
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 14057.789,
+    "fpc": 19.71548,
+    "gflops": 62.93564
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "spatial_s1",
+    "ns": 29255.132,
+    "fpc": 18.94752,
+    "gflops": 60.48416
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "spatial_s2",
+    "ns": 67228.082,
+    "fpc": 8.24522,
+    "gflops": 26.32043
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nchw_s1",
+    "ns": 30338.134,
+    "fpc": 18.27111,
+    "gflops": 58.32501
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nchw_s2",
+    "ns": 30460.078,
+    "fpc": 18.19804,
+    "gflops": 58.09151
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_s1",
+    "ns": 30788.83,
+    "fpc": 18.00367,
+    "gflops": 57.47123
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_s2",
+    "ns": 29986.586,
+    "fpc": 18.48534,
+    "gflops": 59.00878
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 29691.275,
+    "fpc": 18.66924,
+    "gflops": 59.59569
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 28714.463,
+    "fpc": 19.30423,
+    "gflops": 61.62302
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "spatial_s1",
+    "ns": 125118.589,
+    "fpc": 17.72117,
+    "gflops": 56.56944
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "spatial_s2",
+    "ns": 284447.062,
+    "fpc": 7.79506,
+    "gflops": 24.88297
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nchw_s1",
+    "ns": 149184.527,
+    "fpc": 14.86242,
+    "gflops": 47.44385
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nchw_s2",
+    "ns": 160454.258,
+    "fpc": 13.8186,
+    "gflops": 44.11156
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_s1",
+    "ns": 155536.226,
+    "fpc": 14.25546,
+    "gflops": 45.50636
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_s2",
+    "ns": 149684.906,
+    "fpc": 14.81283,
+    "gflops": 47.28525
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 130610.824,
+    "fpc": 16.97602,
+    "gflops": 54.19067
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 132099.101,
+    "fpc": 16.78469,
+    "gflops": 53.58014
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "spatial_s1",
+    "ns": 60165.479,
+    "fpc": 18.42626,
+    "gflops": 58.82018
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "spatial_s2",
+    "ns": 124454.777,
+    "fpc": 8.90785,
+    "gflops": 28.43558
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nchw_s1",
+    "ns": 64974.539,
+    "fpc": 17.0624,
+    "gflops": 54.46663
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nchw_s2",
+    "ns": 64347.318,
+    "fpc": 17.22876,
+    "gflops": 54.99754
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_s1",
+    "ns": 87488.649,
+    "fpc": 12.67164,
+    "gflops": 40.45032
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_s2",
+    "ns": 96459.953,
+    "fpc": 11.49323,
+    "gflops": 36.68822
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 54938.647,
+    "fpc": 20.17973,
+    "gflops": 64.41629
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 58706.014,
+    "fpc": 18.8844,
+    "gflops": 60.28248
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "spatial_s1",
+    "ns": 219165.117,
+    "fpc": 20.23375,
+    "gflops": 64.58955
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "spatial_s2",
+    "ns": 479060.514,
+    "fpc": 9.25669,
+    "gflops": 29.54904
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nchw_s1",
+    "ns": 618875.31,
+    "fpc": 7.16553,
+    "gflops": 22.87339
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nchw_s2",
+    "ns": 618662.796,
+    "fpc": 7.16788,
+    "gflops": 22.88125
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_s1",
+    "ns": 627034.749,
+    "fpc": 7.07217,
+    "gflops": 22.57574
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_s2",
+    "ns": 665481.093,
+    "fpc": 6.66371,
+    "gflops": 21.27149
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 507148.907,
+    "fpc": 8.74406,
+    "gflops": 27.91246
+  },
+  {
+    "host": "ece018",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 535793.999,
+    "fpc": 8.27657,
+    "gflops": 26.42018
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "spatial_s1",
+    "ns": 254.578,
+    "fpc": 25.51613,
+    "gflops": 81.45238
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "spatial_s2",
+    "ns": 598.124,
+    "fpc": 10.86034,
+    "gflops": 34.66842
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nchw_s1",
+    "ns": 276.211,
+    "fpc": 23.51756,
+    "gflops": 75.07297
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nchw_s2",
+    "ns": 272.412,
+    "fpc": 23.84551,
+    "gflops": 76.11989
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_s1",
+    "ns": 329.027,
+    "fpc": 19.74253,
+    "gflops": 63.02222
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_s2",
+    "ns": 330.429,
+    "fpc": 19.65878,
+    "gflops": 62.75479
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 317.473,
+    "fpc": 20.46103,
+    "gflops": 65.31579
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 314.687,
+    "fpc": 20.6422,
+    "gflops": 65.8941
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "spatial_s1",
+    "ns": 1574.473,
+    "fpc": 22.00378,
+    "gflops": 70.24064
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "spatial_s2",
+    "ns": 3651.477,
+    "fpc": 9.48777,
+    "gflops": 30.28692
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nchw_s1",
+    "ns": 1464.077,
+    "fpc": 23.66295,
+    "gflops": 75.53701
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nchw_s2",
+    "ns": 1479.392,
+    "fpc": 23.41798,
+    "gflops": 74.75501
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_s1",
+    "ns": 1495.267,
+    "fpc": 23.16938,
+    "gflops": 73.96138
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_s2",
+    "ns": 1469.118,
+    "fpc": 23.58175,
+    "gflops": 75.27781
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 1434.798,
+    "fpc": 24.14582,
+    "gflops": 77.07844
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 1441.506,
+    "fpc": 24.03346,
+    "gflops": 76.71977
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "spatial_s1",
+    "ns": 12453.235,
+    "fpc": 22.25567,
+    "gflops": 71.04467
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "spatial_s2",
+    "ns": 28158.92,
+    "fpc": 9.84253,
+    "gflops": 31.41939
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nchw_s1",
+    "ns": 12470.42,
+    "fpc": 22.22499,
+    "gflops": 70.94677
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nchw_s2",
+    "ns": 12439.706,
+    "fpc": 22.27987,
+    "gflops": 71.12194
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_s1",
+    "ns": 13192.483,
+    "fpc": 21.00855,
+    "gflops": 67.06364
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_s2",
+    "ns": 12848.306,
+    "fpc": 21.57133,
+    "gflops": 68.86013
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 11977.276,
+    "fpc": 23.14008,
+    "gflops": 73.86788
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 12023.271,
+    "fpc": 23.05155,
+    "gflops": 73.5853
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "spatial_s1",
+    "ns": 24911.595,
+    "fpc": 22.25109,
+    "gflops": 71.03006
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "spatial_s2",
+    "ns": 57309.75,
+    "fpc": 9.67217,
+    "gflops": 30.87558
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nchw_s1",
+    "ns": 24996.026,
+    "fpc": 22.17594,
+    "gflops": 70.79013
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nchw_s2",
+    "ns": 24988.859,
+    "fpc": 22.18229,
+    "gflops": 70.81043
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_s1",
+    "ns": 27063.255,
+    "fpc": 20.48201,
+    "gflops": 65.38282
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_s2",
+    "ns": 25936.114,
+    "fpc": 21.37213,
+    "gflops": 68.22425
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 23731.819,
+    "fpc": 23.35726,
+    "gflops": 74.56116
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 23875.089,
+    "fpc": 23.21709,
+    "gflops": 74.11373
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "spatial_s1",
+    "ns": 105738.832,
+    "fpc": 20.96901,
+    "gflops": 66.93745
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "spatial_s2",
+    "ns": 238508.992,
+    "fpc": 9.29625,
+    "gflops": 29.67556
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nchw_s1",
+    "ns": 124515.851,
+    "fpc": 17.80691,
+    "gflops": 56.84327
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nchw_s2",
+    "ns": 133216.348,
+    "fpc": 16.64391,
+    "gflops": 53.13078
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_s1",
+    "ns": 128477.793,
+    "fpc": 17.25777,
+    "gflops": 55.09036
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_s2",
+    "ns": 123649.32,
+    "fpc": 17.93168,
+    "gflops": 57.24162
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 109484.508,
+    "fpc": 20.25164,
+    "gflops": 64.64739
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 111409.43,
+    "fpc": 19.90174,
+    "gflops": 63.53042
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "spatial_s1",
+    "ns": 50177.871,
+    "fpc": 22.0938,
+    "gflops": 70.52798
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "spatial_s2",
+    "ns": 106146.312,
+    "fpc": 10.44428,
+    "gflops": 33.34024
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nchw_s1",
+    "ns": 49111.549,
+    "fpc": 22.57355,
+    "gflops": 72.0593
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nchw_s2",
+    "ns": 49221.949,
+    "fpc": 22.52291,
+    "gflops": 71.89768
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_s1",
+    "ns": 68196.275,
+    "fpc": 16.2563,
+    "gflops": 51.89351
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_s2",
+    "ns": 79051.926,
+    "fpc": 14.02395,
+    "gflops": 44.76733
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 47179.086,
+    "fpc": 23.49813,
+    "gflops": 75.01086
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 48528.664,
+    "fpc": 22.84465,
+    "gflops": 72.92482
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "spatial_s1",
+    "ns": 185429.141,
+    "fpc": 23.91485,
+    "gflops": 76.34062
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "spatial_s2",
+    "ns": 410893.047,
+    "fpc": 10.79232,
+    "gflops": 34.45124
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nchw_s1",
+    "ns": 578848.438,
+    "fpc": 7.66088,
+    "gflops": 24.45506
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nchw_s2",
+    "ns": 579403.875,
+    "fpc": 7.65354,
+    "gflops": 24.43162
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_s1",
+    "ns": 585910.094,
+    "fpc": 7.56855,
+    "gflops": 24.16032
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_s2",
+    "ns": 619300.828,
+    "fpc": 7.16049,
+    "gflops": 22.85767
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 470355.141,
+    "fpc": 9.42797,
+    "gflops": 30.09593
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench_clang",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 495175.546,
+    "fpc": 8.95541,
+    "gflops": 28.58739
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "spatial_s1",
+    "ns": 250.08,
+    "fpc": 25.97491,
+    "gflops": 82.91737
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "spatial_s2",
+    "ns": 430.991,
+    "fpc": 15.0718,
+    "gflops": 48.11233
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nchw_s1",
+    "ns": 347.13,
+    "fpc": 18.71307,
+    "gflops": 59.73549
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nchw_s2",
+    "ns": 328.126,
+    "fpc": 19.79675,
+    "gflops": 63.19531
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_s1",
+    "ns": 375.222,
+    "fpc": 17.31207,
+    "gflops": 55.26328
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_s2",
+    "ns": 465.748,
+    "fpc": 13.94706,
+    "gflops": 44.52193
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 363.545,
+    "fpc": 17.86798,
+    "gflops": 57.03831
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 0,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 359.026,
+    "fpc": 18.09291,
+    "gflops": 57.75633
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "spatial_s1",
+    "ns": 1572.779,
+    "fpc": 22.02748,
+    "gflops": 70.31629
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "spatial_s2",
+    "ns": 2682.913,
+    "fpc": 12.91297,
+    "gflops": 41.22086
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nchw_s1",
+    "ns": 1750.691,
+    "fpc": 19.78897,
+    "gflops": 63.17049
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nchw_s2",
+    "ns": 1786.897,
+    "fpc": 19.388,
+    "gflops": 61.89053
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_s1",
+    "ns": 1601.91,
+    "fpc": 21.62706,
+    "gflops": 69.0376
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_s2",
+    "ns": 1987.572,
+    "fpc": 17.43049,
+    "gflops": 55.64176
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 1304.592,
+    "fpc": 26.55573,
+    "gflops": 84.77133
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 1,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 1315.116,
+    "fpc": 26.34322,
+    "gflops": 84.09298
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "spatial_s1",
+    "ns": 12526.474,
+    "fpc": 22.12554,
+    "gflops": 70.62929
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "spatial_s2",
+    "ns": 21622.162,
+    "fpc": 12.81811,
+    "gflops": 40.91802
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nchw_s1",
+    "ns": 15295.749,
+    "fpc": 18.11973,
+    "gflops": 57.84195
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nchw_s2",
+    "ns": 15203.702,
+    "fpc": 18.22944,
+    "gflops": 58.19214
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_s1",
+    "ns": 13679.903,
+    "fpc": 20.26001,
+    "gflops": 64.67414
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_s2",
+    "ns": 17182.629,
+    "fpc": 16.12993,
+    "gflops": 51.49014
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 11901.273,
+    "fpc": 23.28785,
+    "gflops": 74.33961
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 2,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 11996.984,
+    "fpc": 23.10214,
+    "gflops": 73.74653
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "spatial_s1",
+    "ns": 24722.851,
+    "fpc": 22.42096,
+    "gflops": 71.57233
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "spatial_s2",
+    "ns": 42942.23,
+    "fpc": 12.9084,
+    "gflops": 41.20587
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nchw_s1",
+    "ns": 31656.141,
+    "fpc": 17.51034,
+    "gflops": 55.89664
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nchw_s2",
+    "ns": 29846.99,
+    "fpc": 18.57171,
+    "gflops": 59.28477
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_s1",
+    "ns": 27181.516,
+    "fpc": 20.3929,
+    "gflops": 65.09836
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_s2",
+    "ns": 33810.854,
+    "fpc": 16.39443,
+    "gflops": 52.33444
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 23654.827,
+    "fpc": 23.43328,
+    "gflops": 74.80384
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 3,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 23290.917,
+    "fpc": 23.79942,
+    "gflops": 75.97262
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "spatial_s1",
+    "ns": 101129.961,
+    "fpc": 21.92472,
+    "gflops": 69.98804
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "spatial_s2",
+    "ns": 172242.203,
+    "fpc": 12.87287,
+    "gflops": 41.09265
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nchw_s1",
+    "ns": 137623.203,
+    "fpc": 16.11096,
+    "gflops": 51.42947
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nchw_s2",
+    "ns": 151072.992,
+    "fpc": 14.67663,
+    "gflops": 46.85078
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_s1",
+    "ns": 124509.731,
+    "fpc": 17.80777,
+    "gflops": 56.84606
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_s2",
+    "ns": 151874.028,
+    "fpc": 14.5992,
+    "gflops": 46.60368
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 102792.996,
+    "fpc": 21.56997,
+    "gflops": 68.85574
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 4,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 103348.047,
+    "fpc": 21.45413,
+    "gflops": 68.48594
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "spatial_s1",
+    "ns": 49814.867,
+    "fpc": 22.25486,
+    "gflops": 71.04192
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "spatial_s2",
+    "ns": 75112.859,
+    "fpc": 14.75939,
+    "gflops": 47.11502
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nchw_s1",
+    "ns": 62106.15,
+    "fpc": 17.85042,
+    "gflops": 56.98218
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nchw_s2",
+    "ns": 64762.021,
+    "fpc": 17.11838,
+    "gflops": 54.64536
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_s1",
+    "ns": 69696.148,
+    "fpc": 15.90649,
+    "gflops": 50.77675
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_s2",
+    "ns": 98303.363,
+    "fpc": 11.27754,
+    "gflops": 36.00023
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 45325.865,
+    "fpc": 24.45892,
+    "gflops": 78.0778
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 5,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 45157.082,
+    "fpc": 24.5505,
+    "gflops": 78.36963
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "spatial_s1",
+    "ns": 189539.343,
+    "fpc": 23.39624,
+    "gflops": 74.68516
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "spatial_s2",
+    "ns": 279522.929,
+    "fpc": 15.86449,
+    "gflops": 50.64263
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nchw_s1",
+    "ns": 606571.251,
+    "fpc": 7.31075,
+    "gflops": 23.33737
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nchw_s2",
+    "ns": 598590.374,
+    "fpc": 7.40822,
+    "gflops": 23.64852
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_s1",
+    "ns": 607814.562,
+    "fpc": 7.2958,
+    "gflops": 23.28963
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_s2",
+    "ns": 651842.687,
+    "fpc": 6.80303,
+    "gflops": 21.71655
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s1",
+    "ns": 467079.562,
+    "fpc": 9.49408,
+    "gflops": 30.30699
+  },
+  {
+    "host": "ece023",
+    "compiler": "bench",
+    "shape": 6,
+    "name": "channel_nhwc_ci_inner_s2",
+    "ns": 488870.281,
+    "fpc": 9.0709,
+    "gflops": 28.9561
+  }
+]

@@ -1,0 +1,4 @@
+shape,ci,co,hi,wi,k,variant,name,tile,stride,round,ns,fpc,gflops,actual_fpc,core_GHz,instructions_per_output
+4,64,64,80,80,3,7,t6_k3_s1_taploop4,6,1,0,28188.973,24.58007,78.46473,nan,nan,nan
+4,64,64,80,80,3,7,t6_k3_s1_taploop4,6,1,1,26013.029,26.63607,85.02816,nan,nan,nan
+4,64,64,80,80,3,7,t6_k3_s1_taploop4,6,1,2,30568.431,22.66684,72.35700,nan,nan,nan
