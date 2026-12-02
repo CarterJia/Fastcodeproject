@@ -1,7 +1,7 @@
 CC = cc
 CPPFLAGS += -Icsrc/include
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
-LDLIBS += -lm
+LDLIBS += -lm -fopenmp
 
 BUILD := build
 CORE_SOURCES := $(filter-out csrc/main.c,$(wildcard csrc/*.c)) $(wildcard csrc/layers/*.c) $(wildcard csrc/kernels/*.c)
@@ -16,6 +16,9 @@ BENCH_BINS := $(BUILD)/benchmarks/bench_kernels $(BUILD)/benchmarks/bench_model
 all: $(BUILD)/yolov8n
 
 $(BUILD)/csrc/kernels/conv.o: override CFLAGS += -mavx2 -mfma
+$(BUILD)/csrc/kernels/conv1x1.o: override CFLAGS += -fopenmp
+$(BUILD)/csrc/layers/conv_block.o: override CFLAGS += -fopenmp
+$(BUILD)/csrc/kernels/silu.o: override CFLAGS += -mavx2 -mfma
 
 $(BUILD)/yolov8n: $(BUILD)/csrc/main.o $(CORE_OBJECTS)
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@

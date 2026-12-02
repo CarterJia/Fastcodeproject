@@ -12,9 +12,9 @@ all: $(BUILD)/libsppf.so $(BUILD)/check
 $(BUILD):
 	mkdir -p $@
 $(BUILD)/libsppf.so: $(SOURCES) $(HEADERS) | $(BUILD)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -shared -fPIC $(SOURCES) $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp -shared -fPIC $(SOURCES) $(LDLIBS) -o $@
 $(BUILD)/check: check.c reference.h $(SOURCES) $(HEADERS) | $(BUILD)
-	$(CC) $(CPPFLAGS) $(CFLAGS) check.c $(SOURCES) $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp check.c $(SOURCES) $(LDLIBS) -o $@
 check: $(BUILD)/check
 	$(BUILD)/check
 sanitize: | $(BUILD)

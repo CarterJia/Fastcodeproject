@@ -8,21 +8,22 @@ Fastcodeproject/
 ├── baseline/                       # Original Python/Ultralytics baseline
 ├── baseline_layer_by_layer/         # Explicit 23-block Python reference model
 ├── computation reference/          # Architecture, formulas, source snapshot, workloads
-├── csrc/                           # Team C11 implementation skeleton
+├── csrc/                           # Native C11 inference
 │   ├── include/
 │   │   ├── tensor.h                # Shared tensor type and layout contract
 │   │   ├── kernels.h               # Kernel declarations and proposed contracts
 │   │   ├── blocks.h                # Convenience include for layer headers
 │   │   ├── conv.h                  # Chris: existing convolution ABI (unchanged)
-│   │   ├── conv_block.h            # Conv block interface placeholder
-│   │   ├── c2f.h, upsample.h       # Carter: layer interface placeholders
+│   │   ├── conv_block.h            # Stride-1 and stride-2 Conv+SiLU
+│   │   ├── c2f.h, upsample.h       # C2f and spatial upsampling
 │   │   ├── maxpool.h               # Ray: checked max-pool API and workspace sizing
-│   │   ├── sppf.h, concat.h        # Ray: SPPF API and Concat placeholder
-│   │   ├── detect.h                # Detect interface placeholder; owner TBD
+│   │   ├── sppf.h, concat.h        # SPPF and channel concatenation
+│   │   ├── detect.h                # Three-scale detection head
 │   │   ├── model.h                 # Native model setup and buffer ownership
 │   │   └── io.h                    # Raw FP32 input and weight loading
 │   ├── main.c                      # Program entry point
 │   ├── model.c                     # Allocation and release of native model storage
+│   ├── model_forward.c             # Execute all modules and decode predictions
 │   ├── blocks.c                    # Compatibility placeholder; assembly is in layers/
 │   ├── layers/                     # One implementation per layer type
 │   │   ├── conv_block.c            # Chris: Conv composition; reuses kernels/conv.c
@@ -48,7 +49,7 @@ Fastcodeproject/
 │   │   ├── c2f/                   # Carter: reserved for layer tests
 │   │   └── sppf/                  # Ray: reserved for layer tests
 │   └── README.md                   # C development and integration guide
-├── tests/                          # Correctness-test entry points (currently skipped)
+├── tests/                          # Full-model correctness test and legacy suite placeholders
 ├── benchmarks/                     # Kernel and full-model benchmark placeholders
 ├── tools/
 │   ├── export_weights.py           # Optional offline checkpoint converter
@@ -61,35 +62,31 @@ Fastcodeproject/
 └── build/                          # Generated compilation outputs; ignored by Git
 ```
 
-The planned C call hierarchy is `main.c → model.c → layers/*.c → kernels/*.c`.
-Each layer type is reused at all matching positions in the model. The planned
-shared implementation uses Conv blocks in C2f/SPPF and Ray's concat layer in
-C2f; the current C2f scalar reference is independent of these shared kernels.
+The native call hierarchy is `main.c → model_forward.c → layers/*.c → kernels/*.c`.
+The model reuses Conv blocks across its backbone, neck and detection head.
 `blocks.h` collects the
 layer headers, while `blocks.c` remains a compatibility placeholder. Headers declare
 shared interfaces, while `.c` files implement them and are compiled and linked
 by the Makefile. All kernels use C, and code comments use English.
 
 The Python baselines provide reference behavior. The native program loads fused
-weights and a preprocessed image into model-owned buffers. Full-model execution
-and validation are pending. [Native setup and file format](csrc/README.md#build)
+weights and a preprocessed image and writes 8,400 decoded boxes and 80 class
+scores per box. [Native forward pass and file format](csrc/README.md#build)
 
-**Current status:** Chris's `kernels/conv.c` contains an AVX-512 convolution
+Chris's `kernels/conv.c` contains an AVX2/FMA convolution
 implementation with its public ABI in `include/conv.h` and standalone tests in
 `csrc/tests/conv/` and `csrc/tests/conv_microkernel/`. These paths and workflows
 are preserved. `csrc/layers/c2f.c` now provides an independent scalar correctness
 baseline, with a caller-owned-buffer API in `csrc/include/c2f.h` and PyTorch
 comparison tests in [csrc/tests/c2f](csrc/tests/c2f/README.md). Ray's AVX2 separable
-max-pool kernel and AVX2/FMA SPPF layer use caller-owned scratch. Other kernels and
-layers, full-model inference, and test-vector export remain scaffolding. Shared
-integration interfaces still need to be agreed; activations use FP32 NCHW.
+max-pool kernel and AVX2/FMA SPPF layer use caller-owned scratch.
 
 On ECE006 (`ece006.ece.local.cmu.edu`), the Linux AVX2 project machine, from the repository root:
 
 ```bash
 make                    # Build the native executable
-./build/yolov8n --setup weights.f32 input.f32
-make test               # Currently reports five skipped integration test suites
+./build/yolov8n --forward weights.f32 input.f32 predictions.f32
+make test               # Checks model output; four legacy suites skip
 make benchmarks         # Build benchmark placeholders; no timing results yet
 ```
 

@@ -2,13 +2,27 @@
 #include "model.h"
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+
+static int same_file(const char *a, const char *b)
+{
+    struct stat first, second;
+    return stat(a, &first) == 0 && stat(b, &second) == 0 &&
+           first.st_dev == second.st_dev && first.st_ino == second.st_ino;
+}
 
 int main(int argc, char **argv)
 {
-    if (argc != 4 || strcmp(argv[1], "--setup") != 0) {
+    int forward = argc == 5 && strcmp(argv[1], "--forward") == 0;
+    if (!forward && !(argc == 4 && strcmp(argv[1], "--setup") == 0)) {
         int help = argc == 2 && strcmp(argv[1], "--help") == 0;
-        fprintf(help ? stdout : stderr, "Usage: %s --setup WEIGHTS.f32 INPUT.f32\n", argv[0]);
+        fprintf(help ? stdout : stderr, "Usage: %s --forward WEIGHTS.f32 INPUT.f32 PREDICTIONS.f32\n"
+                                        "       %s --setup WEIGHTS.f32 INPUT.f32\n", argv[0], argv[0]);
         return help ? 0 : 1;
+    }
+    if (forward && (same_file(argv[2], argv[4]) || same_file(argv[3], argv[4]))) {
+        fputs("Choose an output file distinct from the weights and input.\n", stderr);
+        return 1;
     }
     YoloModel *model = yolo_model_create();
     if (!model) {
@@ -18,9 +32,17 @@ int main(int argc, char **argv)
     Tensor input = model->input;
     int ok = read_f32_file(argv[2], model->parameters, model->parameter_count) == 0 &&
              read_f32_file(argv[3], input.data, input.n * input.c * input.h * input.w) == 0;
-    if (ok)
+    if (ok && forward) {
+        ok = yolo_model_forward(model) == 0;
+        if (ok)
+            ok = write_f32_file(argv[4], model->predictions.data,
+                                model->predictions.c * model->predictions.w) == 0;
+        else
+            fputs("YOLOv8n forward pass failed\n", stderr);
+    } else if (ok) {
         printf("Model ready: %zu parameters, input %zux%zux%zux%zu, %d convolutions\n",
                model->parameter_count, input.n, input.c, input.h, input.w, YOLO_CONVOLUTIONS);
+    }
     yolo_model_destroy(model);
     return ok ? 0 : 1;
 }

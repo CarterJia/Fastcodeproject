@@ -25,6 +25,9 @@ typedef struct {
 
 /* Allocate once. Fill parameters and input.data before using the model. */
 YoloModel *yolo_model_create(void);
+/* Run one image through Detect and write decoded xywh boxes and class scores
+ * into predictions. Reuse the model for sequential images. Returns 0 on success. */
+int yolo_model_forward(YoloModel *model);
 void yolo_model_destroy(YoloModel *model);
 
 #endif

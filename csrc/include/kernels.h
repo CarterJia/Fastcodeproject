@@ -35,15 +35,10 @@ void silu_f32_scalar(const float *input, float *output, size_t count);
 void sigmoid_f32(const float *input, float *output, size_t count);
 void residual_add_f32(const float *a, const float *b,
                       float *output, size_t count);
-/* Detect (owner TBD): decode DFL distances into input-pixel coordinates.
- * distances: [4, count], channel order l, t, r, b, in grid units.
- * anchor_x, anchor_y: [count], grid coordinates including the 0.5 offset.
- * strides: [count], input pixels per grid step (8, 16, or 32).
- * output: [4, count], channel order cx, cy, w, h.
- * Candidate order is P3, P4, P5, with row-major positions within each scale.
- * Confirm this boundary with the Detect owner before implementing DFL and decode.
- */
-void box_decode_f32(const float *distances,
-                    const float *anchor_x, const float *anchor_y,
-                    const float *strides, float *output, size_t count);
+/* Head tensors are channel-major. Logits [4,16,plane] reduce to l,t,r,b
+ * distances [4,plane]. Decode writes cx,cy,w,h to this scale's portion of
+ * the combined output, using output_stride between its four channels. */
+void dfl_f32(const float *logits, float *distances, size_t plane);
+void box_decode_f32(const float *distances, float *output, size_t output_stride,
+                    int height, int width, int stride);
 #endif

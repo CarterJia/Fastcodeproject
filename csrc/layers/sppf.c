@@ -38,14 +38,14 @@ int sppf_forward_f32(const float *input, float *output, int batch, int h, int w,
     const size_t branch = (size_t)hidden * plane;
     float *pool_scratch = scratch + 4 * branch;
     for (int n = 0; n < batch; ++n) {
-        conv1x1_silu_kernel_f32(input + (size_t)n * config->cin * plane, scratch,
-            weights->cv1_weight, weights->cv1_bias, config->cin, hidden, plane);
+        conv1x1_kernel_f32(input + (size_t)n * config->cin * plane, scratch,
+            weights->cv1_weight, weights->cv1_bias, config->cin, hidden, plane, true);
         for (int stage = 0; stage < 3; ++stage)
             maxpool5x5_kernel_f32(scratch + (size_t)stage * branch,
                 scratch + (size_t)(stage + 1) * branch, hidden, h, w, pool_scratch);
         /* The four branches already have exact channel-concat order. */
-        conv1x1_silu_kernel_f32(scratch, output + (size_t)n * config->cout * plane,
-            weights->cv2_weight, weights->cv2_bias, 4 * hidden, config->cout, plane);
+        conv1x1_kernel_f32(scratch, output + (size_t)n * config->cout * plane,
+            weights->cv2_weight, weights->cv2_bias, 4 * hidden, config->cout, plane, true);
     }
     return 0;
 }

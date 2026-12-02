@@ -14,8 +14,10 @@ existing convolution test workflows are unchanged. No BLAS dependency is added.
 
 ## API and workspace
 
-Include `sppf.h`; compile `layers/sppf.c`, `layers/maxpool.c`,
-`kernels/conv1x1.c`, and `kernels/maxpool.c`, linking `-lm`.
+Include `sppf.h` and compile `layers/sppf.c`, `layers/maxpool.c`,
+`kernels/conv1x1.c`, and `kernels/maxpool.c`. Compile the 1x1 kernel with
+`-fopenmp` and link with `-fopenmp -lm`. The Makefiles supply these flags.
+Set `OMP_NUM_THREADS` to choose how many workers share the output channels.
 AVX2 and FMA are required; per-function target attributes avoid global ISA flags.
 Input/output are contiguous FP32 NCHW; weights are OIHW. All storage is
 caller-owned and disjoint. Bias may be NULL. No allocation occurs in the layer.

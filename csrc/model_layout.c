@@ -1,17 +1,21 @@
 #include "model_layout.h"
-#include "c2f.h"
 #include "sppf.h"
 
-enum Operation { CONV, C2F, SPPF, UPSAMPLE, CONCAT };
-/* arg is the output channel count for learned blocks or the saved module for CONCAT. */
-static const struct { enum Operation op; int arg, repeats; } graph[] = {
+const YoloStage yolo_graph[] = {
     {CONV,16,0}, {CONV,32,0}, {C2F,32,1}, {CONV,64,0}, {C2F,64,2},
     {CONV,128,0}, {C2F,128,2}, {CONV,256,0}, {C2F,256,1}, {SPPF,256,0},
     {UPSAMPLE,0,0}, {CONCAT,6,0}, {C2F,128,1}, {UPSAMPLE,0,0}, {CONCAT,4,0},
     {C2F,64,1}, {CONV,64,0}, {CONCAT,12,0}, {C2F,128,1}, {CONV,128,0},
     {CONCAT,9,0}, {C2F,256,1}
 };
-_Static_assert(sizeof(graph) / sizeof(*graph) == YOLO_FEATURES, "feature graph size");
+_Static_assert(sizeof(yolo_graph) / sizeof(*yolo_graph) == YOLO_FEATURES, "feature graph size");
+const int yolo_scales[YOLO_SCALES] = {15, 18, 21};
+
+C2fConfig yolo_c2f_config(int stage_index, int input_channels)
+{
+    YoloStage stage = yolo_graph[stage_index];
+    return (C2fConfig){input_channels, stage.arg, stage.arg / 2, stage.repeats, stage_index < 9};
+}
 
 static void convolution(YoloModel *model, size_t *count, int ci, int co, int k)
 {
@@ -27,16 +31,17 @@ int yolo_model_layout(YoloModel *model)
     size_t count = 0;
     model->input = (Tensor){NULL, 1, ci, side, side};
     for (int i = 0; i < YOLO_FEATURES; ++i) {
-        int co = graph[i].arg, hidden = co / 2, repeats = graph[i].repeats;
+        YoloStage stage = yolo_graph[i];
+        int co = stage.arg, hidden = co / 2, repeats = stage.repeats;
         size_t scratch = 0;
         model->first_conv[i] = count;
-        switch (graph[i].op) {
+        switch (stage.op) {
         case CONV:
             convolution(model, &count, ci, co, 3);
             side /= 2;
             break;
         case C2F: {
-            C2fConfig cfg = {ci, co, hidden, repeats, i < 9};
+            C2fConfig cfg = yolo_c2f_config(i, ci);
             scratch = c2f_workspace_floats(&cfg, side, side);
             convolution(model, &count, ci, 2 * hidden, 1);
             for (int j = 0; j < repeats; ++j) {
@@ -58,7 +63,7 @@ int yolo_model_layout(YoloModel *model)
             side *= 2;
             break;
         case CONCAT:
-            co = ci + (int)model->features[graph[i].arg].c;
+            co = ci + (int)model->features[stage.arg].c;
             break;
         }
         if (scratch > model->scratch_count) model->scratch_count = scratch;
@@ -67,10 +72,9 @@ int yolo_model_layout(YoloModel *model)
     }
 
     model->first_conv[YOLO_FEATURES] = count;
-    const int scales[] = {15, 18, 21};
     size_t candidates = 0;
-    for (int scale = 0; scale < 3; ++scale) {
-        Tensor feature = model->features[scales[scale]];
+    for (int scale = 0; scale < YOLO_SCALES; ++scale) {
+        Tensor feature = model->features[yolo_scales[scale]];
         const size_t plane = feature.h * feature.w;
         const int widths[] = {4 * YOLO_BOX_BINS, YOLO_CLASSES};
         /* Compute one head branch at a time with two feature buffers. */
