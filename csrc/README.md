@@ -97,7 +97,10 @@ its own convolution/SiLU/add loops and places branches in concatenation order.
 The native graph uses the same C2f branch and residual ordering with AVX2/FMA
 convolutions. Activated Conv1×1 calls use the shared vector SiLU in each
 worker's output channels. SPPF packs each 1×1 input once into workspace shared by
-the output workers and reuses the same packing buffer for both convolutions. The 3×3 Conv block packs
+the output workers and reuses the same packing buffer for both convolutions.
+C2f additionally packs the three 384-to-256 projections at 20×20. The packed
+panels fit in the model's existing maximum scratch allocation. Other C2f shapes
+and the Detect projections read NCHW directly. The 3×3 Conv block packs
 zero-padded input tiles for `conv2d_f32`, adds the folded bias and applies SiLU.
 Keep Chris's Conv implementation, ABI, and both standalone test directories
 unchanged when developing other layers. `tests/c2f/` provides runnable scalar

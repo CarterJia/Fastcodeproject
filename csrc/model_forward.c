@@ -1,6 +1,6 @@
 #include "model_layout.h"
 #include "blocks.h"
-#include "conv1x1.h"
+#include "model_packing.h"
 
 static C2fConvWeights conv_weights(const YoloConv *conv)
 {
@@ -8,10 +8,14 @@ static C2fConvWeights conv_weights(const YoloConv *conv)
 }
 
 static void c2f_convolution(const float *x, float *y, int ci, int co, int h, int w,
-                            int k, C2fConvWeights params)
+                            int k, C2fConvWeights params, void *context)
 {
-    if (k == 1)
-        conv1x1_kernel_f32(x, y, params.weight, params.bias, ci, co, (size_t)h * w, true);
+    const size_t plane = (size_t)h * w;
+    if (k == 1 && context && yolo_c2f_should_pack(ci, co, plane))
+        conv1x1_packed_kernel_f32(x, y, params.weight, params.bias, ci, co,
+                                  plane, context, true);
+    else if (k == 1)
+        conv1x1_kernel_f32(x, y, params.weight, params.bias, ci, co, plane, true);
     else
         conv3x3_silu_f32(x, y, params.weight, params.bias, ci, co, h, w, 1);
 }
@@ -25,8 +29,13 @@ static int run_c2f(const Tensor *input, Tensor *output, C2fConfig cfg,
         blocks[j].cv2 = conv_weights(conv + 2 + 2*j);
     }
     C2fWeights weights = {conv_weights(conv), conv_weights(conv + 1 + 2*cfg.blocks), blocks};
-    return c2f_forward(input->data, output->data, 1, (int)input->h, (int)input->w,
-                       &cfg, &weights, scratch, scratch_count, c2f_convolution);
+    const size_t required = c2f_workspace_floats(&cfg, (int)input->h, (int)input->w);
+    const size_t packed = yolo_c2f_pack_floats(&cfg, input->h * input->w);
+    if (!required || required > scratch_count || packed > scratch_count - required)
+        return 1;
+    return c2f_forward_with_context(input->data, output->data, 1, (int)input->h, (int)input->w,
+                       &cfg, &weights, scratch, required, c2f_convolution,
+                       packed ? scratch + required : NULL);
 }
 
 int yolo_model_forward(YoloModel *model)

@@ -98,8 +98,8 @@ void conv1x1_kernel_f32(const float *input, float *output, const float *weight,
     conv1x1_run(input, output, weight, bias, ci, co, plane, false, activate);
 }
 
-void conv1x1_packed_silu_f32(const float *input, float *output, const float *weight,
-                            const float *bias, int ci, int co, size_t plane, float *packed)
+void conv1x1_packed_kernel_f32(const float *input, float *output, const float *weight,
+                            const float *bias, int ci, int co, size_t plane, float *packed, bool activate)
 {
     float *panel = packed;
     for (size_t p = 0; p < plane; p += TILE_WIDTH) {
@@ -110,5 +110,11 @@ void conv1x1_packed_silu_f32(const float *input, float *output, const float *wei
                 memset(panel + width, 0, (TILE_WIDTH - width) * sizeof(float));
         }
     }
-    conv1x1_run(packed, output, weight, bias, ci, co, plane, true, true);
+    conv1x1_run(packed, output, weight, bias, ci, co, plane, true, activate);
+}
+
+void conv1x1_packed_silu_f32(const float *input, float *output, const float *weight,
+                            const float *bias, int ci, int co, size_t plane, float *packed)
+{
+    conv1x1_packed_kernel_f32(input, output, weight, bias, ci, co, plane, packed, true);
 }

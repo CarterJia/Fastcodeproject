@@ -1,5 +1,6 @@
 #include "model_layout.h"
 #include "sppf.h"
+#include "model_packing.h"
 
 const YoloStage yolo_graph[] = {
     {CONV,16,0}, {CONV,32,0}, {C2F,32,1}, {CONV,64,0}, {C2F,64,2},
@@ -42,7 +43,8 @@ int yolo_model_layout(YoloModel *model)
             break;
         case C2F: {
             C2fConfig cfg = yolo_c2f_config(i, ci);
-            scratch = c2f_workspace_floats(&cfg, side, side);
+            scratch = c2f_workspace_floats(&cfg, side, side) +
+                      yolo_c2f_pack_floats(&cfg, (size_t)side * side);
             convolution(model, &count, ci, 2 * hidden, 1);
             for (int j = 0; j < repeats; ++j) {
                 convolution(model, &count, hidden, hidden, 3);

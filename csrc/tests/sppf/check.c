@@ -65,11 +65,17 @@ static void check_conv1x1_activation(void) {
     for (int c = 0; c < channels; ++c)
         for (int p = 0; p < plane; ++p)
             expected[c * plane + p] = bias[c];
+    float packed[48];
+    if (conv1x1_pack_floats(1, plane) != sizeof(packed) / sizeof(*packed)) abort();
+    conv1x1_packed_kernel_f32(input, output, weight, bias, 1, channels, plane, packed, false);
+    if (memcmp(output, expected, sizeof(output))) abort();
     conv1x1_kernel_f32(input, output, weight, bias, 1, channels, plane, false);
     if (memcmp(output, expected, sizeof(output))) abort();
     for (int c = 0; c < channels; c += 4)
         silu_f32(expected + c * plane, expected + c * plane, 4 * plane);
     conv1x1_kernel_f32(input, output, weight, bias, 1, channels, plane, true);
+    if (memcmp(output, expected, sizeof(output))) abort();
+    conv1x1_packed_kernel_f32(input, output, weight, bias, 1, channels, plane, packed, true);
     if (memcmp(output, expected, sizeof(output))) {
         fputs("Conv1x1 activation does not match shared vector SiLU\n", stderr);
         exit(1);
