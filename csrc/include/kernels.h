@@ -27,7 +27,7 @@ void maxpool5x5_kernel_f32(const float *input, float *output, int channels,
  * and sigmoid supports Detect (owner TBD).
  */
 /* SiLU: compile with AVX2+FMA for vector polynomial exp + VDIVPS;
- * otherwise uses the portable scalar baseline. No approximate reciprocal.
+ * otherwise uses the portable scalar baseline. Exact in-place use is supported.
  */
 void silu_f32(const float *input, float *output, size_t count);
 /* Stable scalar reference retained for validation and benchmarking. */

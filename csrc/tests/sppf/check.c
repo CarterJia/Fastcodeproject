@@ -1,4 +1,6 @@
 #include "sppf.h"
+#include "conv1x1.h"
+#include "kernels.h"
 #include "reference.h"
 #include <limits.h>
 #include <stdint.h>
@@ -55,7 +57,26 @@ static void one_case(int n, int ci, int co, int h, int w, int bias, int offset) 
     for (size_t i = 0; i < ns; ++i) if (scratch[i] != 123.0f) abort();
     free(xb); free(yb); free(sb); free(ref); free(w1); free(w2); free(b1); free(b2);
 }
+static void check_conv1x1_activation(void) {
+    enum { channels = 8, plane = 41 };
+    float input[plane] = {0}, weight[channels] = {0};
+    const float bias[channels] = {-0.34f, -1.03f, 0.33f, 1.04f, -0.325f, 2.4f, -2.43f, 4.45f};
+    float expected[channels * plane], output[channels * plane];
+    for (int c = 0; c < channels; ++c)
+        for (int p = 0; p < plane; ++p)
+            expected[c * plane + p] = bias[c];
+    conv1x1_kernel_f32(input, output, weight, bias, 1, channels, plane, false);
+    if (memcmp(output, expected, sizeof(output))) abort();
+    for (int c = 0; c < channels; c += 4)
+        silu_f32(expected + c * plane, expected + c * plane, 4 * plane);
+    conv1x1_kernel_f32(input, output, weight, bias, 1, channels, plane, true);
+    if (memcmp(output, expected, sizeof(output))) {
+        fputs("Conv1x1 activation does not match shared vector SiLU\n", stderr);
+        exit(1);
+    }
+}
 int main(void) {
+    check_conv1x1_activation();
     int cases = 0;
     const int shapes[][2] = {{1,1},{1,3},{3,1},{2,7},{3,8},{1,23},{1,24},
                              {1,25},{7,11},{20,20},{21,19}};
@@ -70,7 +91,7 @@ int main(void) {
     SppfConfig cfg = {256,256};
     if (sppf_workspace_floats(&cfg,INT_MAX,INT_MAX) ||
         sppf_workspace_floats(&cfg,0,20) || sppf_workspace_floats(NULL,20,20)) abort();
-    if (sppf_workspace_floats(&cfg,20,20) != 205280) abort();
+    if (sppf_workspace_floats(&cfg,20,20) != 414176) abort();
     printf("PASS %d scalar-reference cases, repeated calls, tails, batches, bias and invalid arguments\n",cases);
     return 0;
 }
