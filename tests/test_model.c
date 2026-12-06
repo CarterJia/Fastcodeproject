@@ -18,7 +18,7 @@ int main(void)
         for (int c = 0; c < YOLO_CLASSES; ++c)
             head[6*scale + 5].bias[c] = (float)(c % 7 - 3 + scale);
     }
-    if (yolo_model_forward(m) != 0) {
+    if (yolo_model_prepare_nhwc_detect(m) != 0 || yolo_model_forward(m) != 0) {
         yolo_model_destroy(m);
         return 1;
     }

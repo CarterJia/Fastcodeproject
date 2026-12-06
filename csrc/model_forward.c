@@ -77,8 +77,9 @@ int yolo_model_forward(YoloModel *model)
     size_t offset = 0;
     for (int i = 0; i < YOLO_SCALES; ++i) {
         const Tensor *scale = &model->features[yolo_scales[i]];
-        detect_scale_f32(scale, head + 6*i, YOLO_INPUT_SIDE / (int)scale->w,
-                         &model->predictions, offset, model->scratch);
+        detect_scale_with_workspace_f32(scale, head + 6*i, YOLO_INPUT_SIDE / (int)scale->w,
+                                        &model->predictions, offset, model->scratch,
+                                        model->nhwc_detect_workspace);
         offset += scale->h * scale->w;
     }
     return 0;

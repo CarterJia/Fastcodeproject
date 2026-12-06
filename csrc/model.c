@@ -1,5 +1,7 @@
 #include "model.h"
 #include "model_layout.h"
+#include "conv1x1.h"
+#include "conv3x3_nhwc.h"
 #include <stdlib.h>
 
 static size_t tensor_count(Tensor tensor)
@@ -48,8 +50,46 @@ YoloModel *yolo_model_create(void)
     return model;
 }
 
+int yolo_model_prepare_nhwc_detect(YoloModel *model)
+{
+    if (!model) return -1;
+    YoloConv *head = model->conv + model->first_conv[YOLO_FEATURES];
+    size_t weights = 0, workspace = 0;
+    for (int scale = 0; scale < YOLO_SCALES; ++scale) {
+        const Tensor *feature = &model->features[yolo_scales[scale]];
+        for (int branch = 0; branch < 2; ++branch) {
+            const YoloConv *pair = head + 6 * scale + 3 * branch + 1;
+            weights += (size_t)pair[0].cin * pair[0].cout * 9;
+            weights += (size_t)pair[1].cin * pair[1].cout;
+            size_t required = (feature->h + 2) * (feature->w + 2) * pair[0].cin;
+            size_t projection = feature->h * feature->w * pair[1].cout;
+            if (projection > required) required = projection;
+            if (required > workspace) workspace = required;
+        }
+    }
+    if (!model->nhwc_detect_memory) {
+        model->nhwc_detect_memory = malloc((weights + workspace) * sizeof(float));
+        if (!model->nhwc_detect_memory) return -1;
+    }
+    float *packed = model->nhwc_detect_memory;
+    for (int scale = 0; scale < YOLO_SCALES; ++scale)
+        for (int branch = 0; branch < 2; ++branch) {
+            YoloConv *pair = head + 6 * scale + 3 * branch + 1;
+            pair[0].nhwc_weight = packed;
+            conv3x3_pack_weights_nhwc_f32(packed, pair[0].weight, pair[0].cin, pair[0].cout);
+            packed += (size_t)pair[0].cin * pair[0].cout * 9;
+            pair[1].nhwc_weight = packed;
+            conv1x1_pack_weights_nhwc_f32(packed, pair[1].weight, pair[1].cin, pair[1].cout);
+            packed += (size_t)pair[1].cin * pair[1].cout;
+        }
+    model->nhwc_detect_workspace = packed;
+    return 0;
+}
+
 void yolo_model_destroy(YoloModel *model)
 {
-    if (model) free(model->parameters);
+    if (!model) return;
+    free(model->nhwc_detect_memory);
+    free(model->parameters);
     free(model);
 }

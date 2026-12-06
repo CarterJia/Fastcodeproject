@@ -39,6 +39,13 @@ Native callers use `yolo_model_create()` and fill `model->parameters` once.
 For each image, fill `model->input.data`, call `yolo_model_forward(model)`,
 and consume `model->predictions.data` before the next call. Release the buffers
 with `yolo_model_destroy()`.
+
+Use `--forward-nhwc` to enable the NHWC Detect tail for both branches at all
+three scales. Native callers can enable it by calling
+`yolo_model_prepare_nhwc_detect(model)` after loading parameters and again
+after any weight changes. The two kernels share NHWC storage between the
+second 3×3 convolution and the final linear 1×1 projection. The CLI flags
+accept the same input and emit the same prediction layout.
 The optional converter, tests and benchmarks are independent of this API.
 
 `make test` checks decoded boxes and scores for all 8,400 candidates using
