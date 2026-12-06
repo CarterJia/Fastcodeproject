@@ -56,6 +56,23 @@ ARM Macs: `make -C csrc/tests/c2f test-yolo` from the repository root. See
 Compiler flags can be overridden, for example `make CC=gcc CFLAGS="-O0 -g -std=c11 -Wall -Wextra -Wpedantic"`.
 Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 
+## Validate and time the native forward pass
+
+With the reference Python dependencies installed, run on ECE006 from the
+repository root:
+
+```sh
+make build/benchmarks/bench_model
+python3 tools/validate_native.py build/benchmarks/bench_model build/native-validation \
+  test_data/1.jpg test_data/10.jpg test_data/100.jpg
+```
+
+The verifier exports BN-folded checkpoint weights, reads RGB NCHW input, and
+compares the 22 feature outputs and the decoded predictions with PyTorch. It
+reports native forward latency at 1, 2 and 4 threads on cores 2, 4, 6 and 8.
+Timing includes runtime packing and excludes loading, preprocessing and
+writing outputs. The runner writes a per-layer comparison CSV and raw timings.
+
 ## Responsibilities and layout
 
 | Owner | Layer types | Implementation locations |
@@ -78,7 +95,9 @@ Upsample and Concat moved from `kernels/` to `layers/`; do not duplicate them.
 C2f includes its Bottleneck composition. Its current scalar reference contains
 its own convolution/SiLU/add loops and places branches in concatenation order.
 The native graph uses the same C2f branch and residual ordering with AVX2/FMA
-convolutions. SPPF calls the 1×1 and pooling kernels. The 3×3 Conv block packs
+convolutions. Activated Conv1×1 calls use the shared vector SiLU in each
+worker's output channels. SPPF packs each 1×1 input once into workspace shared by
+the output workers and reuses the same packing buffer for both convolutions. The 3×3 Conv block packs
 zero-padded input tiles for `conv2d_f32`, adds the folded bias and applies SiLU.
 Keep Chris's Conv implementation, ABI, and both standalone test directories
 unchanged when developing other layers. `tests/c2f/` provides runnable scalar

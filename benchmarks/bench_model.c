@@ -1,8 +1,65 @@
-#include <stdio.h>
+#define _POSIX_C_SOURCE 200809L
+#include "io.h"
+#include "model.h"
 
-/* TODO: Validate outputs, warm up, and time computation only. */
-int main(void)
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+static size_t tensor_count(Tensor tensor)
 {
-    fputs("Not implemented: model benchmark.\n", stderr);
-    return 1;
+    return tensor.n * tensor.c * tensor.h * tensor.w;
+}
+
+static double milliseconds(struct timespec before, struct timespec after)
+{
+    return (after.tv_sec - before.tv_sec) * 1000.0 +
+           (after.tv_nsec - before.tv_nsec) / 1e6;
+}
+
+static int write_tensor(const char *directory, const char *name, Tensor tensor)
+{
+    char path[4096];
+    int length = snprintf(path, sizeof(path), "%s/%s", directory, name);
+    return length < 0 || (size_t)length >= sizeof(path) ||
+           write_f32_file(path, tensor.data, tensor_count(tensor));
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 5) {
+        fprintf(stderr, "Usage: %s WEIGHTS.f32 INPUT.f32 OUTPUT_DIRECTORY TRIALS\n", argv[0]);
+        return 1;
+    }
+    char *end;
+    long trials = strtol(argv[4], &end, 10);
+    if (*end || trials < 1 || trials > 10000) {
+        fputs("TRIALS must be between 1 and 10000\n", stderr);
+        return 1;
+    }
+
+    YoloModel *model = yolo_model_create();
+    if (!model)
+        return 1;
+    int failed = read_f32_file(argv[1], model->parameters, model->parameter_count) ||
+                 read_f32_file(argv[2], model->input.data, tensor_count(model->input));
+    for (int i = 0; i < 3 && !failed; ++i)
+        failed = yolo_model_forward(model);
+    for (long i = 0; i < trials && !failed; ++i) {
+        struct timespec before, after;
+        failed = clock_gettime(CLOCK_MONOTONIC, &before) ||
+                 yolo_model_forward(model) ||
+                 clock_gettime(CLOCK_MONOTONIC, &after);
+        if (!failed)
+            printf("%.6f\n", milliseconds(before, after));
+    }
+    if (!failed)
+        failed = write_tensor(argv[3], "predictions.f32", model->predictions);
+    for (size_t i = 0; i < YOLO_FEATURES && !failed; ++i) {
+        char name[32];
+        snprintf(name, sizeof(name), "feature-%02zu.f32", i);
+        failed = write_tensor(argv[3], name, model->features[i]);
+    }
+    yolo_model_destroy(model);
+    return failed ? 1 : 0;
 }

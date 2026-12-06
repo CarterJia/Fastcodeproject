@@ -18,7 +18,7 @@ typedef struct {
  * negative-infinity padding, ordered channel concat, then 1x1 Conv+SiLU.
  * No shortcut. AVX2 and FMA required. FP32 contiguous NCHW input/output,
  * OIHW weights. H/W are preserved. No allocation, I/O or global state.
- * Workspace holds four branches plus pooling scratch for one image and is
+ * Workspace holds four branches, pooling scratch and packed input panels. It is
  * reused across batch elements. Returns a float count, or 0 if invalid.
  */
 size_t sppf_workspace_floats(const SppfConfig *config, int h, int w);

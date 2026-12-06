@@ -11,4 +11,13 @@
  */
 void conv1x1_kernel_f32(const float *input, float *output, const float *weight,
     const float *bias, int ci, int co, size_t plane, bool activate);
+
+/* Required floats for all [ceil(plane/24)][ci][24] input panels, or zero on overflow. */
+size_t conv1x1_pack_floats(int ci, size_t plane);
+
+/* Same convolution contract. Rebuilds the input panels in caller-owned,
+ * disjoint storage, then shares them read-only across the output-channel workers.
+ * The result includes bias and vector SiLU. */
+void conv1x1_packed_silu_f32(const float *input, float *output, const float *weight,
+    const float *bias, int ci, int co, size_t plane, float *packed);
 #endif
