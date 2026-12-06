@@ -34,7 +34,7 @@ static const Shape shapes[]={
     {1, 20, 20,256, 80}, /* 12 */
     {1, 20, 20, 80, 80}, /* 13 */
     {2,  8,  8,  3, 32}, /* 14: synthetic batch/borders/channel blocks/tail */
-    {1,  6,  6,  5, 16}, /* 15: synthetic exact tile, odd input channels */
+    {1,  5,  5,  5, 16}, /* 15: synthetic exact tile, odd input channels */
 };
 static void die(const char *s){fprintf(stderr,"%s\n",s);exit(1);}
 static long integer(const char *s){
@@ -49,14 +49,14 @@ static uint64_t tick(void){_mm_lfence();uint64_t t=__rdtsc();_mm_lfence();return
 static double now(void){struct timespec t;if(clock_gettime(CLOCK_MONOTONIC,&t))die("Clock failed.");return t.tv_sec+t.tv_nsec*1e-9;}
 
 /* One FULL convolution. Final overlapping tile handles widths not divisible
- * by six, without modifying the microkernel. Redundant work IS timed. */
+ * by five, without modifying the microkernel. Redundant work IS timed. */
 static void convolution(Shape d,float *x,float *w,float *y){
     for(int n=0;n<d.n;n++)for(int row=0;row<d.h;row++){
         int col=0;
-        for(;col+6<=d.w;col+=6)
+        for(;col+5<=d.w;col+=5)
             conv2d_f32s1(x,y,w,NULL,n,col,row,d.w+2,d.h+2,d.w,d.h,d.ci,d.co,1,3);
         if(col<d.w)
-            conv2d_f32s1(x,y,w,NULL,n,d.w-6,row,d.w+2,d.h+2,d.w,d.h,d.ci,d.co,1,3);
+            conv2d_f32s1(x,y,w,NULL,n,d.w-5,row,d.w+2,d.h+2,d.w,d.h,d.ci,d.co,1,3);
     }
 }
 /* Independent double reference reads original UNPADDED input with explicit
@@ -120,7 +120,7 @@ int main(int argc,char **argv){
             if(elapsed<best){best=elapsed;best_ms=ms;}
         }
         double useful=2.0*ny*9*d.ci;
-        double executed=2.0*d.n*d.h*((d.w+5)/6)*6*d.co*9*d.ci;
+        double executed=2.0*d.n*d.h*((d.w+4)/5)*5*d.co*9*d.ci;
         double cycles=best*(3.2/2.1);
         //printf("timed_iterations=%ld warmup_convolutions=%d (plus one correctness convolution)\n",iterations,warmups);
         printf("MAX useful_FLOPs_per_scaled_cycle=%.6f executed_FLOPs_per_scaled_cycle=%.6f best_scaled_cycles=%.0f best_ms=%.6f\n",useful/cycles,executed/cycles,cycles,best_ms);
