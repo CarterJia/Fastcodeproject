@@ -6,34 +6,30 @@ and reference implementation.
 
 ## Build
 
-From the repository root on ECE006, this example uses the supplied checkpoint
-and 640×640 image. Export the weights once. The two Python commands prepare
-the input files using the project's Python environment.
+Build on ECE006. With the project's Python environment activated, export
+the fused checkpoint and prepare an RGB input from the supplied 640×640 image.
 
 ```sh
 make
-python3 tools/export_weights.py yolov8n.pt weights.f32
-python3 - <<'PY'
-import cv2
-image = cv2.imread("test_data/1.jpg")
-rgb = cv2.dnn.blobFromImage(image, 1.0 / 255, swapRB=True)
-rgb.astype("<f4", copy=False).tofile("input.f32")
-PY
-OMP_NUM_THREADS=4 ./build/yolov8n --forward weights.f32 input.f32 predictions.f32
+python3 tools/export_weights.py yolov8n.pt build/weights.f32
+python3 - <<'PYTHON'
+from PIL import Image
+import numpy as np
+
+with Image.open("test_data/1.jpg") as image:
+    assert image.size == (640, 640)
+    rgb = np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0
+rgb.astype("<f4").tofile("build/input-nhwc.f32")
+rgb.transpose(2, 0, 1).astype("<f4").tofile("build/input.f32")
+PYTHON
+OMP_NUM_THREADS=4 ./build/yolov8n --forward-native-nhwc-io \
+  build/weights.f32 build/input-nhwc.f32 build/predictions.f32
 ```
 
-`make` needs only the root Makefile and production sources and headers in
-`csrc/`. The output is headerless FP32 in contiguous `[84,8400]` order.
-Rows 0–3 contain center x, center y, width, and height in input pixels. Rows
-4–83 contain class probabilities. Columns cover the 80×80, 40×40, and 20×20
-grids in that order, row-major within each grid. Thresholding and nonmaximum
-suppression are downstream operations. Use `--setup weights.f32 input.f32`
-to check loading separately.
-
-Both input files contain headerless little-endian FP32 values. Supply RGB input
-in contiguous `[1,3,640,640]` order, normalized to [0,1]. For each row in the
-project's convolution workload table, store its OIHW weights followed by its
-output-channel biases. The file contains 3,151,888 floats.
+Weights contain 3,151,888 little-endian FP32 values, with OIHW weights
+followed by bias for each convolution. The prediction file is pre-NMS.
+Each candidate contains center x, center y, width, height, and 80 class
+probabilities. The three grids are ordered 80×80, 40×40, and 20×20.
 
 Native callers use `yolo_model_create()` and fill `model->parameters` once.
 For each image, fill `model->input.data`, call `yolo_model_forward(model)`,
@@ -45,7 +41,7 @@ Native callers enable the same mode with `yolo_model_prepare_nhwc(model)`
 after loading or updating parameters. C2f and SPPF convert layout around
 their projections. Detect keeps NHWC between its second Conv3×3 and final
 linear projection. The 18 activated Conv1×1 sites reuse the AVX2 SiLU
-kernel. The CLI modes share the same input and prediction layout.
+kernel. This mixed mode shares the baseline's NCHW input and channel-major predictions.
 
 Use `--forward-native-nhwc` to keep all intermediate features in NHWC,
 including C2f, SPPF, upsampling and the Detect branches. The original FP32
@@ -78,6 +74,15 @@ ARM Macs: `make -C csrc/tests/c2f test-yolo` from the repository root. See
 Compiler flags can be overridden, for example `make CC=gcc CFLAGS="-O0 -g -std=c11 -Wall -Wextra -Wpedantic"`.
 Use a fresh build directory when changing flags, e.g. `make BUILD=build/debug`.
 
+## Conv1x1 and SiLU commands
+
+From the repository root, `make test-conv1x1` exercises the deployed NHWC
+6×16 kernel, including tails and optional SiLU. `make bench-conv1x1` times it
+on three representative shapes. `make test-silu` checks the standalone
+five-vector AVX2 kernel and `make bench-silu SILU_CPU=2` runs its cycle-based
+benchmark. See the [root command list](../README.md#conv1x1-and-silu) for
+thread affinity and timing scope.
+
 ## Validate and time the native forward pass
 
 With the reference Python dependencies installed, run on ECE006 from the
@@ -89,7 +94,7 @@ python3 tools/validate_native.py build/benchmarks/bench_model build/native-valid
   test_data/1.jpg test_data/10.jpg test_data/100.jpg
 ```
 
-The verifier exports BN-folded checkpoint weights, reads RGB NCHW input, and
+The verifier runs the baseline NCHW mode, exports BN-folded checkpoint weights, and
 compares the 22 feature outputs and the decoded predictions with PyTorch. It
 reports native forward latency at 1, 2 and 4 threads on cores 2, 4, 6 and 8.
 Timing includes runtime packing and excludes loading, preprocessing and
@@ -100,6 +105,7 @@ writing outputs. The runner writes a per-layer comparison CSV and raw timings.
 | Owner | Layer types | Implementation locations |
 | --- | --- | --- |
 | Chris | Conv | `kernels/conv.c` register tiles and `layers/conv_block.c` full-map convolution |
+| Huanchen Jia | Conv1x1, SiLU | `kernels/conv1x1_nhwc.c`, `kernels/silu.c` |
 | Carter | C2f, Upsample | `layers/c2f.c` including residual addition, and `layers/upsample.c` |
 | Ray | SPPF, Concat | `layers/sppf.c`, `layers/concat.c`; `kernels/maxpool.c` supports SPPF |
 | TBD | Detect | `layers/detect.c`; `kernels/dfl.c`, `sigmoid.c`, and `decode.c` |
@@ -118,12 +124,14 @@ C2f includes its Bottleneck composition. Its current scalar reference contains
 its own convolution/SiLU/add loops and places branches in concatenation order.
 The native graph uses the same C2f branch and residual ordering with AVX2/FMA
 convolutions. Activated Conv1×1 calls use the shared vector SiLU in each
-worker's output channels. SPPF packs each 1×1 input once into workspace shared by
+worker's output range. In the original NCHW path, SPPF packs each 1×1 input once into workspace shared by
 the output workers and reuses the same packing buffer for both convolutions.
 C2f additionally packs the three 384-to-256 projections at 20×20. The packed
 panels fit in the model's existing maximum scratch allocation. Other C2f shapes
 and the Detect projections read NCHW directly. The 3×3 Conv block packs
 zero-padded input tiles for `conv2d_f32`, adds the folded bias and applies SiLU.
+The native NHWC path instead uses packed weights and keeps C2f and SPPF features
+in NHWC across their convolutions and pooling steps.
 Keep Chris's Conv implementation, ABI, and both standalone test directories
 unchanged when developing other layers. `tests/c2f/` provides runnable scalar
 reference comparisons; [`tests/sppf/`](tests/sppf/README.md) covers the SPPF layer.
@@ -141,8 +149,9 @@ production code; include headers and link compiled objects.
 
 ## Data contracts
 
-Use FP32 and contiguous NCHW activations. Callers own buffers; kernel inputs
-and outputs do not overlap. Keep allocation and file I/O outside timed regions.
+Use contiguous FP32 storage in the layout required by the selected mode.
+The legacy model uses NCHW, and the native NHWC graph uses NHWC features.
+Callers own buffers. SiLU supports exact in-place operation. Keep allocation and file I/O outside timed regions.
 Start with single-thread scalar implementations and separate activation/add
 passes, then optimize while preserving numerical checks. Convolution weights
 use OIHW. Decode and DFL must agree on the layout documented in `include/kernels.h`.
