@@ -35,7 +35,7 @@ int main(int argc, char **argv)
     int ok = read_f32_file(argv[2], model->parameters, model->parameter_count) == 0 &&
              read_f32_file(argv[3], input.data, input.n * input.c * input.h * input.w) == 0;
     if (ok && forward) {
-        ok = (!nhwc || yolo_model_prepare_nhwc_detect(model) == 0) &&
+        ok = (!nhwc || yolo_model_prepare_nhwc(model) == 0) &&
              yolo_model_forward(model) == 0;
         if (ok)
             ok = write_f32_file(argv[4], model->predictions.data,

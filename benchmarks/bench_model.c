@@ -28,9 +28,10 @@ static int write_tensor(const char *directory, const char *name, Tensor tensor)
 
 int main(int argc, char **argv)
 {
-    int nhwc = argc == 6 && strcmp(argv[5], "--nhwc-detect") == 0;
-    if (argc != 5 && !nhwc) {
-        fprintf(stderr, "Usage: %s WEIGHTS.f32 INPUT.f32 OUTPUT_DIRECTORY TRIALS [--nhwc-detect]\n", argv[0]);
+    int nhwc = argc == 6 && strcmp(argv[5], "--nhwc") == 0;
+    int detect = argc == 6 && strcmp(argv[5], "--nhwc-detect") == 0;
+    if (argc != 5 && !nhwc && !detect) {
+        fprintf(stderr, "Usage: %s WEIGHTS.f32 INPUT.f32 OUTPUT_DIRECTORY TRIALS [--nhwc|--nhwc-detect]\n", argv[0]);
         return 1;
     }
     char *end;
@@ -46,6 +47,8 @@ int main(int argc, char **argv)
     int failed = read_f32_file(argv[1], model->parameters, model->parameter_count) ||
                  read_f32_file(argv[2], model->input.data, tensor_count(model->input));
     if (!failed && nhwc)
+        failed = yolo_model_prepare_nhwc(model);
+    if (!failed && detect)
         failed = yolo_model_prepare_nhwc_detect(model);
     for (int i = 0; i < 3 && !failed; ++i)
         failed = yolo_model_forward(model);

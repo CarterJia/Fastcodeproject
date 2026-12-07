@@ -27,17 +27,6 @@ static void pack_padded_input(const float *x, float *padded, int h, int w, int c
     }
 }
 
-static void unpack_projection(const float *source, float *output, size_t pixels, int co)
-{
-    #pragma omp parallel for schedule(static)
-    for (size_t block = 0; block < pixels; block += 32) {
-        const size_t end = block + 32 < pixels ? block + 32 : pixels;
-        for (int c = 0; c < co; ++c)
-            for (size_t p = block; p < end; ++p)
-                output[(size_t)c * pixels + p] = source[p * co + c];
-    }
-}
-
 /* Each branch has two 3x3 Conv+SiLU blocks and one linear 1x1 projection. */
 static void head_branch(const Tensor *input, const YoloConv *w, float *a, float *b,
                         float *workspace)
@@ -52,7 +41,7 @@ static void head_branch(const Tensor *input, const YoloConv *w, float *a, float 
         /* The padded input is dead. Reuse its workspace for the projection. */
         conv1x1_nhwc_f32(b, workspace, w[2].nhwc_weight, w[2].bias,
                          w[2].cin, w[2].cout, pixels, false);
-        unpack_projection(workspace, a, pixels, w[2].cout);
+        nhwc_to_nchw_f32(workspace, a, pixels, w[2].cout);
     } else {
         conv3x3_silu_f32(a, b, w[1].weight, w[1].bias, w[1].cin, w[1].cout, h, width, 1);
         conv1x1_kernel_f32(b, a, w[2].weight, w[2].bias, w[2].cin, w[2].cout, pixels, false);

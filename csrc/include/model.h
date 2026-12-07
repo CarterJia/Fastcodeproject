@@ -22,7 +22,7 @@ typedef struct {
     YoloConv conv[YOLO_CONVOLUTIONS];
     float *parameters, *scratch;
     size_t parameter_count, scratch_count;
-    float *nhwc_detect_memory, *nhwc_detect_workspace;
+    float *nhwc_memory, *nhwc_workspace;
 } YoloModel;
 
 /* Allocate once. Fill parameters and input.data before using the model. */
@@ -30,6 +30,9 @@ YoloModel *yolo_model_create(void);
 /* Enable the NHWC Detect tail. Call after loading or changing parameters.
  * Packs weights and allocates reusable workspace. 0 on success. */
 int yolo_model_prepare_nhwc_detect(YoloModel *model);
+/* Use the NHWC 6x16 kernel at every Conv1x1, including the Detect tail.
+ * Call after loading or updating OIHW parameters. Returns 0 on success. */
+int yolo_model_prepare_nhwc(YoloModel *model);
 /* Run one image through Detect and write decoded xywh boxes and class scores
  * into predictions. Reuse the model for sequential images. Returns 0 on success. */
 int yolo_model_forward(YoloModel *model);

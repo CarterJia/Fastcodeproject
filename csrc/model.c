@@ -50,46 +50,79 @@ YoloModel *yolo_model_create(void)
     return model;
 }
 
-int yolo_model_prepare_nhwc_detect(YoloModel *model)
+static int prepare_nhwc(YoloModel *model, bool all_conv1x1)
 {
     if (!model) return -1;
     YoloConv *head = model->conv + model->first_conv[YOLO_FEATURES];
-    size_t weights = 0, workspace = 0;
+    size_t workspace = 0, weight_count = 0;
+    /* Size both modes identically so switching modes can reuse the allocation. */
+    for (int i = 0; i < YOLO_CONVOLUTIONS; ++i) {
+        const YoloConv *conv = &model->conv[i];
+        if (conv->kernel == 1)
+            weight_count += (size_t)conv->cin * conv->cout;
+    }
+    for (int i = 0; i < YOLO_FEATURES; ++i) {
+        const Tensor *feature = &model->features[i];
+        const size_t pixels = feature->h * feature->w;
+        for (size_t j = model->first_conv[i]; j < model->first_conv[i + 1]; ++j) {
+            const YoloConv *conv = &model->conv[j];
+            if (conv->kernel != 1) continue;
+            const size_t required = pixels * ((size_t)conv->cin + conv->cout);
+            if (required > workspace) workspace = required;
+        }
+    }
     for (int scale = 0; scale < YOLO_SCALES; ++scale) {
         const Tensor *feature = &model->features[yolo_scales[scale]];
         for (int branch = 0; branch < 2; ++branch) {
             const YoloConv *pair = head + 6 * scale + 3 * branch + 1;
-            weights += (size_t)pair[0].cin * pair[0].cout * 9;
-            weights += (size_t)pair[1].cin * pair[1].cout;
+            weight_count += (size_t)pair[0].cin * pair[0].cout * 9;
             size_t required = (feature->h + 2) * (feature->w + 2) * pair[0].cin;
             size_t projection = feature->h * feature->w * pair[1].cout;
             if (projection > required) required = projection;
             if (required > workspace) workspace = required;
         }
     }
-    if (!model->nhwc_detect_memory) {
-        model->nhwc_detect_memory = malloc((weights + workspace) * sizeof(float));
-        if (!model->nhwc_detect_memory) return -1;
+    if (!model->nhwc_memory) {
+        model->nhwc_memory = malloc((weight_count + workspace) * sizeof(float));
+        if (!model->nhwc_memory) return -1;
     }
-    float *packed = model->nhwc_detect_memory;
+    float *packed = model->nhwc_memory;
+    for (int i = 0; i < YOLO_CONVOLUTIONS; ++i) {
+        YoloConv *conv = &model->conv[i];
+        if (conv->kernel != 1) continue;
+        if (all_conv1x1 || (size_t)i >= model->first_conv[YOLO_FEATURES]) {
+            conv->nhwc_weight = packed;
+            conv1x1_pack_weights_nhwc_f32(packed, conv->weight, conv->cin, conv->cout);
+        } else {
+            conv->nhwc_weight = NULL;
+        }
+        packed += (size_t)conv->cin * conv->cout;
+    }
     for (int scale = 0; scale < YOLO_SCALES; ++scale)
         for (int branch = 0; branch < 2; ++branch) {
             YoloConv *pair = head + 6 * scale + 3 * branch + 1;
             pair[0].nhwc_weight = packed;
             conv3x3_pack_weights_nhwc_f32(packed, pair[0].weight, pair[0].cin, pair[0].cout);
             packed += (size_t)pair[0].cin * pair[0].cout * 9;
-            pair[1].nhwc_weight = packed;
-            conv1x1_pack_weights_nhwc_f32(packed, pair[1].weight, pair[1].cin, pair[1].cout);
-            packed += (size_t)pair[1].cin * pair[1].cout;
         }
-    model->nhwc_detect_workspace = packed;
+    model->nhwc_workspace = packed;
     return 0;
+}
+
+int yolo_model_prepare_nhwc_detect(YoloModel *model)
+{
+    return prepare_nhwc(model, false);
+}
+
+int yolo_model_prepare_nhwc(YoloModel *model)
+{
+    return prepare_nhwc(model, true);
 }
 
 void yolo_model_destroy(YoloModel *model)
 {
     if (!model) return;
-    free(model->nhwc_detect_memory);
+    free(model->nhwc_memory);
     free(model->parameters);
     free(model);
 }
