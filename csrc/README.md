@@ -55,6 +55,12 @@ enable this mode through the C API. In this mode, `model->features[i].data`
 uses NHWC. The benchmark's feature dumps are converted after timing so they
 remain comparable to NCHW reference dumps.
 
+Use `--forward-native-nhwc-io` or `yolo_model_prepare_native_nhwc_io(model)`
+when the input file or buffer is already contiguous `[1,640,640,3]`.
+Predictions are contiguous `[8400,84]`: each candidate stores four box
+coordinates followed by 80 scores. This mode performs no NCHW↔NHWC
+activation transpose.
+
 The optional converter, tests and benchmarks are independent of this API.
 
 `make test` checks decoded boxes and scores for all 8,400 candidates using

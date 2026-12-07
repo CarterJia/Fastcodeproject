@@ -107,6 +107,7 @@ static int prepare_nhwc(YoloModel *model, bool all_conv1x1)
         }
     model->nhwc_workspace = packed;
     model->native_nhwc = false;
+    model->native_nhwc_io = false;
     return 0;
 }
 

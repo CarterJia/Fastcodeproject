@@ -15,13 +15,15 @@ int main(int argc, char **argv)
 {
     int nhwc = argc == 5 && strcmp(argv[1], "--forward-nhwc") == 0;
     int native = argc == 5 && strcmp(argv[1], "--forward-native-nhwc") == 0;
-    int forward = nhwc || native || (argc == 5 && strcmp(argv[1], "--forward") == 0);
+    int strict_io = argc == 5 && strcmp(argv[1], "--forward-native-nhwc-io") == 0;
+    int forward = nhwc || native || strict_io || (argc == 5 && strcmp(argv[1], "--forward") == 0);
     if (!forward && !(argc == 4 && strcmp(argv[1], "--setup") == 0)) {
         int help = argc == 2 && strcmp(argv[1], "--help") == 0;
         fprintf(help ? stdout : stderr, "Usage: %s --forward WEIGHTS.f32 INPUT.f32 PREDICTIONS.f32\n"
                                         "       %s --forward-nhwc WEIGHTS.f32 INPUT.f32 PREDICTIONS.f32\n"
                                         "       %s --forward-native-nhwc WEIGHTS.f32 INPUT.f32 PREDICTIONS.f32\n"
-                                        "       %s --setup WEIGHTS.f32 INPUT.f32\n", argv[0], argv[0], argv[0], argv[0]);
+                                        "       %s --forward-native-nhwc-io WEIGHTS.f32 INPUT_NHWC.f32 PREDICTIONS.f32\n"
+                                        "       %s --setup WEIGHTS.f32 INPUT.f32\n", argv[0], argv[0], argv[0], argv[0], argv[0]);
         return help ? 0 : 1;
     }
     if (forward && (same_file(argv[2], argv[4]) || same_file(argv[3], argv[4]))) {
@@ -39,6 +41,7 @@ int main(int argc, char **argv)
     if (ok && forward) {
         ok = (!nhwc || yolo_model_prepare_nhwc(model) == 0) &&
              (!native || yolo_model_prepare_native_nhwc(model) == 0) &&
+             (!strict_io || yolo_model_prepare_native_nhwc_io(model) == 0) &&
              yolo_model_forward(model) == 0;
         if (ok)
             ok = write_f32_file(argv[4], model->predictions.data,

@@ -39,8 +39,11 @@ void residual_add_f32(const float *a, const float *b,
  * distances [4,plane]. Decode writes cx,cy,w,h to this scale's portion of
  * the combined output, using output_stride between its four channels. */
 void dfl_f32(const float *logits, float *distances, size_t plane);
-/* NHWC logits [plane,4,16]. Distances use the decoder's [4,plane] layout. */
+/* NHWC logits [plane,4,16] reduce to distances [plane,4]. */
 void dfl_nhwc_f32(const float *logits, float *distances, size_t plane);
 void box_decode_f32(const float *distances, float *output, size_t output_stride,
                     int height, int width, int stride);
+/* Decode contiguous per-pixel distances into the selected output strides. */
+void box_decode_nhwc_f32(const float *distances, float *output, size_t pixel_stride,
+                         size_t channel_stride, int height, int width, int stride);
 #endif

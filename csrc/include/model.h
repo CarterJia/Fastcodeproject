@@ -25,7 +25,7 @@ typedef struct {
     size_t parameter_count, scratch_count;
     float *nhwc_memory, *nhwc_workspace;
     float *native_memory, *native_padding, *native_scratch;
-    bool native_nhwc;
+    bool native_nhwc, native_nhwc_io;
 } YoloModel;
 
 /* Allocate once. Fill parameters and input.data before using the model. */
@@ -40,6 +40,9 @@ int yolo_model_prepare_nhwc(YoloModel *model);
  * After forward, features[i].data uses NHWC while predictions keep their
  * public layout. As with other modes, prepare again after changing weights. */
 int yolo_model_prepare_native_nhwc(YoloModel *model);
+/* Strict NHWC storage: input.data is [1,640,640,3], and predictions.data
+ * is [8400,84]. Tensor dimensions still describe the logical axes. */
+int yolo_model_prepare_native_nhwc_io(YoloModel *model);
 /* Run one image through Detect and write decoded xywh boxes and class scores
  * into predictions. Reuse the model for sequential images. Returns 0 on success. */
 int yolo_model_forward(YoloModel *model);

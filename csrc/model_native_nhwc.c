@@ -67,6 +67,13 @@ int yolo_model_prepare_native_nhwc(YoloModel *model)
     return 0;
 }
 
+int yolo_model_prepare_native_nhwc_io(YoloModel *model)
+{
+    if (yolo_model_prepare_native_nhwc(model)) return -1;
+    model->native_nhwc_io = true;
+    return 0;
+}
+
 static void conv3(const float *x, float *y, const YoloConv *conv, int h, int w,
                   int stride, float *pad)
 {
@@ -185,23 +192,31 @@ static void head_branch(const Tensor *input, const YoloConv *weights,
 }
 
 static void detect_scale(const Tensor *input, const YoloConv *weights, Tensor *predictions,
-                         size_t offset, float *scratch, float *pad)
+                         size_t offset, float *scratch, float *pad, bool nhwc_io)
 {
-    const size_t pixels = input->h * input->w, total = predictions->w;
+    const size_t pixels = input->h * input->w;
+    const size_t pixel_stride = nhwc_io ? predictions->c : 1;
+    const size_t channel_stride = nhwc_io ? 1 : predictions->w;
     float *b = scratch + pixels * YOLO_CLASSES;
-    float *out = predictions->data + offset;
+    float *out = predictions->data + offset * pixel_stride;
     head_branch(input, weights, scratch, b, pad);
     dfl_nhwc_f32(scratch, b, pixels);
-    box_decode_f32(b, out, total, (int)input->h, (int)input->w,
-                   YOLO_INPUT_SIDE / (int)input->w);
+    box_decode_nhwc_f32(b, out, pixel_stride, channel_stride, (int)input->h,
+                        (int)input->w, YOLO_INPUT_SIDE / (int)input->w);
     head_branch(input, weights + 3, scratch, b, pad);
     /* Write class probabilities directly into the public prediction layout. */
     #pragma omp parallel for schedule(static)
     for (size_t p = 0; p < pixels; ++p) {
-        float scores[YOLO_CLASSES];
-        sigmoid_f32(scratch + p * YOLO_CLASSES, scores, YOLO_CLASSES);
-        for (int c = 0; c < YOLO_CLASSES; ++c)
-            out[(4 + c) * total + p] = scores[c];
+        const float *logits = scratch + p * YOLO_CLASSES;
+        float *scores_out = out + p * pixel_stride + 4 * channel_stride;
+        if (nhwc_io) {
+            sigmoid_f32(logits, scores_out, YOLO_CLASSES);
+        } else {
+            float scores[YOLO_CLASSES];
+            sigmoid_f32(logits, scores, YOLO_CLASSES);
+            for (int c = 0; c < YOLO_CLASSES; ++c)
+                scores_out[c * channel_stride] = scores[c];
+        }
     }
 }
 
@@ -209,8 +224,10 @@ int yolo_model_forward_native_nhwc(YoloModel *model)
 {
     float *scratch = model->native_scratch, *pad = model->native_padding;
     Tensor image = model->input;
-    image.data = scratch;
-    nchw_to_nhwc_f32(model->input.data, image.data, image.h * image.w, (int)image.c);
+    if (!model->native_nhwc_io) {
+        image.data = scratch;
+        nchw_to_nhwc_f32(model->input.data, image.data, image.h * image.w, (int)image.c);
+    }
     const Tensor *input = &image;
     for (int i = 0; i < YOLO_FEATURES; ++i) {
         YoloStage stage = yolo_graph[i];
@@ -239,7 +256,8 @@ int yolo_model_forward_native_nhwc(YoloModel *model)
     size_t offset = 0;
     for (int i = 0; i < YOLO_SCALES; ++i) {
         const Tensor *feature = &model->features[yolo_scales[i]];
-        detect_scale(feature, head + 6 * i, &model->predictions, offset, scratch, pad);
+        detect_scale(feature, head + 6 * i, &model->predictions, offset, scratch, pad,
+                     model->native_nhwc_io);
         offset += feature->h * feature->w;
     }
     return 0;

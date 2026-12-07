@@ -32,6 +32,6 @@ void dfl_nhwc_f32(const float *logits, float *distances, size_t plane)
     for (size_t p = 0; p < plane; ++p) {
         const float *bins = logits + p * 4 * YOLO_BOX_BINS;
         for (int side = 0; side < 4; ++side)
-            distances[side * plane + p] = dfl_distance(bins + side * YOLO_BOX_BINS, 1);
+            distances[4 * p + side] = dfl_distance(bins + side * YOLO_BOX_BINS, 1);
     }
 }

@@ -6,7 +6,7 @@
 
 /* Constant final logits give independently computable boxes and class scores
  * at every grid location. All fixtures are local to this test executable. */
-static int check_model(bool native)
+static int check_model(bool native, bool strict_io)
 {
     YoloModel *m = yolo_model_create();
     if (!m) return 1;
@@ -19,7 +19,8 @@ static int check_model(bool native)
         for (int c = 0; c < YOLO_CLASSES; ++c)
             head[6*scale + 5].bias[c] = (float)(c % 7 - 3 + scale);
     }
-    int prepared = native ? yolo_model_prepare_native_nhwc(m) : yolo_model_prepare_nhwc(m);
+    int prepared = strict_io ? yolo_model_prepare_native_nhwc_io(m) :
+                   native ? yolo_model_prepare_native_nhwc(m) : yolo_model_prepare_nhwc(m);
     if (prepared != 0 || yolo_model_forward(m) != 0) {
         yolo_model_destroy(m);
         return 1;
@@ -33,6 +34,7 @@ static int check_model(bool native)
     int ok = packed_1x1 == 24 && packed_3x3 == (native ? 39 : 6) &&
              m->native_nhwc == native;
     const Tensor p = m->predictions;
+    const size_t pixels = strict_io ? p.c : 1, channels = strict_io ? 1 : p.w;
     size_t index = 0;
     for (int scale = 0; scale < 3; ++scale) {
         int stride = 8 << scale, width = YOLO_INPUT_SIDE / stride;
@@ -44,10 +46,10 @@ static int check_model(bool native)
                 float box[] = {(x + 1.0f)*stride, (y + 1.0f)*stride,
                                (2*left + 1)*stride, (2*left + 2)*stride};
                 for (int j = 0; j < 4; ++j)
-                    if (!(fabsf(p.data[j*p.w + index] - box[j]) < 2e-4f)) ok = 0;
+                    if (!(fabsf(p.data[j * channels + index * pixels] - box[j]) < 2e-4f)) ok = 0;
                 for (int c = 0; c < YOLO_CLASSES; ++c) {
                     float score = 1.0f / (1.0f + expf(-(c % 7 - 3 + scale)));
-                    if (!(fabsf(p.data[(4+c)*p.w + index] - score) < 1e-6f)) ok = 0;
+                    if (!(fabsf(p.data[(4 + c) * channels + index * pixels] - score) < 1e-6f)) ok = 0;
                 }
             }
         }
@@ -61,5 +63,5 @@ static int check_model(bool native)
 
 int main(void)
 {
-    return check_model(false) || check_model(true);
+    return check_model(false, false) || check_model(true, false) || check_model(true, true);
 }
