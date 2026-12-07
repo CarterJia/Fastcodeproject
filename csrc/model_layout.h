@@ -13,4 +13,5 @@ extern const int yolo_scales[YOLO_SCALES];
 
 /* Fixed YOLOv8n graph in module order. Sets shapes before storage is bound. */
 int yolo_model_layout(YoloModel *model);
+int yolo_model_forward_native_nhwc(YoloModel *model);
 #endif

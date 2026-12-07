@@ -1,11 +1,12 @@
 #include "model.h"
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
 /* Constant final logits give independently computable boxes and class scores
  * at every grid location. All fixtures are local to this test executable. */
-int main(void)
+static int check_model(bool native)
 {
     YoloModel *m = yolo_model_create();
     if (!m) return 1;
@@ -18,15 +19,19 @@ int main(void)
         for (int c = 0; c < YOLO_CLASSES; ++c)
             head[6*scale + 5].bias[c] = (float)(c % 7 - 3 + scale);
     }
-    if (yolo_model_prepare_nhwc(m) != 0 || yolo_model_forward(m) != 0) {
+    int prepared = native ? yolo_model_prepare_native_nhwc(m) : yolo_model_prepare_nhwc(m);
+    if (prepared != 0 || yolo_model_forward(m) != 0) {
         yolo_model_destroy(m);
         return 1;
     }
-    int packed_1x1 = 0;
-    for (int i = 0; i < YOLO_CONVOLUTIONS; ++i)
-        if (m->conv[i].kernel == 1 && m->conv[i].nhwc_weight)
-            ++packed_1x1;
-    int ok = packed_1x1 == 24;
+    int packed_1x1 = 0, packed_3x3 = 0;
+    for (int i = 0; i < YOLO_CONVOLUTIONS; ++i) {
+        if (!m->conv[i].nhwc_weight) continue;
+        if (m->conv[i].kernel == 1) ++packed_1x1;
+        if (m->conv[i].kernel == 3) ++packed_3x3;
+    }
+    int ok = packed_1x1 == 24 && packed_3x3 == (native ? 39 : 6) &&
+             m->native_nhwc == native;
     const Tensor p = m->predictions;
     size_t index = 0;
     for (int scale = 0; scale < 3; ++scale) {
@@ -52,4 +57,9 @@ int main(void)
     puts(ok ? "PASS: native forward, 8400 decoded boxes and 80 scores per box"
             : "FAIL: native forward output");
     return ok ? 0 : 1;
+}
+
+int main(void)
+{
+    return check_model(false) || check_model(true);
 }

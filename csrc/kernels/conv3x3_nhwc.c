@@ -3,16 +3,16 @@
 
 #include <immintrin.h>
 
-/* Packed AVX2 5x16 panel from main (8feef2d), specialized for a stride-one row. */
+/* Packed AVX2 5x16 panel from main (8feef2d), for stride-one and stride-two rows. */
 static void packed_panel(const float *xpanel, float *ypanel, const float *w,
-                         int wi, int ci, int co, int positions)
+                         int wi, int ci, int co, int stride, int positions)
 {
-    const size_t d = (size_t)ci * sizeof(float);
+    const size_t d = (size_t)ci * stride * sizeof(float);
     const size_t d3 = 3 * d;
     #pragma GCC unroll 1
     for (int ico = 0; ico < co; ico+=16) { // ci
         for (int ip = 0; ip < positions; ip+=5) { // output pixels
-            const float *xbase = xpanel + (size_t)ip * ci;
+            const float *xbase = xpanel + (size_t)ip * stride * ci;
             float *ybase = ypanel + (size_t)ip * co;
             // init 5 * 2 vectors of y to 0. each group of 2 is 16 output channels for one pixel
             __m256 y00 = _mm256_setzero_ps();
@@ -313,33 +313,42 @@ void conv3x3_pack_weights_nhwc_f32(float *packed, const float *weights, int ci, 
                         weights[((size_t)(16 * group + lane) * ci + k) * 9 + tap];
 }
 
-void conv3x3_stride1_nhwc_silu_f32(const float *padded, float *output,
+void conv3x3_nhwc_silu_f32(const float *padded, float *output,
                                   const float *weights, const float *bias,
-                                  int h, int w, int ci, int co)
+                                  int h, int w, int ci, int co, int stride)
 {
     const int wi = w + 2;
+    const int oh = (h + stride - 1) / stride;
+    const int ow = (w + stride - 1) / stride;
     #pragma omp parallel for schedule(static)
-    for (int row = 0; row < h; ++row) {
-        const float *x = padded + (size_t)row * wi * ci;
-        float *y = output + (size_t)row * w * co;
+    for (int row = 0; row < oh; ++row) {
+        const float *x = padded + (size_t)row * stride * wi * ci;
+        float *y = output + (size_t)row * ow * co;
         int col = 0;
-        while (col + 5 <= w) {
-            int positions = ((w - col) / 5) * 5;
+        while (col + 5 <= ow) {
+            int positions = ((ow - col) / 5) * 5;
             if (positions > 20) positions = 20;
-            packed_panel(x + (size_t)col * ci, y + (size_t)col * co, weights,
-                         wi, ci, co, positions);
+            packed_panel(x + (size_t)col * stride * ci, y + (size_t)col * co, weights,
+                         wi, ci, co, stride, positions);
             col += positions;
         }
-        if (col < w)
-            packed_panel(x + (size_t)(w - 5) * ci, y + (size_t)(w - 5) * co,
-                         weights, wi, ci, co, 5);
+        if (col < ow)
+            packed_panel(x + (size_t)(ow - 5) * stride * ci, y + (size_t)(ow - 5) * co,
+                         weights, wi, ci, co, stride, 5);
         if (bias)
-            for (int p = 0; p < w; ++p)
+            for (int p = 0; p < ow; ++p)
                 for (int c = 0; c < co; c += 8) {
                     float *dst = y + (size_t)p * co + c;
                     const __m256 v = _mm256_add_ps(_mm256_loadu_ps(dst), _mm256_loadu_ps(bias + c));
                     _mm256_storeu_ps(dst, v);
                 }
-        silu_f32(y, y, (size_t)w * co);
+        silu_f32(y, y, (size_t)ow * co);
     }
+}
+
+void conv3x3_stride1_nhwc_silu_f32(const float *padded, float *output,
+                                  const float *weights, const float *bias,
+                                  int h, int w, int ci, int co)
+{
+    conv3x3_nhwc_silu_f32(padded, output, weights, bias, h, w, ci, co, 1);
 }

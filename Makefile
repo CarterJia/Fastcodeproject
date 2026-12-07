@@ -18,7 +18,8 @@ all: $(BUILD)/yolov8n
 $(BUILD)/csrc/kernels/conv.o: override CFLAGS += -mavx2 -mfma
 $(BUILD)/csrc/kernels/conv1x1.o: override CFLAGS += -fopenmp
 $(BUILD)/csrc/layers/conv_block.o: override CFLAGS += -fopenmp
-$(BUILD)/csrc/tensor.o $(BUILD)/csrc/layers/detect.o: override CFLAGS += -fopenmp
+$(BUILD)/csrc/tensor.o $(BUILD)/csrc/layers/detect.o $(BUILD)/csrc/model_native_nhwc.o \
+$(BUILD)/csrc/kernels/maxpool_nhwc.o $(BUILD)/csrc/kernels/dfl.o: override CFLAGS += -fopenmp
 $(BUILD)/csrc/kernels/conv1x1_nhwc.o $(BUILD)/csrc/kernels/conv3x3_nhwc.o: override CFLAGS += -mavx2 -mfma -fopenmp
 $(BUILD)/csrc/kernels/silu.o: override CFLAGS += -mavx2 -mfma
 

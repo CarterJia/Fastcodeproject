@@ -47,6 +47,14 @@ their projections. Detect keeps NHWC between its second Conv3×3 and final
 linear projection. The 18 activated Conv1×1 sites reuse the AVX2 SiLU
 kernel. The CLI modes share the same input and prediction layout.
 
+Use `--forward-native-nhwc` to keep all intermediate features in NHWC,
+including C2f, SPPF, upsampling and the Detect branches. The original FP32
+NCHW input is converted once on entry. Postprocessing writes the usual
+`[84,8400]` predictions. Call `yolo_model_prepare_native_nhwc(model)` to
+enable this mode through the C API. In this mode, `model->features[i].data`
+uses NHWC. The benchmark's feature dumps are converted after timing so they
+remain comparable to NCHW reference dumps.
+
 The optional converter, tests and benchmarks are independent of this API.
 
 `make test` checks decoded boxes and scores for all 8,400 candidates using

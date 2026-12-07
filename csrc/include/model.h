@@ -2,6 +2,7 @@
 #define FASTCODE_MODEL_H
 
 #include "tensor.h"
+#include <stdbool.h>
 
 enum { YOLO_INPUT_SIDE = 640, YOLO_FEATURES = 22, YOLO_CONVOLUTIONS = 63,
        YOLO_CLASSES = 80, YOLO_BOX_BINS = 16 };
@@ -23,6 +24,8 @@ typedef struct {
     float *parameters, *scratch;
     size_t parameter_count, scratch_count;
     float *nhwc_memory, *nhwc_workspace;
+    float *native_memory, *native_padding, *native_scratch;
+    bool native_nhwc;
 } YoloModel;
 
 /* Allocate once. Fill parameters and input.data before using the model. */
@@ -33,6 +36,10 @@ int yolo_model_prepare_nhwc_detect(YoloModel *model);
 /* Use the NHWC 6x16 kernel at every Conv1x1, including the Detect tail.
  * Call after loading or updating OIHW parameters. Returns 0 on success. */
 int yolo_model_prepare_nhwc(YoloModel *model);
+/* Pack all kernels and enable an NHWC feature graph. Input remains NCHW.
+ * After forward, features[i].data uses NHWC while predictions keep their
+ * public layout. As with other modes, prepare again after changing weights. */
+int yolo_model_prepare_native_nhwc(YoloModel *model);
 /* Run one image through Detect and write decoded xywh boxes and class scores
  * into predictions. Reuse the model for sequential images. Returns 0 on success. */
 int yolo_model_forward(YoloModel *model);

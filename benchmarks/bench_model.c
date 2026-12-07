@@ -30,8 +30,9 @@ int main(int argc, char **argv)
 {
     int nhwc = argc == 6 && strcmp(argv[5], "--nhwc") == 0;
     int detect = argc == 6 && strcmp(argv[5], "--nhwc-detect") == 0;
-    if (argc != 5 && !nhwc && !detect) {
-        fprintf(stderr, "Usage: %s WEIGHTS.f32 INPUT.f32 OUTPUT_DIRECTORY TRIALS [--nhwc|--nhwc-detect]\n", argv[0]);
+    int native = argc == 6 && strcmp(argv[5], "--native-nhwc") == 0;
+    if (argc != 5 && !nhwc && !detect && !native) {
+        fprintf(stderr, "Usage: %s WEIGHTS.f32 INPUT.f32 OUTPUT_DIRECTORY TRIALS [--nhwc|--nhwc-detect|--native-nhwc]\n", argv[0]);
         return 1;
     }
     char *end;
@@ -50,6 +51,8 @@ int main(int argc, char **argv)
         failed = yolo_model_prepare_nhwc(model);
     if (!failed && detect)
         failed = yolo_model_prepare_nhwc_detect(model);
+    if (!failed && native)
+        failed = yolo_model_prepare_native_nhwc(model);
     for (int i = 0; i < 3 && !failed; ++i)
         failed = yolo_model_forward(model);
     for (long i = 0; i < trials && !failed; ++i) {
@@ -62,11 +65,27 @@ int main(int argc, char **argv)
     }
     if (!failed)
         failed = write_tensor(argv[3], "predictions.f32", model->predictions);
+    float *feature_dump = NULL;
+    if (native && !failed) {
+        size_t capacity = 0;
+        for (size_t i = 0; i < YOLO_FEATURES; ++i) {
+            size_t count = tensor_count(model->features[i]);
+            if (count > capacity) capacity = count;
+        }
+        feature_dump = malloc(capacity * sizeof(float));
+        failed = feature_dump == NULL;
+    }
     for (size_t i = 0; i < YOLO_FEATURES && !failed; ++i) {
         char name[32];
         snprintf(name, sizeof(name), "feature-%02zu.f32", i);
-        failed = write_tensor(argv[3], name, model->features[i]);
+        Tensor feature = model->features[i];
+        if (native) {
+            nhwc_to_nchw_f32(feature.data, feature_dump, feature.h * feature.w, (int)feature.c);
+            feature.data = feature_dump;
+        }
+        failed = write_tensor(argv[3], name, feature);
     }
+    free(feature_dump);
     yolo_model_destroy(model);
     return failed ? 1 : 0;
 }

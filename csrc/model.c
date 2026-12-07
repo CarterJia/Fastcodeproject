@@ -106,6 +106,7 @@ static int prepare_nhwc(YoloModel *model, bool all_conv1x1)
             packed += (size_t)pair[0].cin * pair[0].cout * 9;
         }
     model->nhwc_workspace = packed;
+    model->native_nhwc = false;
     return 0;
 }
 
@@ -122,6 +123,7 @@ int yolo_model_prepare_nhwc(YoloModel *model)
 void yolo_model_destroy(YoloModel *model)
 {
     if (!model) return;
+    free(model->native_memory);
     free(model->nhwc_memory);
     free(model->parameters);
     free(model);

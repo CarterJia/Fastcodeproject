@@ -75,6 +75,7 @@ static int run_c2f(const Tensor *input, Tensor *output, C2fConfig cfg,
 int yolo_model_forward(YoloModel *model)
 {
     if (!model) return -1;
+    if (model->native_nhwc) return yolo_model_forward_native_nhwc(model);
     const Tensor *input = &model->input;
     for (int i = 0; i < YOLO_FEATURES; ++i) {
         Tensor *output = &model->features[i];

@@ -17,4 +17,8 @@ size_t maxpool5x5_workspace_floats(int n, int c, int h, int w);
 int maxpool5x5_f32(const float *input, float *output, int n, int c, int h, int w,
                   float *scratch, size_t scratch_count);
 
+/* Single image NHWC maxpool, caller provides h*w*c floats of workspace. */
+void maxpool5x5_nhwc_kernel_f32(const float *input, float *output, int h, int w, int c,
+                               float *scratch);
+
 #endif
