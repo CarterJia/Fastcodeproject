@@ -33,4 +33,13 @@ int sppf_forward_f32(const float *input, float *output, int batch, int h, int w,
                      const SppfConfig *config, const SppfWeights *weights,
                      float *scratch, size_t scratch_floats);
 
+/* Optional projection callback for callers that supply their own Conv1x1. */
+typedef void SppfProjection(const float *input, float *output, const float *weight,
+                            const float *bias, int cin, int cout, size_t pixels,
+                            void *context);
+int sppf_forward_with_context(const float *input, float *output, int batch, int h, int w,
+                              const SppfConfig *config, const SppfWeights *weights,
+                              float *scratch, size_t scratch_floats,
+                              SppfProjection *project, void *context);
+
 #endif

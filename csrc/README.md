@@ -39,6 +39,14 @@ Native callers use `yolo_model_create()` and fill `model->parameters` once.
 For each image, fill `model->input.data`, call `yolo_model_forward(model)`,
 and consume `model->predictions.data` before the next call. Release the buffers
 with `yolo_model_destroy()`.
+
+Use `--forward-nhwc` for the NHWC 6×16 kernel at all 24 Conv1×1 sites.
+Native callers enable the same mode with `yolo_model_prepare_nhwc(model)`
+after loading or updating parameters. C2f and SPPF convert layout around
+their projections. Detect keeps NHWC between its second Conv3×3 and final
+linear projection. The 18 activated Conv1×1 sites reuse the AVX2 SiLU
+kernel. The CLI modes share the same input and prediction layout.
+
 The optional converter, tests and benchmarks are independent of this API.
 
 `make test` checks decoded boxes and scores for all 8,400 candidates using

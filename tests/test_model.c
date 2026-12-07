@@ -18,11 +18,15 @@ int main(void)
         for (int c = 0; c < YOLO_CLASSES; ++c)
             head[6*scale + 5].bias[c] = (float)(c % 7 - 3 + scale);
     }
-    if (yolo_model_forward(m) != 0) {
+    if (yolo_model_prepare_nhwc(m) != 0 || yolo_model_forward(m) != 0) {
         yolo_model_destroy(m);
         return 1;
     }
-    int ok = 1;
+    int packed_1x1 = 0;
+    for (int i = 0; i < YOLO_CONVOLUTIONS; ++i)
+        if (m->conv[i].kernel == 1 && m->conv[i].nhwc_weight)
+            ++packed_1x1;
+    int ok = packed_1x1 == 24;
     const Tensor p = m->predictions;
     size_t index = 0;
     for (int scale = 0; scale < 3; ++scale) {

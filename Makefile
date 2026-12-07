@@ -6,7 +6,7 @@ LDLIBS += -lm -fopenmp
 BUILD := build
 CORE_SOURCES := $(filter-out csrc/main.c,$(wildcard csrc/*.c)) $(wildcard csrc/layers/*.c) $(wildcard csrc/kernels/*.c)
 CORE_OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(CORE_SOURCES))
-TEST_NAMES := person1 person2 person3 blocks model
+TEST_NAMES := person1 person2 person3 blocks model nhwc
 TEST_BINS := $(addprefix $(BUILD)/tests/test_,$(TEST_NAMES))
 BENCH_BINS := $(BUILD)/benchmarks/bench_kernels $(BUILD)/benchmarks/bench_model
 
@@ -18,6 +18,8 @@ all: $(BUILD)/yolov8n
 $(BUILD)/csrc/kernels/conv.o: override CFLAGS += -mavx2 -mfma
 $(BUILD)/csrc/kernels/conv1x1.o: override CFLAGS += -fopenmp
 $(BUILD)/csrc/layers/conv_block.o: override CFLAGS += -fopenmp
+$(BUILD)/csrc/tensor.o $(BUILD)/csrc/layers/detect.o: override CFLAGS += -fopenmp
+$(BUILD)/csrc/kernels/conv1x1_nhwc.o $(BUILD)/csrc/kernels/conv3x3_nhwc.o: override CFLAGS += -mavx2 -mfma -fopenmp
 $(BUILD)/csrc/kernels/silu.o: override CFLAGS += -mavx2 -mfma
 
 $(BUILD)/yolov8n: $(BUILD)/csrc/main.o $(CORE_OBJECTS)
