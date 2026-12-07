@@ -65,13 +65,13 @@ size_t c2f_workspace_floats(const C2fConfig *config, int h, int w)
     return channels * plane;
 }
 
-int c2f_forward_scalar(const float *input, float *output,
-                       int batch, int h, int w,
-                       const C2fConfig *config, const C2fWeights *weights,
-                       float *scratch, size_t scratch_floats)
+int c2f_forward_with_context(const float *input, float *output, int batch, int h, int w,
+                             const C2fConfig *config, const C2fWeights *weights,
+                             float *scratch, size_t scratch_floats,
+                             C2fConvSiluWithContext *convolve, void *context)
 {
     const size_t needed = c2f_workspace_floats(config, h, w);
-    if (!needed || !input || !output || !weights || !scratch || batch <= 0 ||
+    if (!needed || !input || !output || !weights || !scratch || !convolve || batch <= 0 ||
         scratch_floats < needed || !weights->cv1.weight || !weights->cv2.weight ||
         (config->blocks > 0 && !weights->bottlenecks)) return 1;
     for (int i = 0; i < config->blocks; ++i) {
@@ -99,16 +99,14 @@ int c2f_forward_scalar(const float *input, float *output,
         float *y = output + (size_t)b * (size_t)config->cout * plane;
 
         /* 1. cv1 creates [A, B0]. Splitting channels is just pointer offsets. */
-        conv_silu_scalar(x, branches, config->cin, 2 * c, h, w, 1, weights->cv1);
+        convolve(x, branches, config->cin, 2 * c, h, w, 1, weights->cv1, context);
 
         /* 2. Sequential Bottlenecks: Bi -> Bi+1, preserving every branch. */
         for (int i = 0; i < config->blocks; ++i) {
             const float *previous = branches + (size_t)(i + 1) * branch_size;
             float *next = branches + (size_t)(i + 2) * branch_size;
-            conv_silu_scalar(previous, temporary, c, c, h, w, 3,
-                             weights->bottlenecks[i].cv1);
-            conv_silu_scalar(temporary, next, c, c, h, w, 3,
-                             weights->bottlenecks[i].cv2);
+            convolve(previous, temporary, c, c, h, w, 3, weights->bottlenecks[i].cv1, context);
+            convolve(temporary, next, c, c, h, w, 3, weights->bottlenecks[i].cv2, context);
             if (config->shortcut) {
                 /* Residual addition is AFTER the second SiLU. */
                 for (size_t j = 0; j < branch_size; ++j)
@@ -120,8 +118,32 @@ int c2f_forward_scalar(const float *input, float *output,
          * This is the exact concat order, with no additional copy required.
          * 4. Final 1x1 convolution + SiLU produces Cout channels.
          */
-        conv_silu_scalar(branches, y, concat_channels, config->cout,
-                         h, w, 1, weights->cv2);
+        convolve(branches, y, concat_channels, config->cout, h, w, 1, weights->cv2, context);
     }
     return 0;
+}
+
+static void convolve_without_context(const float *input, float *output, int ci, int co,
+                                     int h, int w, int k, C2fConvWeights weights, void *context)
+{
+    C2fConvSilu *convolve = *(C2fConvSilu **)context;
+    convolve(input, output, ci, co, h, w, k, weights);
+}
+
+int c2f_forward(const float *input, float *output, int batch, int h, int w,
+                const C2fConfig *config, const C2fWeights *weights,
+                float *scratch, size_t scratch_floats, C2fConvSilu *convolve)
+{
+    if (!convolve) return 1;
+    return c2f_forward_with_context(input, output, batch, h, w, config, weights,
+                                    scratch, scratch_floats, convolve_without_context,
+                                    &convolve);
+}
+
+int c2f_forward_scalar(const float *input, float *output, int batch, int h, int w,
+                       const C2fConfig *config, const C2fWeights *weights,
+                       float *scratch, size_t scratch_floats)
+{
+    return c2f_forward(input, output, batch, h, w, config, weights,
+                       scratch, scratch_floats, conv_silu_scalar);
 }

@@ -27,8 +27,8 @@ replicated memory operands. Native extended assembly fixes the instruction
 order and registers; the CPU can still execute independent instructions
 out of order. The portable semantic backend uses the same schedule.
 
-Buffers are contiguous FP32, may be unaligned, must not overlap, and need
-no padding. `count == 0` permits null pointers. No allocation occurs inside
+Buffers are contiguous FP32 and may be unaligned. Exact in-place execution
+is supported, and otherwise the buffers must be disjoint. No padding is required. `count == 0` permits null pointers. No allocation occurs inside
 the kernel. All five range checks precede output stores; blocks containing
 NaN, infinity, or `|x| > 80` use the private helper, which applies the stable
 scalar reference only to exceptional eight-element chunks. Signed zeros
@@ -77,8 +77,7 @@ execution or Broadwell performance.
 ## Performance measurement
 
 ```sh
-git pull --ff-only origin updates_works
-python3 csrc/tests/silu/run_yolo.py --cpu 2
+make bench-silu SILU_CPU=2
 ```
 
 The runner forces a rebuild, runs correctness checks, and measures two

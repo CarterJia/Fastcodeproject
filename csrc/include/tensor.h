@@ -10,4 +10,8 @@ typedef struct {
 } Tensor;
 
 /* TODO: Define allocation and release APIs before implementing tensor.c. */
+/* Transpose disjoint single-image feature buffers. Pixels is H*W. */
+void nchw_to_nhwc_f32(const float *source, float *output, size_t pixels, int channels);
+void nhwc_to_nchw_f32(const float *source, float *output, size_t pixels, int channels);
+
 #endif

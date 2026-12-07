@@ -14,9 +14,11 @@ existing convolution test workflows are unchanged. No BLAS dependency is added.
 
 ## API and workspace
 
-Include `sppf.h`; compile `layers/sppf.c`, `layers/maxpool.c`,
-`kernels/conv1x1.c`, and `kernels/maxpool.c`, linking `-lm`.
-AVX2 and FMA are required; per-function target attributes avoid global ISA flags.
+Include `sppf.h` and compile `layers/sppf.c`, `layers/maxpool.c`,
+`kernels/conv1x1.c`, `kernels/maxpool.c` and `kernels/silu.c`. Compile the
+1x1 kernel with `-fopenmp`, the SiLU source with `-mavx2 -mfma`, and link
+with `-fopenmp -lm`. The Makefiles supply these flags.
+Set `OMP_NUM_THREADS` to choose how many workers share the output channels.
 Input/output are contiguous FP32 NCHW; weights are OIHW. All storage is
 caller-owned and disjoint. Bias may be NULL. No allocation occurs in the layer.
 
@@ -29,9 +31,10 @@ int status = sppf_forward_f32(input, output, 1, 20, 20,
 ```
 
 Hidden channels are `cin/2`. Workspace is reused per image across a batch:
-`[A | pool(A) | pool(pool(A)) | pool(pool(pool(A))) | pooling scratch]`.
+`[A | pool(A) | pool(pool(A)) | pool(pool(pool(A))) | pooling scratch | packed input]`.
 The first four slices already have concat order, eliminating a separate copy.
-At `[1,256,20,20]`, workspace is 205,280 floats / 821,120 bytes.
+The two convolutions rebuild and reuse the packed-input buffer. At
+`[1,256,20,20]`, workspace is 414,176 floats / 1,656,704 bytes.
 
 ## Run on ECE006
 

@@ -31,6 +31,20 @@ typedef struct {
  */
 size_t c2f_workspace_floats(const C2fConfig *config, int h, int w);
 
+typedef void C2fConvSilu(const float *input, float *output, int ci, int co,
+                         int h, int w, int k, C2fConvWeights weights);
+typedef void C2fConvSiluWithContext(const float *input, float *output, int ci, int co,
+                                    int h, int w, int k, C2fConvWeights weights,
+                                    void *context);
+/* Common split, bottleneck, residual and concatenation sequence. */
+int c2f_forward(const float *input, float *output, int batch, int h, int w,
+                const C2fConfig *config, const C2fWeights *weights,
+                float *scratch, size_t scratch_floats, C2fConvSilu *convolve);
+int c2f_forward_with_context(const float *input, float *output, int batch, int h, int w,
+                             const C2fConfig *config, const C2fWeights *weights,
+                             float *scratch, size_t scratch_floats,
+                             C2fConvSiluWithContext *convolve, void *context);
+
 /* Output: [batch, cout, h, w]. Caller owns all buffers; input, output,
  * weights and scratch must not overlap. No allocation or I/O occurs here.
  * Return 0 on success, 1 on invalid arguments. The caller is responsible for

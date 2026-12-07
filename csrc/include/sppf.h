@@ -18,7 +18,7 @@ typedef struct {
  * negative-infinity padding, ordered channel concat, then 1x1 Conv+SiLU.
  * No shortcut. AVX2 and FMA required. FP32 contiguous NCHW input/output,
  * OIHW weights. H/W are preserved. No allocation, I/O or global state.
- * Workspace holds four branches plus pooling scratch for one image and is
+ * Workspace holds four branches, pooling scratch and packed input panels. It is
  * reused across batch elements. Returns a float count, or 0 if invalid.
  */
 size_t sppf_workspace_floats(const SppfConfig *config, int h, int w);
@@ -32,5 +32,14 @@ size_t sppf_workspace_floats(const SppfConfig *config, int h, int w);
 int sppf_forward_f32(const float *input, float *output, int batch, int h, int w,
                      const SppfConfig *config, const SppfWeights *weights,
                      float *scratch, size_t scratch_floats);
+
+/* Optional projection callback for callers that supply their own Conv1x1. */
+typedef void SppfProjection(const float *input, float *output, const float *weight,
+                            const float *bias, int cin, int cout, size_t pixels,
+                            void *context);
+int sppf_forward_with_context(const float *input, float *output, int batch, int h, int w,
+                              const SppfConfig *config, const SppfWeights *weights,
+                              float *scratch, size_t scratch_floats,
+                              SppfProjection *project, void *context);
 
 #endif

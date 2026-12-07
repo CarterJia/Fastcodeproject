@@ -3,8 +3,7 @@
 
 #include "tensor.h"
 
-/* Carter: Nearest-neighbor spatial upsampling by two.
- * TODO: Agree on the layer interface, parameters, and scratch-buffer contract.
- */
+/* Double both spatial dimensions, preserving NCHW channel order. */
+void upsample2x_f32(const Tensor *input, Tensor *output);
 
 #endif
