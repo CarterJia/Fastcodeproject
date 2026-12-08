@@ -1,8 +1,22 @@
 # Fast YOLOv8n on CPU
 
-CMU 18-645 project implementing FP32 YOLOv8n inference in C11 with AVX2/FMA
-and OpenMP. Build and run the native targets on ECE006
-(`ece006.ece.local.cmu.edu`), a Linux x86-64 machine.
+This CMU 18-645 project implements the full YOLOv8n forward pass in C11, from the first convolution through detection decoding. The final implementation uses FP32 NHWC activations, AVX2/FMA kernels and OpenMP.
+
+## Run the final model
+
+On x86-64 Linux with AVX2, FMA and GCC with OpenMP support, run these commands from the repository root. The sample input and folded weights are included.
+
+```sh
+cd code_submission
+make -j4
+./yolo_native data/weights.f32 data/sample_nhwc.f32 predictions.f32 7 4
+```
+
+The last two arguments select timed iterations and threads. Use `7 1` for serial timing. The executable writes 8,400 candidates with four box coordinates and 80 class scores per candidate. The [submission guide](code_submission/README.md) documents the binary format, optional image interface and timing methodology.
+
+## Development code and benchmarks
+
+The commands below run from the repository root and target the development implementation under `csrc/`. Use them to reproduce individual kernel experiments. The final packaged implementation lives under `code_submission/src/`.
 
 ## Build and check
 

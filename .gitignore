@@ -12,3 +12,11 @@ __pycache__/
 
 # Project files
 .idea/
+.vscode/
+.DS_Store
+/code_submission/.venv/
+/code_submission/build/
+/code_submission/yolo_native
+/code_submission/yolov8
+/code_submission/output/
+/code_submission/predictions.f32
