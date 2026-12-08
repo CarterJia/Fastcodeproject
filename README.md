@@ -14,11 +14,20 @@ make -j4
 
 The last two arguments select timed iterations and threads. Use `7 1` for serial timing. The executable writes 8,400 candidates with four box coordinates and 80 class scores per candidate. The [submission guide](code_submission/README.md) documents the binary format, optional image interface and timing methodology.
 
+## Inside the C forward pass
+
+| Stage | Implementation |
+| --- | --- |
+| Convolutions and activation | [1×1 projections](code_submission/src/kernels/conv1x1_nhwc.c) and [3×3 spatial convolutions](code_submission/src/kernels/conv3x3_nhwc.c) use packed weights. [SiLU](code_submission/src/kernels/silu.c) supplies the nonlinear activation. |
+| Backbone and neck | The [NHWC model](code_submission/src/model_native_nhwc.c) assembles C2f blocks, runs repeated [5×5 max pooling](code_submission/src/kernels/maxpool_nhwc.c) in SPPF, and combines features at different resolutions through upsampling and concatenation. |
+| Detection head | [Distribution Focal Loss decoding](code_submission/src/kernels/dfl.c) converts box logits into distances. The [box decoder](code_submission/src/kernels/decode.c) turns those distances into coordinates. The head returns coordinates and 80 class probabilities for each candidate. |
+| Optional image interface | The [Python launcher](code_submission/run.py) handles image preparation and postprocessing, including non-maximum suppression and rendering. |
+
 ## Development code and benchmarks
 
 The commands below run from the repository root and target the development implementation under `csrc/`. Use them to reproduce individual kernel experiments. The final packaged implementation lives under `code_submission/src/`.
 
-## Build and check
+### Build and check
 
 Run these from the repository root.
 
@@ -29,7 +38,7 @@ make test-conv1x1        # production NHWC Conv1x1, tails, bias, and optional Si
 make test-silu           # standalone AVX2 SiLU against a double-precision reference
 ```
 
-## Conv1x1 and SiLU
+### Standalone benchmarks for Conv1x1 and SiLU
 
 | Kernel | Production implementation | Run its benchmark |
 | --- | --- | --- |
@@ -50,7 +59,7 @@ Fixed weights are packed before timing. The SiLU runner needs
 Python 3 and Linux perf access. It uses lengths from YOLOv8n and writes
 `raw.csv` and `summary.md` under `artifacts/silu-yolo/`.
 
-## Run or time the model
+### Run or time the development model
 
 With exported BN-folded weights and a preprocessed RGB input file:
 
