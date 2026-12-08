@@ -38,12 +38,17 @@ make test-conv1x1        # production NHWC Conv1x1, tails, bias, and optional Si
 make test-silu           # standalone AVX2 SiLU against a double-precision reference
 ```
 
-### Standalone benchmarks for Conv1x1 and SiLU
+### Kernel benchmarks and block correctness checks
 
-| Kernel | Production implementation | Run its benchmark |
+| Component | What the experiment measures or checks | Command or guide |
 | --- | --- | --- |
-| Conv1x1 | [NHWC 6×16](csrc/kernels/conv1x1_nhwc.c) uses OpenMP over contiguous pixel tiles and shares prepacked weights. The 18 activated projections apply SiLU in the same worker. The six Detect projections are linear. | `make bench-conv1x1` prints median layer latency in CSV |
-| SiLU | [Five-vector AVX2 SiLU](csrc/kernels/silu.c) processes 40 values per block and supports in-place activation. It also has a scalar reference. | `make bench-silu SILU_CPU=2` compares scalar and AVX2 throughput using hardware core cycles |
+| 1×1 convolution | Median latency across three YOLOv8n projection shapes, including bias and optional SiLU. | `make bench-conv1x1` |
+| 3×3 convolution | Compares AVX2 microkernel variants for stride-2 input access. | `make -C csrc/tests/stride2_microkernel run` · [experiment details](csrc/tests/stride2_microkernel/README.md) |
+| Input packing and padding | Compares fused packing and padding with separate SIMD passes for a 3×3 stride-1 convolution. | `make -C csrc/tests/pack_pad_compare run` · [layout and methodology](csrc/tests/pack_pad_compare/README.md) |
+| SiLU | Compares scalar and AVX2 activation throughput using hardware core cycles. | `make bench-silu SILU_CPU=2` |
+| 5×5 max pooling | Checks the development AVX2 NCHW pooling kernel and its boundary handling. | [Max-pool correctness checks](csrc/tests/maxpool/README.md) |
+| C2f | Compares a standalone scalar C block with a PyTorch reference. | [C2f reference comparison](csrc/tests/c2f/README.md) |
+| SPPF | Checks the complete block, including the three successive pooling stages and channel concatenation. | [SPPF correctness checks](csrc/tests/sppf/README.md) |
 
 To compare Conv1x1 thread counts on ECE006:
 
